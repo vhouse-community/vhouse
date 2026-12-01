@@ -1,0 +1,128 @@
+.crest {
+  display: block;
+  inline-size: min(100%, 470px);
+  max-block-size: 390px;
+  direction: ltr;
+  overflow: visible;
+}
+
+.crest[data-compact] {
+  inline-size: min(100%, 208px);
+  max-block-size: 196px;
+  margin-inline: auto;
+}
+
+.field {
+  fill: none;
+  stroke: var(--tier);
+  stroke-width: 1.4;
+  opacity: .64;
+}
+
+.mosaic, .network circle { fill: var(--tier); fill-opacity: .26; }
+.modules { fill: var(--tier); fill-opacity: .12; }
+.beacon { filter: drop-shadow(0 13px 14px #050910c9); }
+.plate { transform-box: fill-box; transform-origin: center; }
+
+.glyph {
+  fill: none;
+  stroke: var(--tier);
+  stroke-width: 2.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.beam { opacity: .65; transform-origin: 50% 84%; }
+
+.sparks {
+  filter: drop-shadow(0 0 5px var(--tier));
+  opacity: .75;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .crest[data-playing] .plate {
+    animation: plates-dock 920ms cubic-bezier(.2, .68, .25, 1) both;
+    animation-delay: calc(95ms * var(--plate-index));
+  }
+  .crest[data-playing] .beacon { animation: float-in 2.6s ease-in-out; }
+  .crest[data-playing] .beam { animation: power-on 1.8s ease-out; }
+  .crest[data-playing] .circuit { animation: trace-circuit 2s linear; }
+  .crest[data-playing] .modules { animation: align-modules 1.65s cubic-bezier(.18, .74, .22, 1); }
+  .crest[data-playing] .mosaic { animation: form-mosaic 1.8s steps(5, end); }
+  .crest[data-playing] .network { animation: signal-pulse 2s ease-out; }
+  .crest[data-playing] .orbits { animation: trace-circuit 2.35s ease-out; }
+  .crest[data-playing] .sparks { animation: sparks-lift 1.6s .32s ease-out both; }
+}
+
+@keyframes plates-dock {
+  0% { transform: translateY(32px) scale(.82); opacity: .06; }
+  62% { transform: translateY(-5px); opacity: 1; }
+  100% { transform: none; opacity: 1; }
+}
+
+@keyframes float-in {
+  0%, 100% { translate: 0; }
+  58% { translate: 0 -8px; }
+}
+
+@keyframes power-on {
+  0% { opacity: 0; scale: .55 1; }
+  45% { opacity: .95; scale: 1; }
+  100% { opacity: .65; }
+}
+
+@keyframes trace-circuit {
+  from { stroke-dashoffset: 74; opacity: .24; }
+  to { stroke-dashoffset: 0; opacity: 1; }
+}
+
+@keyframes align-modules {
+  from { translate: -16px 16px; opacity: 0; }
+  60% { translate: 3px -3px; opacity: 1; }
+  to { translate: 0; }
+}
+
+@keyframes form-mosaic {
+  from { translate: 0 22px; opacity: 0; }
+  to { translate: 0; opacity: 1; }
+}
+
+@keyframes signal-pulse {
+  0%, 55%, 100% { opacity: 1; }
+  25%, 75% { opacity: .34; }
+}
+
+@keyframes sparks-lift {
+  from { translate: 0 16px; opacity: 0; }
+  45% { opacity: .95; }
+  to { translate: 0; opacity: .75; }
+}
+
+.apex, .apexAura { transform-box: fill-box; transform-origin: center; }
+.apex { filter: drop-shadow(0 0 5px var(--tier)); }
+.apexAura { fill: none; stroke: var(--tier); stroke-width: 1.75px; opacity: .64; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .crest[data-playing][data-crest-level="1"] .apex { animation: apex-seed 1.1s ease-out both; }
+  .crest[data-playing][data-crest-level="2"] .apex { animation: apex-flash .78s ease-out both; }
+  .crest[data-playing][data-crest-level="3"] .apex { animation: apex-prism 1.25s cubic-bezier(.2,.68,.25,1) both; }
+  .crest[data-playing][data-crest-level="4"] .apex { animation: apex-lift 1.4s cubic-bezier(.2,.85,.22,1) both; }
+  .crest[data-playing][data-crest-level="5"] .apex { animation: apex-crown 1.55s ease-in-out both; }
+  .crest[data-playing] .apexAura { animation: apex-halo 1.15s .2s ease-out both; }
+  .crest[data-playing][data-crest-level="5"] .apexAura { animation-duration: 1.9s; }
+}
+@keyframes apex-seed { from { opacity: .1; transform: scale(.55); } to { opacity: 1; transform: scale(1); } }
+@keyframes apex-flash { 0%, 22% { opacity: .12; transform: translateY(17px); } 43% { opacity: 1; transform: translateY(-7px); } 57% { opacity: .55; } 100% { opacity: 1; transform: none; } }
+@keyframes apex-prism { from { opacity: 0; transform: rotate(-100deg) scale(.5); } 72% { transform: rotate(12deg) scale(1.1); } to { opacity: 1; transform: none; } }
+@keyframes apex-lift { from { opacity: .1; transform: translateY(38px) scale(.85,1.3); } 64% { transform: translateY(-11px); } to { opacity: 1; transform: none; } }
+@keyframes apex-crown { from { opacity: 0; transform: scale(.25); } 46% { opacity: 1; transform: scale(1.5) rotate(-10deg); } 72% { transform: scale(.94) rotate(6deg); } to { opacity: 1; transform: none; } }
+@keyframes apex-halo { from { opacity: 0; transform: scale(.18); } 60% { opacity: 1; transform: scale(1.16); } to { opacity: .64; transform: none; } }
+
+@media (prefers-reduced-motion: no-preference) {
+  .crest[data-playing] .apexFloat { animation: apex-hover var(--apex-tempo, 3.4s) 1.55s ease-in-out infinite alternate; }
+  .crest[data-crest-level="2"] .apexFloat { --apex-tempo: 2.2s; --apex-rise: -5px; }
+  .crest[data-crest-level="3"] .apexFloat { --apex-tempo: 3s; --apex-rise: -6px; }
+  .crest[data-crest-level="4"] .apexFloat { --apex-tempo: 2.8s; --apex-rise: -8px; }
+  .crest[data-crest-level="5"] .apexFloat { --apex-tempo: 3.6s; --apex-rise: -9px; }
+}
+@keyframes apex-hover { to { translate: 0 var(--apex-rise, -4px); } }

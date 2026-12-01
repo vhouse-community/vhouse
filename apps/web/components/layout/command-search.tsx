@@ -1,0 +1,125 @@
+"use client";
+
+import { ArrowUpLeft, Box, MessageSquare, Search, UserRound, X } from "lucide-react";
+import Link from "next/link";
+import { useEffect, useRef, useState, type RefObject } from "react";
+import { api } from "../../lib/api";
+import type { Maker, Post, Project } from "../../lib/types";
+
+const sources = [
+  { kind: "project", label: "محصولات", icon: Box },
+  { kind: "maker", label: "سازنده‌ها", icon: UserRound },
+  { kind: "post", label: "گفتگوها", icon: MessageSquare },
+] as const;
+
+type Result = {
+  key: string;
+  kind: typeof sources[number]["kind"];
+  title: string;
+  details: string;
+  href: string;
+};
+
+function normalize(value: string) {
+  return value.normalize("NFKC").toLowerCase().replace(/ي/g, "ی").replace(/ك/g, "ک").replace(/[\s\u200c]+/g, "");
+}
+
+export function CommandSearch({ onClose, trigger }: {
+  onClose: () => void;
+  trigger: RefObject<HTMLButtonElement | null>;
+}) {
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const [query, setQuery] = useState("");
+  const [results, setResults] = useState<Result[] | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const normalized = normalize(query);
+
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    const active = document.activeElement;
+    const returnTo = active instanceof HTMLElement && active !== document.body ? active : trigger.current;
+    dialog?.showModal();
+    inputRef.current?.focus();
+    return () => {
+      dialog?.close();
+      if (returnTo?.isConnected) returnTo.focus({ preventScroll: true });
+    };
+  }, [trigger]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    const options = { signal: controller.signal };
+    Promise.allSettled([
+      api<Project[]>("/projects", options).then((projects) => projects.map((project): Result => ({
+        key: project.slug, kind: "project", title: project.name, details: [project.tagline, ...project.tags].join(" "),
+        href: `/projects/${project.slug}`,
+      }))),
+      api<Maker[]>("/makers", options).then((makers) => makers.map((maker): Result => ({
+        key: maker.handle, kind: "maker", title: maker.name, details: `@${maker.handle}`, href: `/makers/${maker.handle}`,
+      }))),
+      api<Post[]>("/posts?kind=discussion", options).then((posts) => posts.map((post): Result => ({
+        key: post.id, kind: "post", title: post.title, details: post.body, href: `/community#post-${post.id}`,
+      }))),
+    ]).then((responses) => {
+      if (controller.signal.aborted) return;
+      setFailed(responses.some((response) => response.status === "rejected"));
+      setResults(responses.flatMap((response) => response.status === "fulfilled" ? response.value : []));
+    });
+    return () => controller.abort();
+  }, [attempt]);
+
+  const matches = results?.filter((result) =>
+    normalize(result.title).includes(normalized) || normalize(result.details).includes(normalized)) ?? [];
+
+  return (
+    <dialog className="command-dialog" ref={dialogRef} aria-label="جست‌وجوی شیپ‌آی‌آر" onCancel={(event) => { event.preventDefault(); onClose(); }}
+      onKeyDown={(event) => {
+        if (event.key !== "Escape" || event.nativeEvent.isComposing) return;
+        event.preventDefault();
+        event.stopPropagation();
+        onClose();
+      }}
+      onClick={(event) => { if (event.target === event.currentTarget) onClose(); }}>
+      <div className="command-inner">
+        <div className="command-field">
+          <Search size={20} aria-hidden="true" />
+          <input ref={inputRef} dir="auto" value={query} onChange={(event) => setQuery(event.target.value)} type="search"
+            aria-label="جست‌وجوی محصولات، سازنده‌ها و گفتگوها" placeholder="محصول، سازنده یا گفتگو..." />
+          <button type="button" className="icon-button" aria-label="بستن جست‌وجو" onClick={onClose}><X size={18} aria-hidden /></button>
+        </div>
+        <div className="command-results">
+          {!results && <p role="status">در حال دریافت اطلاعات…</p>}
+          {failed && (
+            <div className="command-warning">
+              <span role="status">{matches.length ? "بعضی از نتیجه‌ها بارگذاری نشدن." : "جست‌وجو در همهٔ بخش‌ها ممکن نبود."}</span>
+              <button className="button" type="button" onClick={() => {
+                inputRef.current?.focus();
+                setFailed(false);
+                setResults(null);
+                setAttempt((value) => value + 1);
+              }}>دوباره امتحان کن</button>
+            </div>
+          )}
+          {results && !failed && !matches.length && <p role="status">نتیجه‌ای پیدا نشد.</p>}
+          {sources.map(({ kind, label, icon: Icon }) => {
+            const matchesInGroup = matches.filter((item) => item.kind === kind);
+            const group = normalized ? matchesInGroup : matchesInGroup.slice(0, 4);
+            if (!group.length) return null;
+            return (
+              <section key={kind}>
+                <h2>{label}</h2>
+                {group.map((item) => (
+                  <Link key={item.key} href={item.href} onNavigate={onClose}>
+                    <Icon size={17} aria-hidden /><span dir="auto">{item.title}</span><ArrowUpLeft size={14} aria-hidden />
+                  </Link>
+                ))}
+              </section>
+            );
+          })}
+        </div>
+      </div>
+    </dialog>
+  );
+}

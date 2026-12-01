@@ -1,0 +1,163 @@
+import {
+  Body, Controller, ForbiddenException, Get, Inject, NotFoundException, Param, Post, Query, Req,
+} from "@nestjs/common";
+import type { Prisma } from "./generated/prisma/client";
+import type { Request } from "express";
+import { Auth } from "./auth";
+import { Database, makerSelect } from "./database";
+import { formatProject, projectInclude } from "./projects";
+import { projectRepository, postInput, postKind, read, replyCursor, replyInput } from "./validation";
+
+@Controller("makers")
+export class MakersController {
+  constructor(
+    @Inject(Database) private readonly database: Database,
+    @Inject(Auth) private readonly auth: Auth,
+  ) {}
+
+  @Get()
+  async list() {
+    const makers = await this.database.user.findMany({
+      select: { ...makerSelect, _count: { select: { projects: true, posts: true } } },
+      orderBy: [{ projects: { _count: "desc" } }, { name: "asc" }],
+    });
+    return makers.map(({ _count, ...maker }) => ({
+      ...maker,
+      projectCount: _count.projects,
+      postCount: _count.posts,
+    }));
+  }
+
+  @Get(":handle")
+  async one(@Param("handle") handle: string, @Req() request: Request) {
+    const user = await this.auth.current(request);
+    const maker = await this.database.user.findUnique({
+      where: { handle },
+      select: {
+        ...makerSelect,
+        projects: { include: projectInclude(user?.id), orderBy: { createdAt: "desc" } },
+      },
+    });
+    if (!maker) throw new NotFoundException("این سازنده پیدا نشد.");
+    return { ...maker, projects: maker.projects.map(formatProject) };
+  }
+}
+
+const postInclude = {
+  maker: { select: makerSelect },
+  project: { select: { slug: true, name: true, category: true, art: true, stage: true, website: true, repositoryUrl: true } },
+  _count: { select: { replies: true } },
+} satisfies Prisma.PostInclude;
+
+const replySelect = {
+  id: true,
+  body: true,
+  createdAt: true,
+  maker: { select: makerSelect },
+} satisfies Prisma.ReplySelect;
+
+const replyPageSize = 30;
+
+function formatPost(post: Prisma.PostGetPayload<{ include: typeof postInclude }>) {
+  return {
+    id: post.id,
+    kind: post.kind,
+    title: post.title,
+    body: post.body,
+    createdAt: post.createdAt,
+    maker: post.maker,
+    projectSlug: post.project?.slug,
+    project: post.project && {
+      slug: post.project.slug, name: post.project.name, category: post.project.category, art: post.project.art,
+      openSource: post.project.stage === "open_source",
+      githubUrl: projectRepository(post.project.repositoryUrl, post.project.website),
+    },
+    replyCount: post._count.replies,
+  };
+}
+
+@Controller("posts")
+export class PostsController {
+  constructor(
+    @Inject(Database) private readonly database: Database,
+    @Inject(Auth) private readonly auth: Auth,
+  ) {}
+
+  @Get()
+  async list(@Query("kind") rawKind?: string, @Query("projectSlug") projectSlug?: string) {
+    const kind = rawKind === undefined ? undefined : read(postKind, rawKind);
+    const posts = await this.database.post.findMany({
+      where: { kind, project: typeof projectSlug === "string" ? { slug: projectSlug } : undefined },
+      include: postInclude,
+      orderBy: { createdAt: "desc" },
+    });
+    return posts.map(formatPost);
+  }
+
+  @Post()
+  async create(@Body() body: unknown, @Req() request: Request) {
+    const user = await this.auth.require(request);
+    const { projectSlug, ...content } = read(postInput, body);
+    let projectId: string | undefined;
+    if (projectSlug) {
+      const project = await this.database.project.findUnique({
+        where: { slug: projectSlug },
+        select: { id: true, makerId: true },
+      });
+      if (!project) throw new NotFoundException("این محصول پیدا نشد.");
+      if (content.kind === "update" && project.makerId !== user.id) {
+        throw new ForbiddenException("تنها سازنده می‌تواند پیشرفت محصول را ثبت کند.");
+      }
+      projectId = project.id;
+    }
+
+    const post = await this.database.post.create({
+      data: { ...content, makerId: user.id, projectId },
+      include: postInclude,
+    });
+    return formatPost(post);
+  }
+
+  @Get(":id/replies")
+  async replies(@Param("id") postId: string, @Query("before") rawBefore?: string) {
+    await this.requirePost(postId);
+    const before = rawBefore === undefined ? undefined : read(replyCursor, rawBefore);
+    const cursor = before && await this.database.reply.findUnique({
+      where: { id: before, postId },
+      select: { id: true, createdAt: true },
+    });
+    if (before && !cursor) throw new NotFoundException("این پاسخ پیدا نشد.");
+
+    const replies = await this.database.reply.findMany({
+      where: {
+        postId,
+        OR: cursor ? [
+          { createdAt: { lt: cursor.createdAt } },
+          { createdAt: cursor.createdAt, id: { lt: cursor.id } },
+        ] : undefined,
+      },
+      select: replySelect,
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+      take: replyPageSize + 1,
+    });
+    const items = replies.slice(0, replyPageSize);
+    const nextCursor = replies.length > replyPageSize ? items.at(-1)?.id : undefined;
+    return { items: items.reverse(), nextCursor: nextCursor ?? null };
+  }
+
+  @Post(":id/replies")
+  async reply(@Param("id") postId: string, @Body() body: unknown, @Req() request: Request) {
+    const user = await this.auth.require(request);
+    const content = read(replyInput, body);
+    await this.requirePost(postId);
+    return this.database.reply.create({
+      data: { ...content, makerId: user.id, postId },
+      select: replySelect,
+    });
+  }
+
+  private async requirePost(id: string) {
+    const post = await this.database.post.findUnique({ where: { id }, select: { id: true } });
+    if (!post) throw new NotFoundException("این نوشته پیدا نشد.");
+  }
+}

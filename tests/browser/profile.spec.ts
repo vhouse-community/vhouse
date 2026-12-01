@@ -1,0 +1,92 @@
+import { expect, test, type Route } from "@playwright/test";
+
+const profilePath = "/dashboard/profile";
+const profileApi = "/api/auth/me";
+
+test("profile edits require an authenticated maker", async ({ page }) => {
+  const response = await page.request.patch(profileApi, { data: { name: "نام تازه" } });
+  expect(response.status()).toBe(401);
+
+  await page.goto(profilePath);
+  const main = page.getByRole("main");
+  await expect(main.getByRole("link", { name: "ورود", exact: true })).toHaveAttribute("href", "/login?next=%2Fdashboard%2Fprofile");
+  await expect(main.getByRole("link", { name: "بازگشت به پنل سازنده" })).toHaveAttribute("href", "/dashboard");
+  await expect(main.getByLabel("نام نمایشی")).toHaveCount(0);
+});
+
+test("a maker can retry a profile save and see the changes publicly", async ({ page, request }) => {
+  const account = {
+    name: "سازندهٔ آزمایشی",
+    handle: "profile-browser-maker",
+    email: "profile-browser-maker@example.test",
+    password: "Example-password-2026",
+  };
+  const registration = await page.request.post("/api/auth/register", { data: account });
+  expect(registration.status()).toBe(201);
+
+  const invalidName = await page.request.patch(profileApi, { data: { name: "  " } });
+  expect(invalidName.status()).toBe(400);
+  expect((await invalidName.json()).message).toContain("۲ تا ۸۰ نویسه");
+  const invalidBio = await page.request.patch(profileApi, { data: { bio: "ب".repeat(501) } });
+  expect(invalidBio.status()).toBe(400);
+  expect((await invalidBio.json()).message).toContain("۵۰۰ نویسه");
+
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto("/dashboard");
+  const main = page.getByRole("main");
+  await main.getByRole("link", { name: "ویرایش پروفایل" }).click();
+  await expect(page).toHaveURL(profilePath);
+  const name = main.getByLabel("نام نمایشی");
+  const bio = main.getByLabel("معرفی کوتاه");
+  const save = main.getByRole("button", { name: "ذخیره تغییرات" });
+  await expect(name).toHaveValue(account.name);
+  await expect(bio).toHaveValue("");
+  await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+
+  const updatedProfile = {
+    name: "نام تازهٔ سازنده",
+    handle: account.handle,
+    bio: "برای تیم‌های کوچک ابزار توسعه می‌سازم.",
+  };
+  await name.fill(` ${updatedProfile.name} `);
+  await bio.fill(updatedProfile.bio);
+
+  async function failOneSave(route: Route) {
+    if (route.request().method() === "PATCH") {
+      await route.fulfill({ status: 503 });
+    } else {
+      await route.fallback();
+    }
+  }
+  await page.route(`**${profileApi}`, failOneSave);
+  await save.click();
+  await expect(main.getByRole("alert")).toHaveText("تغییرات ذخیره نشد. دوباره امتحان کن.");
+  await expect(bio).toHaveValue(updatedProfile.bio);
+  await page.unroute(`**${profileApi}`, failOneSave);
+
+  const savedResponse = page.waitForResponse((response) => response.url().endsWith(profileApi) && response.request().method() === "PATCH");
+  await save.click();
+  const saved = await savedResponse;
+  expect(saved.status()).toBe(200);
+  expect(await saved.json()).toEqual(updatedProfile);
+  expect(await saved.headerValue("set-cookie")).toBeNull();
+  await expect(main.getByRole("status")).toHaveText("تغییرات پروفایل ذخیره شد.");
+  await expect(name).toHaveValue(updatedProfile.name);
+
+  await page.reload();
+  await expect(name).toHaveValue(updatedProfile.name);
+  await expect(bio).toHaveValue(updatedProfile.bio);
+  await page.getByRole("link", { name: "دیدن پروفایل عمومی" }).click();
+  await expect(page).toHaveURL(`/makers/${account.handle}`);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(updatedProfile.name);
+  await expect(page.getByText(updatedProfile.bio, { exact: true })).toBeVisible();
+
+  const partialUpdate = await page.request.patch(profileApi, {
+    data: { bio: "", handle: "discard-this-handle", email: "discard-this-email@example.test" },
+  });
+  expect(partialUpdate.status()).toBe(200);
+  expect(await partialUpdate.json()).toEqual({ ...updatedProfile, bio: "" });
+  const login = await request.post("/api/auth/login", { data: { email: account.email, password: account.password } });
+  expect(login.status()).toBe(200);
+});

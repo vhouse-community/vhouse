@@ -1,0 +1,313 @@
+.page {
+  --forum-fill: #101419;
+  --forum-hover: #171c23;
+  --forum-line: #272e37;
+  --forum-accent: #a6dbe8;
+  max-width: 730px;
+  margin-block: 44px 88px;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 20px;
+  padding: 0 18px 16px;
+}
+
+.header h1 {
+  font-size: clamp(1.35rem, 3vw, 1.68rem);
+  line-height: 1.35;
+  margin: 0;
+  font-weight: 820;
+}
+
+.header p {
+  margin: 5px 0 0;
+  color: var(--muted);
+  font-size: .84rem;
+  line-height: 1.65;
+}
+
+.tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  border-block-end: 1px solid var(--forum-line);
+}
+
+.tabs a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 11px 4px;
+  min-height: 46px;
+  color: var(--muted);
+  font-size: .85rem;
+  font-weight: 700;
+}
+
+.tabs a[aria-current="page"] {
+  box-shadow: inset 0 -2px var(--forum-accent);
+  color: var(--forum-accent);
+}
+
+.tabs a:hover {
+  background: var(--forum-hover);
+}
+
+.composer,
+.post {
+  padding: 13px 18px;
+  border-block-end: 1px solid var(--forum-line);
+}
+
+.composer {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  background: var(--forum-fill);
+  scroll-margin-block-start: 24px;
+}
+
+.composeBody {
+  flex: 1;
+  min-width: 0;
+}
+
+.composeBody > form {
+  max-width: none;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  gap: 8px;
+}
+
+.composeBody > form h2,
+.signIn h2 {
+  font-size: .95rem;
+  margin: 0;
+  line-height: 1.55;
+}
+
+.composeBody > form label {
+  gap: 3px;
+  color: var(--muted);
+  font-size: .78rem;
+}
+
+.composeBody > form :is(input, select, textarea) {
+  min-height: 38px;
+  padding: 7px 9px;
+  color: var(--ink);
+  font-size: .86rem;
+}
+
+.composeBody > form textarea {
+  min-height: 70px;
+}
+
+.composeBody > form button {
+  margin-block-start: 2px;
+  justify-self: end;
+}
+
+.composeBody > p,
+.signIn p {
+  margin: 3px 0 0;
+  color: var(--muted);
+  font-size: .8rem;
+}
+
+.signIn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.feed > p {
+  margin-inline: 18px;
+}
+
+.post {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: 12px;
+  min-width: 0;
+  scroll-margin-block-start: 24px;
+}
+
+.post:is(:hover, :focus-within),
+.post:target {
+  background: var(--forum-fill);
+}
+
+.avatar {
+  flex: 0 0 39px;
+  display: grid;
+  place-items: center;
+  width: 39px;
+  height: 39px;
+  overflow: hidden;
+  border-radius: 50%;
+  background: #25323e;
+  color: var(--forum-accent);
+  font-size: 1rem;
+  font-weight: 800;
+}
+
+.avatar img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.postContent {
+  min-width: 0;
+}
+
+.byline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 3px 8px;
+  color: var(--muted);
+  font-size: .73rem;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.byline a {
+  color: var(--ink);
+  font-size: .87rem;
+  font-weight: 800;
+}
+
+.byline time {
+  margin-inline-start: auto;
+}
+
+.title {
+  margin: 6px 0 0;
+  font-size: .99rem;
+  font-weight: 760;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.body {
+  margin: 3px 0 0;
+  color: #d4d9de;
+  font-size: .875rem;
+  line-height: 1.75;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.projectLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 36px;
+  margin-block-start: 4px;
+  color: var(--forum-accent);
+  font-size: .76rem;
+}
+
+.projectLink:hover {
+  text-decoration: underline;
+}
+
+.post .replyDetails {
+  margin-block-start: 2px;
+}
+
+.post .replyDetails summary {
+  border: 0;
+  padding-inline: 0 8px;
+  font-size: .76rem;
+}
+
+.post .replyDetails summary::after {
+  content: none;
+}
+
+.post .replyDetails[open] summary,
+.post .replyDetails summary:hover {
+  color: var(--forum-accent);
+}
+
+@media (max-width: 520px) {
+  .page {
+    width: min(730px, calc(100% - 20px));
+    margin-block: 27px 60px;
+  }
+
+  .header,
+  .composer,
+  .post {
+    padding-inline: 9px;
+  }
+
+  .composer,
+  .post {
+    gap: 8px;
+  }
+
+  .avatar {
+    flex-basis: 34px;
+    width: 34px;
+    height: 34px;
+  }
+
+  .byline time {
+    margin-inline-start: 0;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .tabs a { transition: background-color 160ms ease, color 160ms ease, box-shadow 180ms ease; }
+  .tabs a svg { transition: transform 160ms ease; }
+  .tabs a:is(:hover, :focus-visible) svg { transform: translateY(-2px); }
+  .tabs a:active svg { transform: scale(.92); }
+}
+
+.joinBanner {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, .75fr);
+  align-items: center;
+  gap: clamp(12px, 3vw, 30px);
+  margin: 0 0 24px;
+  padding: clamp(16px, 3vw, 26px);
+  border: 1px solid #84974b6b;
+  border-radius: 12px;
+  background: radial-gradient(ellipse at 0 100%, #313d29, transparent 61%), #161c22;
+  box-shadow: 0 8px 24px #9abb3c24, 0 1px 12px #0006;
+}
+.joinBanner h2 { margin: 0; font-size: clamp(1.04rem, 2.3vw, 1.45rem); }
+.joinBanner p { margin: 6px 0 11px; color: var(--muted); font-size: .86rem; }
+.joinBanner img { display: block; width: 100%; max-width: 280px; max-height: 145px; height: auto; justify-self: end; object-fit: cover; border-radius: 8px; }
+.joinActions, .projectResources { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; }
+.joinButton { box-shadow: 0 0 16px #d5fa623f; }
+.createRow { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 11px; min-height: 48px; border: 1px solid #303943; border-radius: 7px; background: #171d24; font-size: .88rem; }
+.createRow a { min-height: 36px; box-shadow: none; }
+.postProject { display: grid; gap: 4px; margin-block: 8px 3px; max-width: 350px; }
+.projectPreview { display: block; overflow: hidden; border: 1px solid #303943; border-radius: 6px; }
+.projectPreview :is(img, svg) { display: block; width: 100%; height: auto; }
+.repoLink { display: inline-flex; align-items: center; gap: 5px; min-height: 34px; padding-inline: 8px; border: 1px solid #414c58; border-radius: 5px; font-size: .76rem; }
+.repoLink:hover { border-color: var(--lime); color: var(--lime); }
+
+@media (max-width: 500px) {
+  .joinBanner { grid-template-columns: 1fr; }
+  .joinBanner img { justify-self: stretch; max-width: none; max-height: 108px; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .joinButton { animation: invitation-glow 2.3s ease-in-out 4 alternate; }
+  @keyframes invitation-glow { to { box-shadow: 0 0 22px #d5fa6278; } }
+}

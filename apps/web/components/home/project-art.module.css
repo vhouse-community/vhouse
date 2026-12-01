@@ -1,0 +1,51 @@
+.illustration { display: block; direction: ltr; }
+.signal { opacity: .62; }
+.orbit { opacity: .56; }
+
+@media (prefers-reduced-motion: no-preference) {
+  :is(a:hover, a:focus-visible) .illustration[data-art-category="dev"] .codeLines {
+    animation: register-code 850ms ease-out;
+  }
+  :is(a:hover, a:focus-visible) .illustration[data-art-category="productivity"] .documents {
+    animation: align-documents 720ms cubic-bezier(.22, .75, .24, 1);
+  }
+  :is(a:hover, a:focus-visible) .illustration[data-art-category="design"] .pixels {
+    animation: draw-pixels 710ms steps(5, end);
+  }
+  :is(a:hover, a:focus-visible) .illustration[data-art-category="ai"] .signal {
+    animation: transmit-signal 920ms ease-out;
+  }
+  :is(a:hover, a:focus-visible) .illustration[data-art-category="other"] .orbit {
+    animation: track-orbit 980ms ease-out;
+  }
+}
+
+@keyframes register-code {
+  from { clip-path: inset(0 100% 0 0); opacity: .35; }
+  to { clip-path: inset(0); opacity: 1; }
+}
+
+@keyframes align-documents {
+  from { translate: 14px 0; opacity: .3; }
+  70% { translate: -2px 0; opacity: 1; }
+  to { translate: 0; }
+}
+
+@keyframes draw-pixels {
+  from { translate: 0 11px; opacity: .2; }
+  to { translate: 0; opacity: 1; }
+}
+
+@keyframes transmit-signal {
+  from { clip-path: inset(0 100% 0 0); opacity: .2; }
+  65% { clip-path: inset(0); opacity: 1; }
+  to { opacity: .62; }
+}
+
+@keyframes track-orbit {
+  from { stroke-dashoffset: 135; opacity: .2; }
+  to { stroke-dashoffset: 0; opacity: .56; }
+}
+
+.screenshot { display: block; width: 100%; height: auto; }
+.screenshot[data-cover] { position: absolute; inset: 0; height: 100%; object-fit: cover; }

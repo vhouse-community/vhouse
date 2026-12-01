@@ -1,0 +1,56 @@
+.gallery { display: grid; gap: 8px; }
+.galleryFrame { overflow: hidden; border: 1px solid var(--line); border-radius: 10px; background: #11171e; aspect-ratio: 720 / 420; max-block-size: 680px; }
+.galleryFrame > div { width: 100%; height: 100%; }
+.galleryFrame img, .galleryFrame svg { width: 100%; height: 100%; object-fit: contain; display: block; }
+.thumbnails { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.thumbnails button { position: relative; display: block; width: 70px; aspect-ratio: 70 / 46; padding: 0; overflow: hidden; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); }
+.thumbnails button[aria-pressed="true"] { border-color: var(--lime); }
+.thumbnails button :is(img, svg) { display: block; width: 100%; height: 100%; object-fit: cover; }
+.thumbnails > span { font-size: .69rem; color: var(--muted); }
+.report { display: grid; gap: 14px; margin-block: 22px; padding: 17px; border: 1px solid var(--line); border-radius: 9px; background: #121921; }
+.report header { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 4px 10px; }
+.report header h2 { margin: 0; }
+.report header span { color: #b9d4ef; font-size: .72rem; }
+.aspiration { display: flex; gap: 9px; align-items: flex-start; }
+.aspiration svg { flex: none; color: #a8d6fa; }
+.aspiration h3 { margin: 0; font-size: .9rem; }
+.aspiration p { margin: 4px 0 0; color: var(--muted); font-size: .82rem; }
+.cardStats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin: 0; }
+.cardStats > div { padding: 7px 8px; border: 1px solid var(--line); border-radius: 5px; background: #101318; }
+.cardStats dt { color: var(--muted); display: flex; align-items: center; gap: 4px; font-size: .65rem; }
+.cardStats dt svg { flex: none; color: #a9caeb; }
+.cardStats dd { margin: 4px 0 0; font-size: .82rem; font-weight: 750; }
+.chart { margin: 0; padding: 9px; border: 1px solid var(--line); border-radius: 6px; background: #101318; }
+.chart figcaption { font-size: .85rem; font-weight: 700; }
+.chart figcaption small { color: var(--muted); margin-inline-start: 7px; }
+.chart svg { width: 100%; display: block; direction: ltr; }
+.axisLabel { fill: var(--muted); font: 10px var(--mono); }
+.chart .gridLine { stroke: #ffffff20; stroke-dasharray: 3 4; }
+.chart .area { fill: #89d3ff22; }
+.chart .line { fill: none; stroke: #8bd8ff; stroke-width: 2.5px; vector-effect: non-scaling-stroke; }
+.chart .point { fill: #9de2ff; stroke: #101318; stroke-width: 1px; }
+.months { display: grid; grid-template-columns: repeat(6, 1fr); padding-inline-start: 5.4%; text-align: center; direction: ltr; font-size: .63rem; color: var(--muted); }
+.months span { display: grid; direction: rtl; }
+.months strong { color: var(--ink); }
+
+.cardStats > .revenueStat { position: relative; min-block-size: 52px; padding-inline-end: 45px; }
+.revenueStat .revenueMark { position: absolute; inset-inline-end: 4px; inset-block-start: 50%; transform: translateY(-50%); }
+.revenueStat dd { width: fit-content; font-variant-numeric: tabular-nums; }
+.revenueMark { --money: #78d7ae; --coin-size: 28px; display: block; width: var(--coin-size); line-height: 0; }
+.revenueMark[data-money-tier="2"] { --money: #76d4ff; --coin-size: 30px; }
+.revenueMark[data-money-tier="3"] { --money: #c8a4ff; --coin-size: 32px; }
+.revenueMark[data-money-tier="4"] { --money: #ff9db3; --coin-size: 35px; }
+.revenueMark[data-money-tier="5"] { --money: #ffce69; --coin-size: 38px; }
+.revenueMark svg { width: 100%; height: auto; }
+.coinHighlight { stop-color: color-mix(in srgb, var(--money) 52%, white); }
+.coinMidtone { stop-color: var(--money); }
+.coinShade { stop-color: color-mix(in srgb, var(--money) 67%, #2b2334); }
+.coinRim { fill: color-mix(in srgb, var(--money) 46%, #1f2335); }
+.dollarDepth, .dollarFace { text-anchor: middle; font: 850 23px system-ui, sans-serif; }
+.dollarDepth { fill: #282536; }
+.dollarFace { fill: #fff9e6; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .revenueMark svg { transition: transform 180ms ease; }
+  .revenueStat:hover .revenueMark svg { transform: translateY(-2px) rotate(7deg); }
+}

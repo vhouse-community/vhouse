@@ -1,0 +1,106 @@
+.layout {
+  width: min(1104px, calc(100% - 64px));
+  margin-block: clamp(28px, 6vw, 76px) 0;
+  margin-inline: auto;
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface);
+}
+
+.panel {
+  display: grid;
+  place-items: center;
+  padding: clamp(28px, 4.5vw, 64px);
+  min-width: 0;
+}
+
+.content {
+  width: min(100%, 352px);
+}
+
+.heading {
+  margin: 0 0 28px;
+  font-size: clamp(2.25rem, 4vw, 3.25rem);
+  font-weight: 800;
+  line-height: 1.15;
+}
+
+.content form {
+  gap: 16px;
+}
+
+.content label {
+  gap: 7px;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.content input {
+  min-height: 50px;
+  padding-inline: 13px;
+  border-color: var(--control-line);
+  border-radius: 8px;
+  background: var(--canvas);
+  font-size: 1rem;
+  font-weight: 400;
+}
+
+.content form button {
+  justify-self: stretch;
+  min-height: 50px;
+  margin-block-start: 4px;
+  border-radius: 8px;
+  font-size: 1rem;
+}
+
+.content > p {
+  margin: 22px 0 0;
+  padding-block-start: 18px;
+  border-block-start: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 0.9rem;
+  line-height: 1.75;
+}
+
+.content > p a {
+  font-weight: 650;
+}
+
+.artwork {
+  position: relative;
+  overflow: hidden;
+  min-height: 492px;
+  border-radius: 11px;
+  background: #25252b;
+}
+
+.image {
+  object-fit: cover;
+}
+
+@media (max-width: 720px) {
+  .layout {
+    width: calc(100% - 36px);
+    max-width: 500px;
+    grid-template-columns: minmax(0, 1fr);
+    padding: 4px;
+    border-radius: 14px;
+  }
+
+  .panel {
+    padding: 28px clamp(16px, 5vw, 32px);
+  }
+
+  .heading {
+    margin-block-end: 22px;
+  }
+
+  .artwork {
+    min-height: 0;
+    aspect-ratio: 3 / 2;
+    border-radius: 9px;
+  }
+}

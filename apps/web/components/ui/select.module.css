@@ -1,0 +1,32 @@
+.trigger {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  color: var(--ink);
+  font-size: .83rem;
+  white-space: nowrap;
+}
+.label { color: var(--muted); font-size: .72rem; }
+.trigger > svg { color: var(--muted); margin-inline-start: auto; }
+.content {
+  z-index: 15;
+  min-width: var(--radix-select-trigger-width);
+  max-height: var(--radix-select-content-available-height);
+  overflow: hidden;
+  border: 1px solid var(--control-line);
+  border-radius: 8px;
+  background: #181d24;
+  color: var(--ink);
+  box-shadow: 0 12px 28px #0009;
+  font-size: .85rem;
+}
+.viewport { padding: 4px; }
+.item { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 38px; padding: 4px 9px; border-radius: 4px; cursor: default; outline: none; }
+.item[data-highlighted] { background: #30383f; }
+.item[data-state="checked"], .item > span:last-child > svg { color: var(--lime); }
+.scroll { display: grid; place-items: center; height: 24px; }

@@ -1,0 +1,138 @@
+generator client {
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  moduleFormat        = "cjs"
+  importFileExtension = ""
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Category {
+  dev
+  productivity
+  design
+  ai
+  other
+}
+
+enum Stage {
+  idea
+  building
+  beta
+  live
+  growing
+  open_source
+}
+
+enum PostKind {
+  discussion
+  help
+  update
+}
+
+enum EventKind {
+  view
+  click
+}
+
+model User {
+  id           String    @id @default(cuid())
+  email        String    @unique
+  handle       String    @unique
+  name         String
+  bio          String    @default("")
+  passwordHash String?
+  createdAt    DateTime  @default(now())
+  projects     Project[]
+  posts        Post[]
+  replies      Reply[]
+  sessions     Session[]
+  votes        Vote[]
+}
+
+model Session {
+  tokenHash String   @id
+  expiresAt DateTime
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([expiresAt])
+  @@index([userId])
+}
+
+model Project {
+  id          String    @id @default(cuid())
+  slug        String    @unique
+  name        String
+  tagline     String
+  description String
+  category    Category
+  kind        String?
+  stage       Stage
+  website     String
+  repositoryUrl String?
+  tags        Json
+  art         String
+  demoVotes   Int       @default(0)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  makerId     String
+  maker       User      @relation(fields: [makerId], references: [id], onDelete: Cascade)
+  votes       Vote[]
+  posts       Post[]
+  events      Event[]
+
+  @@index([createdAt])
+  @@index([makerId])
+}
+
+model Vote {
+  projectId String
+  userId    String
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  user      User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([projectId, userId])
+  @@index([userId])
+}
+
+model Post {
+  id        String   @id @default(cuid())
+  kind      PostKind
+  title     String
+  body      String
+  createdAt DateTime @default(now())
+  makerId   String
+  maker     User     @relation(fields: [makerId], references: [id], onDelete: Cascade)
+  projectId String?
+  project   Project? @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  replies   Reply[]
+
+  @@index([kind, createdAt])
+}
+
+model Reply {
+  id        String   @id @default(cuid())
+  body      String
+  createdAt DateTime @default(now())
+  postId    String
+  post      Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+  makerId   String
+  maker     User     @relation(fields: [makerId], references: [id], onDelete: Cascade)
+
+  @@index([postId, createdAt, id])
+  @@index([makerId])
+}
+
+model Event {
+  projectId  String
+  kind       EventKind
+  day        String
+  viewerHash String
+  project    Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@id([projectId, kind, day, viewerHash])
+  @@index([projectId, day])
+}

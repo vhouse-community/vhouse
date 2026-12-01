@@ -1,0 +1,216 @@
+import { randomBytes } from "node:crypto";
+import {
+  Body, Controller, ForbiddenException, Get, HttpCode, Inject, NotFoundException, Param,
+  Patch, Post, Req, Res,
+} from "@nestjs/common";
+import type { Prisma } from "./generated/prisma/client";
+import type { Request, Response } from "express";
+import { z } from "zod";
+import { Auth } from "./auth";
+import { Database, isConflict, makerSelect } from "./database";
+import { cookieOptions, newToken, readToken, tokenHash, visitorCookie, visitorDuration } from "./identity";
+import { shiftDay, tehranDay } from "./time";
+import { eventInput, projectInput, projectRepository, read, voteInput } from "./validation";
+
+export function projectInclude(userId: string | undefined) {
+  return {
+    maker: { select: makerSelect },
+    _count: { select: { votes: true } },
+    votes: { where: { userId: userId ?? "" }, select: { userId: true } },
+  } satisfies Prisma.ProjectInclude;
+}
+
+export function formatProject(project: Prisma.ProjectGetPayload<{ include: ReturnType<typeof projectInclude> }>) {
+  return {
+    slug: project.slug,
+    name: project.name,
+    tagline: project.tagline,
+    description: project.description,
+    category: project.category,
+    kind: project.kind,
+    stage: project.stage === "open_source" ? "open-source" : project.stage,
+    website: project.website,
+    repositoryUrl: project.repositoryUrl,
+    githubUrl: projectRepository(project.repositoryUrl, project.website),
+    tags: project.tags as string[],
+    art: project.art,
+    createdAt: project.createdAt,
+    maker: project.maker,
+    votes: project.demoVotes + project._count.votes,
+    voted: project.votes.length > 0,
+  };
+}
+
+function projectFields(input: z.infer<typeof projectInput>, kind: string | null | undefined = input.kind) {
+  return {
+    ...input,
+    stage: input.stage === "open-source" ? ("open_source" as const) : input.stage,
+    art: kind === "game" ? "pixel" :
+      { dev: "code", productivity: "workspace", design: "pixel", ai: "code", other: "workspace" }[input.category],
+  };
+}
+
+function newSlug(name: string) {
+  const prefix = name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 55);
+  return `${prefix || "project"}-${randomBytes(8).toString("hex")}`;
+}
+
+@Controller("projects")
+export class ProjectsController {
+  constructor(
+    @Inject(Database) private readonly database: Database,
+    @Inject(Auth) private readonly auth: Auth,
+  ) {}
+
+  @Get()
+  async list(@Req() request: Request) {
+    const user = await this.auth.current(request);
+    const projects = await this.database.project.findMany({
+      include: projectInclude(user?.id),
+      orderBy: { createdAt: "desc" },
+    });
+    return projects.map(formatProject);
+  }
+
+  @Get(":slug")
+  async one(@Param("slug") slug: string, @Req() request: Request) {
+    const user = await this.auth.current(request);
+    const project = await this.database.project.findUnique({
+      where: { slug },
+      include: projectInclude(user?.id),
+    });
+    if (!project) throw new NotFoundException("این محصول پیدا نشد.");
+    return formatProject(project);
+  }
+
+  @Post()
+  async create(@Body() body: unknown, @Req() request: Request) {
+    const user = await this.auth.require(request);
+    const fields = projectFields(read(projectInput, body));
+    const project = await this.database.project.create({
+      data: { ...fields, slug: newSlug(fields.name), makerId: user.id },
+      include: projectInclude(user.id),
+    });
+    return formatProject(project);
+  }
+
+  @Patch(":slug")
+  async update(@Param("slug") slug: string, @Body() body: unknown, @Req() request: Request) {
+    const user = await this.auth.require(request);
+    const input = read(projectInput, body);
+    const existing = await this.database.project.findUnique({
+      where: { slug },
+      select: { id: true, makerId: true, kind: true },
+    });
+    if (!existing) throw new NotFoundException("این محصول پیدا نشد.");
+    if (existing.makerId !== user.id) throw new ForbiddenException("تنها سازنده می‌تواند محصول را ویرایش کند.");
+
+    const project = await this.database.project.update({
+      where: { id: existing.id },
+      data: projectFields(input, input.kind === undefined ? existing.kind : input.kind),
+      include: projectInclude(user.id),
+    });
+    return formatProject(project);
+  }
+
+  @Post(":slug/vote")
+  @HttpCode(200)
+  async vote(@Param("slug") slug: string, @Body() body: unknown, @Req() request: Request) {
+    const user = await this.auth.require(request);
+    const { voted } = read(voteInput, body);
+    const project = await this.findProject(slug);
+    const vote = { projectId: project.id, userId: user.id };
+    if (voted) {
+      try {
+        await this.database.vote.create({ data: vote });
+      } catch (error) {
+        if (!isConflict(error)) throw error;
+      }
+    } else {
+      await this.database.vote.deleteMany({ where: vote });
+    }
+
+    const votes = await this.database.vote.count({ where: { projectId: project.id } });
+    return { voted, votes: votes + project.demoVotes };
+  }
+
+  @Post(":slug/event")
+  @HttpCode(204)
+  async event(
+    @Param("slug") slug: string, @Body() body: unknown, @Req() request: Request,
+    @Res({ passthrough: true }) response: Response,
+  ) {
+    const { kind } = read(eventInput, body);
+    const project = await this.findProject(slug);
+    let visitor = readToken(request.cookies?.[visitorCookie]);
+    if (!visitor) {
+      visitor = newToken();
+      response.cookie(visitorCookie, visitor, { ...cookieOptions(), maxAge: visitorDuration });
+    }
+    try {
+      await this.database.event.create({
+        data: { projectId: project.id, kind, viewerHash: tokenHash(visitor), day: tehranDay() },
+      });
+    } catch (error) {
+      if (!isConflict(error)) throw error;
+    }
+  }
+
+  private async findProject(slug: string) {
+    const project = await this.database.project.findUnique({
+      where: { slug },
+      select: { id: true, demoVotes: true },
+    });
+    if (!project) throw new NotFoundException("این محصول پیدا نشد.");
+    return project;
+  }
+}
+
+@Controller("dashboard")
+export class DashboardController {
+  constructor(
+    @Inject(Database) private readonly database: Database,
+    @Inject(Auth) private readonly auth: Auth,
+  ) {}
+
+  @Get()
+  async index(@Req() request: Request) {
+    const user = await this.auth.require(request);
+    const today = tehranDay();
+    const days = Array.from({ length: 30 }, (_, index) => shiftDay(today, index - 29));
+    const byProject = new Map<string, Map<string, { views: number; clicks: number }>>();
+    const aggregate = {
+      by: ["projectId", "day", "kind"],
+      where: { project: { makerId: user.id }, day: { gte: days[0], lte: today } },
+      _count: { _all: true },
+    } satisfies Prisma.EventGroupByArgs;
+    const [projects, counts] = await this.database.$transaction([
+      this.database.project.findMany({
+        where: { makerId: user.id },
+        include: projectInclude(user.id),
+        orderBy: { createdAt: "desc" },
+      }),
+      this.database.event.groupBy(aggregate),
+    ]);
+
+    for (const row of counts) {
+      const daily = byProject.get(row.projectId) ?? new Map<string, { views: number; clicks: number }>();
+      const count = daily.get(row.day) ?? { views: 0, clicks: 0 };
+      count[row.kind === "view" ? "views" : "clicks"] = row._count._all;
+      daily.set(row.day, count);
+      byProject.set(row.projectId, daily);
+    }
+    return projects.map((project) => {
+      const daily = byProject.get(project.id);
+      let views = 0;
+      let clicks = 0;
+      const series = days.map((day) => {
+        const count = daily?.get(day) ?? { views: 0, clicks: 0 };
+        views += count.views;
+        clicks += count.clicks;
+        return { day, ...count };
+      });
+      return { ...formatProject(project), views, clicks, series };
+    });
+  }
+}
