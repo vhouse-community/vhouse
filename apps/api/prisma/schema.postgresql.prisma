@@ -167,7 +167,11 @@ model Setup {
   summary   String
   workflow  String
   tools     String        @default("")
-  prompt    String        @default("")
+  prompt        String @default("")
+  outcome       String @default("")
+  outputUrl     String @default("")
+  repositoryUrl String @default("")
+  links         Json   @default("[]")
   createdAt DateTime      @default(now())
   voteCount Int           @default(0)
   makerId   String

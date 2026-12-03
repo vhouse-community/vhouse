@@ -19,17 +19,41 @@ test("publish a reusable setup and vote on it from the ranked feed", async ({ pa
   await expect(page.getByText("How do you find sources", { exact: false })).toBeVisible();
   await page.getByLabel("Title").fill("Research a new project");
   await page.getByLabel("Summary").fill("Find existing tools and identify which problem to test first.");
+  await page.getByLabel("Result", { exact: true }).fill("A shortlist of research questions and candidate tools.");
+  await page.getByLabel("Demo, video, or project link").fill("https://example.com/research");
+  await page.getByLabel("GitHub repository").fill("https://github.com/example/research");
+  await page.getByRole("button", { name: "Add a resource link" }).click();
+  await expect(page.getByLabel("Link 1 URL")).toBeFocused();
+  await page.keyboard.type("https://example.com/notes");
+  await page.getByLabel("Link 1 label").fill("Research notes");
+  await page.getByRole("button", { name: "Add a resource link" }).click();
+  await page.getByRole("button", { name: "Remove link 2" }).click();
+  await expect(page.getByLabel("Link 2 URL")).toHaveCount(0);
   await page.getByLabel("Workflow").fill("Find three existing tools. Compare their intended audiences, then interview one user.");
   await page.getByLabel("Skills or tools").fill("Interview script");
   await page.getByLabel("Reusable prompt").fill("List three existing tools and cite each source.");
+  await page.route("**/api/setups", (route) => route.fulfill({ status: 503 }), { times: 1 });
+  await page.getByRole("button", { name: "Publish setup" }).click();
+  await expect(page.locator("form").getByRole("alert")).toHaveText("Could not publish your setup. Try again.");
+  await expect(page.getByLabel("Link 1 URL")).toHaveValue("https://example.com/notes");
+  await expect(page.getByLabel("Result", { exact: true })).toHaveValue("A shortlist of research questions and candidate tools.");
   await page.getByRole("button", { name: "Publish setup" }).click();
   await expect(page).toHaveURL(/\/setups\/c[a-z0-9]+$/);
   await expect(page.getByRole("heading", { level: 1, name: "Research a new project" })).toBeVisible();
   await expect(page.getByText("List three existing tools and cite each source.")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "What was built" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "How to use it" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "View what was built" })).toHaveAttribute("href", "https://example.com/research");
+  await expect(page.getByRole("link", { name: "GitHub repository" })).toHaveAttribute("href", "https://github.com/example/research");
+  await expect(page.getByRole("link", { name: "Research notes" })).toHaveAttribute("href", "https://example.com/notes");
   await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
   await page.getByRole("button", { name: "Copy prompt" }).click();
-  await expect(page.getByRole("status")).toHaveText("Prompt copied.");
+  await expect(page.getByRole("status").filter({ hasText: "Prompt copied." })).toBeVisible();
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe("List three existing tools and cite each source.");
+  await page.getByRole("button", { name: "Copy setup link" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Setup link copied." })).toBeVisible();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(page.url());
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
   await page.getByRole("link", { name: "All setups" }).click();
   await page.getByRole("button", { name: "Research", exact: true }).click();
 
@@ -51,4 +75,29 @@ test("publish a reusable setup and vote on it from the ranked feed", async ({ pa
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.getByLabel("Sort by").selectOption("latest");
   await expect(row).toBeVisible();
+});
+
+test("curated examples show source links and repository screenshots", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/setups");
+  await page.getByRole("link", { name: "Browse examples" }).click();
+  await expect(page).toHaveURL(/#setup-examples-title$/);
+  const design = page.getByRole("link", { name: "Compare design directions on a mockup canvas" });
+  await design.focus();
+  await expect(design).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("heading", { name: "What was built" })).toBeVisible();
+  for (const caption of ["Comparison canvas", "Weather widget", "CPU fan control"]) {
+    const preview = page.getByRole("img", { name: caption, exact: true });
+    await preview.scrollIntoViewIfNeeded();
+    await expect.poll(() => preview.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
+  }
+  await expect(page.getByRole("link", { name: "How to use it" })).toHaveAttribute("href", "#setup-workflow");
+  await expect(page.getByRole("link", { name: "Skill instructions" })).toHaveAttribute("href", /github\.com.*SKILL\.md$/);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+
+  await page.getByRole("link", { name: "All setups" }).click();
+  await page.getByRole("link", { name: "Build a launch video with HyperFrames" }).click();
+  await expect(page.getByRole("link", { name: "View what was built" })).toHaveAttribute("href", /website-to-launch-v1\.mp4$/);
+  await expect(page.getByRole("link", { name: "Video skill on GitHub" })).toHaveAttribute("href", /heygen-com\/hyperframes.*SKILL\.md$/);
 });

@@ -1,3 +1,7 @@
+:global(html):has(.shell) {
+  min-width: 0;
+}
+
 .shell {
   --setup-violet: #cdbbff;
   --setup-surface: #13111d;
@@ -32,6 +36,12 @@
   line-height: 1.04;
   letter-spacing: -.045em;
   overflow-wrap: anywhere;
+}
+
+.entryHeader h1 {
+  font-size: clamp(1.9rem, 4.4vw, 2.8rem);
+  line-height: 1.12;
+  text-wrap: balance;
 }
 
 .banner p,
@@ -296,7 +306,216 @@
 
 .copyNotice {
   display: inline-block;
-  margin-block-start: 8px;
   color: var(--muted);
   font-size: .85rem;
+}
+
+.examples {
+  margin-block: 25px 30px;
+}
+
+.examples h2 {
+  margin: 0 0 11px;
+  font-size: 1.2rem;
+}
+
+.examples ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+  gap: 10px;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.examples li > a {
+  display: grid;
+  grid-template-columns: minmax(82px, 34%) minmax(0, 1fr);
+  align-items: center;
+  min-height: 100%;
+  gap: 13px;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+}
+
+.examples li > a:hover {
+  border-color: var(--setup-violet);
+}
+
+.examples img,
+.gallery img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  object-fit: contain;
+  color: var(--ink);
+  background: #0b0a10;
+  border-radius: 6px;
+}
+
+.examples h3 {
+  margin: 4px 0;
+  font-size: 1rem;
+  line-height: 1.22;
+}
+
+.credit,
+.entrySection .credit {
+  color: var(--muted);
+  font-size: .85rem;
+}
+
+.credit a {
+  color: var(--setup-violet);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.editor fieldset {
+  min-width: 0;
+  display: grid;
+  gap: 12px;
+  padding: 14px;
+  margin: 0;
+  border: 1px solid #3c324d;
+  border-radius: 8px;
+}
+
+.editor legend {
+  padding-inline: 6px;
+  color: var(--ink);
+  font-weight: 750;
+}
+
+.editor legend span {
+  margin-inline-start: 5px;
+  color: var(--muted);
+  font-size: .82rem;
+  font-weight: 450;
+}
+
+.editor small[id] {
+  margin-block-start: -6px;
+}
+
+.linkFields {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr) auto;
+  gap: 8px;
+  align-items: end;
+}
+
+.entryActions,
+.resourceActions,
+.copyAction {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px 14px;
+}
+
+.resourceActions {
+  margin-block-start: 12px;
+}
+
+.cardFooter .resourceActions {
+  margin-block-start: 0;
+}
+
+.resourceActions a,
+.linkList a {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 44px;
+  color: var(--setup-violet);
+  font-weight: 650;
+  font-size: .9rem;
+}
+
+.resourceActions a:hover,
+.linkList a:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.resourceActions svg,
+.linkList svg {
+  flex: none;
+}
+
+.linkList,
+.steps {
+  margin: 8px 0 0;
+  padding-inline-start: 1.25rem;
+}
+
+.linkList a,
+.steps li {
+  overflow-wrap: anywhere;
+}
+
+.steps li {
+  margin-block-start: 10px;
+  line-height: 1.55;
+}
+
+.steps code {
+  color: var(--setup-violet);
+  font: .88em var(--mono);
+}
+
+.gallery {
+  display: grid;
+  gap: 12px;
+  margin-block-start: 16px;
+}
+
+.gallery figure {
+  min-width: 0;
+  margin: 0;
+}
+
+.gallery a { display: block; }
+
+.gallery figcaption {
+  margin-block-start: 5px;
+  color: var(--muted);
+  font-size: .85rem;
+}
+
+@media (max-width: 550px) {
+  .linkFields {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .linkFields label:first-child { grid-column: 1 / -1; }
+  .editor fieldset { padding: 10px; }
+}
+
+.editor :is(input, select, textarea) {
+  border-color: var(--control-line);
+}
+
+.copyNotice:empty {
+  position: absolute;
+}
+
+@media (min-width: 551px) {
+  .gallery {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .gallery figure:first-child {
+    grid-column: 1 / -1;
+  }
+}
+
+.bannerActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
 }

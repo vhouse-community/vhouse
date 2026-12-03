@@ -206,9 +206,20 @@ test("ShipIR API stores accounts, projects, votes, posts and browser-day totals"
       workflow: "Describe the audience, define the smallest experiment, and review its risks.",
       tools: "Project brief and checklist",
       prompt: "What is the smallest slice that tests the idea?",
+      outcome: "A clickable first-release prototype.",
+      outputUrl: "https://example.com/demo",
+      repositoryUrl: "https://github.com/example/starter",
+      links: [{ label: "Walkthrough", url: "https://example.com/guide" }],
     };
     assert.equal((await request("/setups", "POST", content)).status, 401);
     assert.equal((await request("/setups", "POST", { ...content, category: "unknown" }, ownerCookie)).status, 400);
+    for (const invalid of [
+      { outputUrl: "javascript:alert(1)" },
+      { repositoryUrl: "https://github.com.example.com/example/starter" },
+      { links: [{ url: "https://user:password@example.com/admin" }] },
+    ]) {
+      assert.equal((await request("/setups", "POST", { ...content, ...invalid }, ownerCookie)).status, 400);
+    }
     const created = await request("/setups", "POST", content, ownerCookie);
     assert.equal(created.status, 201);
     const { id } = await created.json();
@@ -216,6 +227,10 @@ test("ShipIR API stores accounts, projects, votes, posts and browser-day totals"
     const stored = await (await request(setupPath)).json();
     assert.equal(stored.workflow, content.workflow);
     assert.equal(stored.prompt, content.prompt);
+    assert.equal(stored.outcome, content.outcome);
+    assert.equal(stored.outputUrl, content.outputUrl);
+    assert.equal(stored.repositoryUrl, content.repositoryUrl);
+    assert.deepEqual(stored.links, content.links);
     assert.equal(stored.maker.handle, owner.handle);
     assert.equal((await request("/setups/missing")).status, 404);
     assert.equal((await request(`${setupPath}/vote`, "PUT", { voted: true })).status, 401);
@@ -237,7 +252,14 @@ test("ShipIR API stores accounts, projects, votes, posts and browser-day totals"
         createdAt: new Date("2030-01-01T00:00:00.000Z"),
       })),
     });
-    await database.setup.create({ data: { ...content, category: "recipes", makerId } });
+    const legacy = await database.setup.create({
+      data: { category: "recipes", title: content.title, summary: content.summary, workflow: content.workflow, makerId },
+    });
+    const legacyPublic = await (await request(`/setups/${legacy.id}`)).json();
+    assert.equal(legacyPublic.outcome, "");
+    assert.equal(legacyPublic.outputUrl, "");
+    assert.equal(legacyPublic.repositoryUrl, "");
+    assert.deepEqual(legacyPublic.links, []);
     const feed = "/setups?category=prompts&sort=top";
     const firstPage = await (await request(feed, "GET", undefined, ownerCookie)).json();
     assert.equal(firstPage.items.length, 20);

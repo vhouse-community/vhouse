@@ -1,11 +1,13 @@
 "use client";
 
-import { ArrowUpRight, BookOpen, Heart, Layers3, PenTool, Search, Sparkles, Terminal } from "lucide-react";
+import { ArrowUpRight, BookOpen, Github, Heart, Layers3, Link2, PenTool, Plus, Search, Sparkles, Terminal, X } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { api, ApiError } from "../../lib/api";
-import { setupCategories, type Setup, type SetupCategory, type SetupPage, type SetupSort, type SetupSummary, type SetupVoteResult } from "../../lib/setups";
+import { setupExamples, type SetupExample } from "../../lib/setup-examples";
+import { setupCategories, type Setup, type SetupLink, type SetupCategory, type SetupPage, type SetupSort, type SetupSummary, type SetupVoteResult } from "../../lib/setups";
 import { formatNumber, type Maker } from "../../lib/types";
 import { Back, formatDate, isApiStatus, MakerAvatar, MakerLink, Status, useResource } from "./shared";
 import feature from "./feature.module.css";
@@ -145,6 +147,7 @@ function SetupFeed({ category, sort, session }: {
                 </div>
                 <h2 dir="auto"><Link href={setupHref(setup.id)}>{setup.title}</Link></h2>
                 <p className={styles.summary} dir="auto">{setup.summary}</p>
+                {(setup.outputUrl || setup.repositoryUrl) && <SetupActions outputUrl={setup.outputUrl} repositoryUrl={setup.repositoryUrl} />}
                 <div className={styles.cardFooter}>
                   <SetupByline setup={setup} />
                   <HeartVote setup={setup} session={session} onVote={(result) => setVotes((current) => ({ ...current, [setup.id]: result }))} />
@@ -173,9 +176,12 @@ export function SetupsBoard() {
       <header className={styles.banner}>
         <div>
           <h1>Setups</h1>
-          <p>Share the skills, prompts, and recipes you reach for when a project is still an idea.</p>
+          <p>Show what you built and share the skills, prompts, and steps someone else can try.</p>
         </div>
-        <Link className="button primary" href="/setups/new">Share a setup <ArrowUpRight size={16} aria-hidden /></Link>
+        <div className={styles.bannerActions}>
+          <Link className="button primary" href="/setups/new">Share a setup <ArrowUpRight size={16} aria-hidden /></Link>
+          <a className="button" href="#setup-examples-title">Browse examples</a>
+        </div>
       </header>
       <div className={styles.controls}>
         <div className={styles.filters} role="group" aria-label="Filter setups by category">
@@ -194,7 +200,45 @@ export function SetupsBoard() {
       </div>
       {session.error ? <Status error>Could not load your account. Refresh to vote.</Status> : null}
       <SetupFeed key={`${category}:${sort}`} category={category} sort={sort} session={session.data} />
+      <SetupExamples />
     </div>
+  );
+}
+
+function SetupActions({ outputUrl, repositoryUrl, guide = false }: {
+  outputUrl: string;
+  repositoryUrl: string;
+  guide?: boolean;
+}) {
+  return (
+    <div className={styles.resourceActions}>
+      {outputUrl && <a href={outputUrl}><ArrowUpRight size={15} aria-hidden />View what was built</a>}
+      {repositoryUrl && <a href={repositoryUrl}><Github size={15} aria-hidden />GitHub repository</a>}
+      {guide && <a href="#setup-workflow"><BookOpen size={15} aria-hidden />How to use it</a>}
+    </div>
+  );
+}
+
+function SetupExamples() {
+  return (
+    <section className={styles.examples} aria-labelledby="setup-examples-title">
+      <h2 id="setup-examples-title">Example setups</h2>
+      <ul>
+        {setupExamples.map((example) => (
+          <li key={example.slug}>
+            <Link href={`/setups/examples/${example.slug}`} aria-labelledby={`example-${example.slug}`}>
+              <Image src={`/setup-examples/${example.images[0].file}`} alt="" width={640} height={360}
+                sizes="(max-width: 600px) 38vw, 160px" />
+              <div>
+                <CategoryLabel category={example.category} />
+                <h3 id={`example-${example.slug}`}>{example.title}</h3>
+                <span className={styles.credit}>By {example.author}</span>
+              </div>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 
@@ -203,6 +247,14 @@ export function SetupComposer() {
   const session = useResource<Maker | null>("/auth/me");
   const [category, setCategory] = useState<SetupCategory>("skills");
   const [sending, setSending] = useState(false);
+  const [links, setLinks] = useState<Array<SetupLink & { id: number }>>([]);
+  const nextLinkId = useRef(0);
+  const addLinkButton = useRef<HTMLButtonElement>(null);
+
+  function changeLink(id: number, field: keyof SetupLink, value: string) {
+    setLinks((current) => current.map((link) => link.id === id ? { ...link, [field]: value } : link));
+  }
+
   const [error, setError] = useState("");
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -211,11 +263,15 @@ export function SetupComposer() {
     setSending(true);
     setError("");
     try {
-      const { id } = await api<{ id: string }>("/setups", { method: "POST", body: JSON.stringify(Object.fromEntries(form)) });
+      const resources = links.filter(({ url }) => url.trim()).map(({ url, label }) => ({ url, label }));
+      const { id } = await api<{ id: string }>("/setups", {
+        method: "POST",
+        body: JSON.stringify({ ...Object.fromEntries(form), links: resources }),
+      });
       router.push(setupHref(id));
     } catch (error) {
       setError(isApiStatus(error, 401) ? "Sign in again to share your setup." :
-        error instanceof ApiError && error.status === 400 ? "Check the title, summary, and workflow lengths." :
+        error instanceof ApiError && error.status === 400 ? "Check the required fields and make sure the links are full web addresses." :
           "Could not publish your setup. Try again.");
       setSending(false);
     }
@@ -232,23 +288,66 @@ export function SetupComposer() {
         session.data === undefined ? <Status>Checking your account…</Status> :
           session.data === null ? <Link className="button primary" href="/login?next=%2Fsetups%2Fnew">Sign in to share</Link> : (
             <form className={`${feature.form} ${styles.editor}`} method="post" onSubmit={submit}>
-              <label>Category
-                <select name="category" value={category} onChange={(event) => setCategory(event.target.value as SetupCategory)}>
-                  {categories.map((key) => <option key={key} value={key}>{setupCategories[key]}</option>)}
-                </select>
-              </label>
-              <label>Title<input name="title" dir="auto" minLength={4} maxLength={100} required /></label>
-              <label>Summary<input name="summary" dir="auto" minLength={12} maxLength={220} required /></label>
-              <label>Workflow
-                <small>{workflowHints[category]}</small>
-                <textarea name="workflow" dir="auto" rows={6} minLength={20} maxLength={6000} required />
-              </label>
-              <label>Skills or tools <small>Optional</small>
-                <textarea name="tools" dir="auto" className={styles.toolsInput} rows={2} maxLength={800} />
-              </label>
-              <label>Reusable prompt <small>Optional. Remove any keys or private information.</small>
-                <textarea name="prompt" dir="auto" rows={4} maxLength={4000} />
-              </label>
+              <fieldset>
+                <legend>Describe your setup</legend>
+                <label>Category
+                  <select name="category" value={category} onChange={(event) => setCategory(event.target.value as SetupCategory)}>
+                    {categories.map((key) => <option key={key} value={key}>{setupCategories[key]}</option>)}
+                  </select>
+                </label>
+                <label>Title<input name="title" dir="auto" minLength={4} maxLength={100} required /></label>
+                <label>Summary
+                  <input name="summary" dir="auto" minLength={12} maxLength={220} required aria-describedby="setup-summary-hint" />
+                </label>
+                <small id="setup-summary-hint">What does this setup help someone do?</small>
+              </fieldset>
+              <fieldset>
+                <legend>What you built <span>Optional</span></legend>
+                <label>Result
+                  <textarea name="outcome" dir="auto" className={styles.toolsInput} rows={2} maxLength={1000}
+                    placeholder="What did you make? What should someone look for?" />
+                </label>
+                <label>Demo, video, or project link
+                  <input name="outputUrl" type="url" dir="ltr" maxLength={2048} placeholder="https://…" />
+                </label>
+              </fieldset>
+              <fieldset>
+                <legend>How to use it</legend>
+                <label>Workflow
+                  <textarea name="workflow" dir="auto" rows={5} minLength={20} maxLength={6000} required aria-describedby="setup-workflow-hint" />
+                </label>
+                <small id="setup-workflow-hint">{workflowHints[category]}</small>
+                <label>Skills or tools <small>Optional</small>
+                  <textarea name="tools" dir="auto" className={styles.toolsInput} rows={2} maxLength={800} />
+                </label>
+                <label>Reusable prompt <small>Optional. Remove any keys or private information.</small>
+                  <textarea name="prompt" dir="auto" rows={4} maxLength={4000} />
+                </label>
+              </fieldset>
+              <fieldset>
+                <legend>Source and resources <span>Optional</span></legend>
+                <label>GitHub repository
+                  <input name="repositoryUrl" type="url" dir="ltr" maxLength={2048} placeholder="https://github.com/owner/repository" />
+                </label>
+                {links.map((link, index) => (
+                  <div className={styles.linkFields} key={link.id}>
+                    <label>Link {index + 1} URL
+                      <input type="url" dir="ltr" maxLength={2048} value={link.url} autoFocus onChange={(event) => changeLink(link.id, "url", event.target.value)} />
+                    </label>
+                    <label>Link {index + 1} label
+                      <input dir="auto" maxLength={80} value={link.label} onChange={(event) => changeLink(link.id, "label", event.target.value)} />
+                    </label>
+                    <button className="button" type="button" aria-label={`Remove link ${index + 1}`} onClick={() => {
+                      setLinks((current) => current.filter(({ id }) => id !== link.id));
+                      requestAnimationFrame(() => addLinkButton.current?.focus());
+                    }}><X size={16} aria-hidden /></button>
+                  </div>
+                ))}
+                <button className="button" type="button" ref={addLinkButton} disabled={links.length >= 4} onClick={() => {
+                  const id = nextLinkId.current++;
+                  setLinks((current) => [...current, { id, label: "", url: "" }]);
+                }}><Plus size={16} aria-hidden /> Add a resource link</button>
+              </fieldset>
               {error && <Status error>{error}</Status>}
               <button type="submit" className="button primary" disabled={sending}>{sending ? "Publishing…" : "Publish setup"}</button>
             </form>
@@ -257,27 +356,93 @@ export function SetupComposer() {
   );
 }
 
-function PromptBlock({ prompt }: { prompt: string }) {
+function CopyButton({ label, text, confirmation }: { label: string; text?: string; confirmation: string }) {
   const [notice, setNotice] = useState("");
 
   async function copy() {
     try {
-      await navigator.clipboard.writeText(prompt);
-      setNotice("Prompt copied.");
+      await navigator.clipboard.writeText(text ?? new URL(window.location.pathname, window.location.origin).href);
+      setNotice(confirmation);
     } catch {
-      setNotice("Select the prompt text to copy it.");
+      setNotice(text ? "Select the prompt text to copy it." : "Copy the link from your address bar.");
     }
   }
 
   return (
+    <div className={styles.copyAction}>
+      <button className="button" type="button" onClick={copy}>{label}</button>
+      <span role="status" className={styles.copyNotice}>{notice}</span>
+    </div>
+  );
+}
+
+function PromptBlock({ prompt }: { prompt: string }) {
+  return (
     <section className={styles.entrySection} aria-labelledby="setup-prompt">
       <div className={styles.promptHeader}>
         <h2 id="setup-prompt">Reusable prompt</h2>
-        <button className="button" type="button" onClick={copy}>Copy prompt</button>
+        <CopyButton label="Copy prompt" text={prompt} confirmation="Prompt copied." />
       </div>
       <pre dir="auto">{prompt}</pre>
-      <span role="status" className={styles.copyNotice}>{notice}</span>
     </section>
+  );
+}
+
+function SetupLinks({ links }: { links?: SetupLink[] }) {
+  if (!links?.length) return null;
+  return (
+    <section className={styles.entrySection} aria-labelledby="setup-links">
+      <h2 id="setup-links">Resource links</h2>
+      <ul className={styles.linkList}>
+        {links.map(({ label, url }, index) => (
+          <li key={`${url}-${index}`}><a href={url}><Link2 size={16} aria-hidden /><span dir="auto">{label || url}</span></a></li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+export function SetupExampleDetail({ example }: { example: SetupExample }) {
+  return (
+    <div className={`shell ${styles.shell} ${styles.narrow}`}>
+      <Back href="/setups">All setups</Back>
+      <header className={styles.entryHeader}>
+        <CategoryLabel category={example.category} />
+        <h1>{example.title}</h1>
+        <p>{example.summary}</p>
+        <p className={styles.credit}>Example by {example.author}</p>
+        <div className={styles.cardFooter}>
+          <SetupActions outputUrl={example.outputUrl} repositoryUrl={example.repositoryUrl} guide />
+          <CopyButton label="Copy setup link" confirmation="Setup link copied." />
+        </div>
+      </header>
+      <section className={styles.entrySection} aria-labelledby="setup-result">
+        <h2 id="setup-result">What was built</h2>
+        <p>{example.outcome}</p>
+        <div className={styles.gallery}>
+          {example.images.map(({ file, caption, source }) => (
+            <figure key={file}>
+              <a href={source} aria-label={`View ${caption} on GitHub`}>
+                <Image src={`/setup-examples/${file}`} alt={caption} width={1280} height={720}
+                  sizes="(max-width: 600px) 90vw, 640px" />
+              </a>
+              <figcaption>{caption}</figcaption>
+            </figure>
+          ))}
+        </div>
+        <p className={styles.credit}>Images by {example.author}. <a href={example.license.url}>{example.license.label} license</a></p>
+      </section>
+      <section className={styles.entrySection} aria-labelledby="setup-workflow">
+        <h2 id="setup-workflow">How to use it</h2>
+        <p>{example.tools}</p>
+        <ol className={styles.steps}>
+          {example.steps.map((step) => <li key={step}>{step.split("`").map((part, index) =>
+            index % 2 === 1 ? <code key={index}>{part}</code> : part)}</li>)}
+        </ol>
+      </section>
+      <SetupLinks links={example.links} />
+      <Link className="button primary" href="/setups/new">Share your setup <ArrowUpRight size={16} aria-hidden /></Link>
+    </div>
   );
 }
 
@@ -299,19 +464,28 @@ export function SetupDetail({ id, initialSetup }: { id: string; initialSetup: Se
               <p dir="auto">{entry.summary}</p>
               <div className={styles.cardFooter}>
                 <SetupByline setup={entry} />
-                <HeartVote setup={{ ...entry, ...vote }} session={session.data} onVote={setVote} />
+                <div className={styles.entryActions}>
+                  <CopyButton label="Copy setup link" confirmation="Setup link copied." />
+                  <HeartVote setup={{ ...entry, ...vote }} session={session.data} onVote={setVote} />
+                </div>
               </div>
+              <SetupActions outputUrl={entry.outputUrl} repositoryUrl={entry.repositoryUrl} guide />
               {session.error ? <Status error>Could not load your account. Refresh to vote.</Status> : null}
             </header>
+            {entry.outcome && <section className={styles.entrySection} aria-labelledby="setup-result">
+              <h2 id="setup-result">What was built</h2>
+              <p dir="auto">{entry.outcome}</p>
+            </section>}
             {entry.tools && <section className={styles.entrySection} aria-labelledby="setup-tools">
               <h2 id="setup-tools">Skills and tools</h2>
               <p dir="auto">{entry.tools}</p>
             </section>}
             <section className={styles.entrySection} aria-labelledby="setup-workflow">
-              <h2 id="setup-workflow">Workflow</h2>
+              <h2 id="setup-workflow">How to use it</h2>
               <p dir="auto">{entry.workflow}</p>
             </section>
             {entry.prompt && <PromptBlock prompt={entry.prompt} />}
+            <SetupLinks links={entry.links} />
           </>
         )}
     </div>

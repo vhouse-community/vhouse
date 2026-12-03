@@ -4,10 +4,21 @@ import { z } from "zod";
 import { Auth } from "./auth";
 import { Database, makerSelect } from "./database";
 import { Prisma, SetupCategory } from "./generated/prisma/client";
-import { read, voteInput } from "./validation";
+import { isGitHubRepository, read, voteInput } from "./validation";
 
 const setupCategory = z.enum(SetupCategory);
 const setupId = z.cuid();
+const webLink = z.string().trim().max(2048).refine((value) => {
+  if (!/^https?:\/\//i.test(value)) return false;
+  try {
+    const url = new URL(value);
+    return Boolean(url.hostname) && !url.username && !url.password;
+  } catch {
+    return false;
+  }
+}, "Enter a full HTTP or HTTPS link.");
+const repositoryLink = z.string().trim().max(2048).refine(isGitHubRepository, "Enter a GitHub repository link.");
+
 const setupInput = z.object({
   category: setupCategory,
   title: z.string().trim().min(4).max(100),
@@ -15,6 +26,13 @@ const setupInput = z.object({
   workflow: z.string().trim().min(20).max(6000),
   tools: z.string().trim().max(800).default(""),
   prompt: z.string().trim().max(4000).default(""),
+  outcome: z.string().trim().max(1000).default(""),
+  outputUrl: webLink.or(z.literal("")).default(""),
+  repositoryUrl: repositoryLink.or(z.literal("")).default(""),
+  links: z.array(z.object({
+    url: webLink,
+    label: z.string().trim().max(80).default(""),
+  })).max(4).default([]),
 });
 const order = z.enum(["top", "latest"]);
 const pageSize = 20;
@@ -44,6 +62,8 @@ function summarySelect(userId?: string) {
     category: true,
     title: true,
     summary: true,
+    outputUrl: true,
+    repositoryUrl: true,
     createdAt: true,
     voteCount: true,
     maker: { select: makerSelect },
@@ -116,7 +136,7 @@ export class SetupsController {
     const user = await this.auth.current(request);
     const setup = await this.database.setup.findUnique({
       where: { id },
-      select: { ...summarySelect(user?.id), workflow: true, tools: true, prompt: true },
+      select: { ...summarySelect(user?.id), workflow: true, tools: true, prompt: true, outcome: true, links: true },
     });
     if (!setup) throw new NotFoundException("Setup not found.");
     return formatSetup(setup);

@@ -23,12 +23,21 @@ export interface SetupSummary extends SetupVoteResult {
   summary: string;
   createdAt: string;
   maker: Maker;
+  outputUrl: string;
+  repositoryUrl: string;
+}
+
+export interface SetupLink {
+  label: string;
+  url: string;
 }
 
 export interface Setup extends SetupSummary {
   workflow: string;
   tools: string;
   prompt: string;
+  outcome: string;
+  links: SetupLink[];
 }
 
 export interface SetupPage {
