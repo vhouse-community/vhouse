@@ -1,6 +1,6 @@
-# Working on ShipIR
+# Working on vhouse
 
-ShipIR is a community for independent Iranian developers, designers, makers, and small teams. Makers launch products, share what they learn as they build, and find testers, feedback, and collaborators. Readers discover launches, vote, and join discussions. A maker profile and project page keep the work discoverable after launch week.
+vhouse is a community for independent Iranian developers, designers, makers, and small teams. Makers launch products, share what they learn as they build, and find testers, feedback, and collaborators. Readers discover launches, vote, and join discussions. A maker profile and project page keep the work discoverable after launch week.
 
 The T3 Code project is **vhouse**. The GitHub repository is [vhouse-community/vhouse](https://github.com/vhouse-community/vhouse).
 
@@ -25,4 +25,4 @@ The T3 Code project is **vhouse**. The GitHub repository is [vhouse-community/vh
 
 ## Local checks
 
-Use `npm test` for API and launch-week coverage, `npm run build` for both production builds, and `npm run test:e2e` for browser flows. On this machine, check RAM, swap, and listening ports before starting servers or heavy checks. Confirm which checkout owns each listener and reuse the existing ShipIR services when appropriate. Follow the local policy at `/home/nullnerd/OpenBot/Shared/dev-process-policy.md`.
+Use `npm test` for API and launch-week coverage, `npm run build` for both production builds, and `npm run test:e2e` for browser flows. On this machine, check RAM, swap, and listening ports before starting servers or heavy checks. Confirm which checkout owns each listener and reuse the existing vhouse services when appropriate. Follow the local policy at `/home/nullnerd/OpenBot/Shared/dev-process-policy.md`.

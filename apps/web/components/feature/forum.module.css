@@ -110,7 +110,7 @@
   min-height: 70px;
 }
 
-.composeBody > form button {
+.composeBody > form > button {
   margin-block-start: 2px;
   justify-self: end;
 }
@@ -354,3 +354,15 @@
 .relatedLabel { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: .75rem; }
 .postProject .projectLink { min-height: 44px; color: var(--ink); font-weight: 700; overflow-wrap: anywhere; }
 .postProject .projectLink svg { flex: none; color: var(--muted); }
+
+
+:global([data-theme="light"]) .page { --forum-fill: #fff; --forum-hover: #edf0e6; --forum-line: #dce0d4; --forum-accent: #1c6b7b; }
+:global([data-theme="light"]) .body { color: var(--ink); }
+:global([data-theme="light"]) .avatar { background: #e1edf0; }
+:global([data-theme="light"]) .joinBanner { background: radial-gradient(ellipse at 0 100%, #dceabe, transparent 61%), #f0f3e7; box-shadow: 0 8px 24px #26331212; }
+:global([data-theme="light"]) :is(.createRow, .postProject[role="group"]) { background: var(--surface); border-color: var(--line); }
+:global([data-theme="light"]) :is(.projectPreview, .repoLink) { border-color: var(--control-line); }
+:global([data-theme="light"]) .postTopic { color: #1c6b7b; }
+:global([data-theme="light"]) .postTopic[data-topic="help"] { color: var(--orange); }
+:global([data-theme="light"]) .postTopic[data-topic="feedback"] { color: var(--violet); }
+:global([data-theme="light"]) .postTopic[data-topic="idea"] { color: var(--lime); }

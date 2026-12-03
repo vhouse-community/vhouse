@@ -13,11 +13,12 @@ import rankStyles from "../ranking/ranking.module.css";
 import { ProjectDemo, ProjectGallery } from "./project-demo";
 import { PostEditor } from "./forms";
 import { openLinkedPost, PostCard } from "./post-card";
-import { Back, formatDate, isApiStatus, MakerProfile, normalizeSearch, OpenSourceBadge, Page, ProjectCard, ProjectKindLabel, Status, Tags, useResource, Vote } from "./shared";
+import { LoadError, Back, formatDate, isApiStatus, MakerProfile, normalizeSearch, OpenSourceBadge, Page, ProjectCard, ProjectKindLabel, Status, Tags, useResource, Vote } from "./shared";
 import styles from "./feature.module.css";
 
 export function Projects({ initialQuery, initialStage, initialKind }: { initialQuery: string; initialStage: string; initialKind: string }) {
-  const projects = useResource<Project[]>("/projects");
+  const [attempt, setAttempt] = useState(0);
+  const projects = useResource<Project[]>("/projects", attempt);
   const [query, setQuery] = useState(initialQuery);
   const [category, setCategory] = useState("");
   const [stage, setStage] = useState(initialStage);
@@ -53,15 +54,15 @@ export function Projects({ initialQuery, initialStage, initialKind }: { initialQ
         <FilterSelect label="Sort projects" value={sort} onChange={setSort}
           options={[["recent", "Newest"], ["votes", "Most votes"]]} />
       </div>
-      {projects.error ? <Status error>Could not load projects. Refresh the page.</Status> : !projects.data ? <Status>Loading projects…</Status> : filtered.length ? (
+      {projects.error ? <LoadError onRetry={() => setAttempt((value) => value + 1)}>Could not load projects.</LoadError> : !projects.data ? <Status>Loading projects…</Status> : filtered.length ? (
         <>
-          <p className={styles.resultCount} aria-live="polite">{formatNumber(filtered.length)} Project</p>
+          <p className={styles.resultCount} aria-live="polite">{formatNumber(filtered.length)} {filtered.length === 1 ? "product" : "products"}</p>
           <div className={styles.cards}>{filtered.map((project) => (
             <ProjectCard key={project.slug} project={project} rank={ranks.get(project.slug)} hot={hotSlugs.has(project.slug)} monthlyWinner={winner?.slug === project.slug}
               onVote={(result) => setVotes((last) => ({ ...last, [project.slug]: result }))} />
           ))}</div>
         </>
-      ) : <Status>No projects match these filters.</Status>}
+      ) : !rankedProjects.length ? <div className={styles.recovery}><Status>No products yet. Share your idea or be the first to launch.</Status><Link className="button primary" href="/submit">List a product</Link></div> : <div className={styles.recovery}><Status>No projects match these filters.</Status><button type="button" className="button" onClick={() => { setQuery(""); setCategory(""); setKind(""); setStage(""); }}>Clear filters</button></div>}
     </Page>
   );
 }
@@ -102,13 +103,13 @@ export function ProjectDetail({ slug, initialProject }: { slug: string; initialP
         {project.stage === "open-source" && <OpenSourceBadge />}</>}
       action={<div className={styles.productActions}>
         <Vote key={slug} project={currentProject} onVote={(result) => setVote({ slug, ...result })} />
-        <a className="button primary" href={project.website} target="_blank" rel="noopener noreferrer" onClick={() => {
+        {project.website ? <a className="button primary" href={project.website} target="_blank" rel="noopener noreferrer" onClick={() => {
           void (trackedView.current?.sent ?? Promise.resolve()).then(() =>
             api(`/projects/${segment}/event`, { method: "POST", body: JSON.stringify({ kind: "click" }), keepalive: true }),
           ).catch(() => {});
         }}>
           Visit product <ArrowUpRight aria-hidden size={17} />
-        </a>
+        </a> : <a className="button primary" href="#feedback">Give feedback on this idea</a>}
         {owned && <Link className="button" href={`/submit?edit=${segment}`}>Edit product</Link>}
         {project.githubUrl && <a className="button" href={project.githubUrl} target="_blank" rel="noopener noreferrer">
           <Github size={15} aria-hidden /><span dir="ltr">GitHub</span>

@@ -212,6 +212,7 @@
   align-items: center;
   gap: 14px;
   justify-content: space-between;
+  flex-wrap: wrap;
   margin-bottom: 16px;
 }
 
@@ -222,8 +223,7 @@
   align-items: center;
 }
 
-.filters button,
-.sort select {
+.filters button {
   border: 1px solid var(--control-line);
   border-radius: 5px;
   min-height: 33px;
@@ -250,25 +250,6 @@
   background: #222b16;
 }
 
-.sort {
-  display: inline-flex;
-  position: relative;
-  align-items: center;
-  flex: none;
-}
-
-.sort select {
-  appearance: none;
-  padding-inline-end: 33px;
-  cursor: pointer;
-}
-
-.sort svg {
-  pointer-events: none;
-  position: absolute;
-  inset-inline-end: 10px;
-  color: #999da4;
-}
 
 .launchGrid,
 .placeholder {
@@ -627,3 +608,26 @@
   .filters button { transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease, scale 140ms ease; }
   .filters button:active { scale: .96; }
 }
+
+.filterBar > .filters { flex: 1 1 480px; }
+.filterBar > [data-slot="select-trigger"] { flex: 0 1 auto; }
+.filters button { min-height: 44px; }
+@media (max-width: 600px) {
+  .filterBar { display: flex; align-items: stretch; gap: 8px; }
+  .filterBar > .filters { flex: 1 1 100%; }
+  .filterBar > [data-slot="select-trigger"] { flex: 1 1 calc(50% - 4px); }
+  .filters button { min-height: 44px; }
+}
+
+
+:global([data-theme="light"]) .hero { background: radial-gradient(ellipse at 94% 8%, #ddd3f3, transparent 57%), radial-gradient(ellipse at 6% 93%, #e0edce, transparent 54%), #eef1e8; box-shadow: inset 0 1px #fff, 0 15px 40px #26331212; }
+:global([data-theme="light"]) :is(.eyebrow, .intro, .sectionLink) { color: var(--muted); }
+:global([data-theme="light"]) .secondaryLink:hover { background: var(--control-hover); }
+:global([data-theme="light"]) .filters button { background: var(--surface); color: var(--muted); }
+:global([data-theme="light"]) .filters button[aria-pressed="true"] { background: #e8f4c6; color: var(--lime); border-color: var(--lime); }
+:global([data-theme="light"]) .world { background: var(--surface); }
+:global([data-theme="light"]) .world:hover { background: var(--control-hover); }
+:global([data-theme="light"]) .worldCaption span { color: var(--muted); }
+:global([data-theme="light"]) .gatheringIcon { color: var(--violet); }
+:global([data-theme="light"]) .gatheringItem[data-accent="orange"] .gatheringIcon { color: var(--orange); }
+:global([data-theme="light"]) .gatheringItem[data-accent="blue"] .gatheringIcon { color: var(--cyan); }

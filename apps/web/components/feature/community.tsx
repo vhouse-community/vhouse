@@ -7,7 +7,7 @@ import { useEffect, useState } from "react";
 import type { Maker, Post } from "../../lib/types";
 import { PostEditor } from "./forms";
 import { openLinkedPost, PostCard } from "./post-card";
-import { MakerAvatar, Page, Status, useResource } from "./shared";
+import { LoadError, MakerAvatar, Page, Status, useResource } from "./shared";
 import styles from "./feature.module.css";
 import forum from "./forum.module.css";
 
@@ -28,7 +28,7 @@ function JoinBanner({ signedIn, returnTo, artwork }: { signedIn: boolean; return
           <Link className={signedIn ? `button primary ${forum.joinButton}` : "button"} href="/submit">List a project <ArrowUpRight size={15} aria-hidden /></Link>
         </div>
       </div>
-      <Image src={artwork} alt="" width={420} height={280} unoptimized />
+      <Image src={artwork} alt="" width={420} height={280} loading="eager" unoptimized />
     </aside>
   );
 }
@@ -37,7 +37,8 @@ export function Community({ kind, projectSlug }: { kind: keyof typeof boards; pr
   const board = boards[kind];
   const timeline = kind !== "help";
   const composeLabel = kind === "help" ? "Post request" : kind === "update" ? "Post update" : "Start a discussion";
-  const posts = useResource<Post[]>(`/posts?kind=${kind}`);
+  const [attempt, setAttempt] = useState(0);
+  const posts = useResource<Post[]>(`/posts?kind=${kind}`, attempt);
   const session = useResource<Maker | null>("/auth/me");
   const [published, setPublished] = useState<Post[]>([]);
   const destination = kind === "help" ? "/help" : kind === "update"
@@ -69,7 +70,7 @@ export function Community({ kind, projectSlug }: { kind: keyof typeof boards; pr
   const feed = (
     <>
       {allPosts.map((post) => <PostCard key={post.id} post={post} session={session.data} returnTo={destination} timeline={timeline} />)}
-      {posts.error ? <Status error>Could not load posts. Refresh the page.</Status> : !posts.data ? <Status>Loading posts…</Status> : !allPosts.length && <Status>{board.empty}</Status>}
+      {posts.error ? <LoadError onRetry={() => setAttempt((value) => value + 1)}>Could not load posts.</LoadError> : !posts.data ? <Status>Loading posts…</Status> : !allPosts.length && <Status>{board.empty}</Status>}
     </>
   );
 

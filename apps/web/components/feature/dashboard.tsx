@@ -5,7 +5,8 @@ import { useRouter } from "next/navigation";
 import { useState, type CSSProperties } from "react";
 import { api } from "../../lib/api";
 import { formatNumber, stageLabels, type Project } from "../../lib/types";
-import { isApiStatus, Page, Status, useResource } from "./shared";
+import { LoadError, isApiStatus, Page, Status, useResource } from "./shared";
+import { FilterSelect } from "../ui/select";
 import styles from "./feature.module.css";
 import dashboard from "./dashboard.module.css";
 
@@ -135,13 +136,10 @@ function Analytics({ projects }: { projects: ProjectStats[] }) {
         <div className={dashboard.toolbar}>
           <h2 id="analytics-title">Views and clicks over time</h2>
           <div className={dashboard.filters}>
-            <label className={dashboard.projectFilter}>
-              <span>Product</span>
-              <select value={slug} onChange={(event) => setSlug(event.target.value)}>
-                <option value="">All products</option>
-                {projects.map((project) => <option key={project.slug} value={project.slug}>{project.name}</option>)}
-              </select>
-            </label>
+            <div className={dashboard.projectFilter}>
+              <FilterSelect label="Product" value={slug} onChange={setSlug}
+                options={[["", "All products"], ...projects.map((project) => [project.slug, project.name] as const)]} />
+            </div>
             <div role="group" aria-label="Date range" className={dashboard.ranges}>
               {([7, 30] as const).map((days) => (
                 <button key={days} type="button" aria-pressed={range === days} onClick={() => setRange(days)}>
@@ -184,7 +182,8 @@ export function Dashboard() {
   const router = useRouter();
   const [pending, setPending] = useState(false);
   const [logoutFailed, setLogoutFailed] = useState(false);
-  const { data, error } = useResource<ProjectStats[]>("/dashboard");
+  const [attempt, setAttempt] = useState(0);
+  const { data, error } = useResource<ProjectStats[]>("/dashboard", attempt);
   const guest = isApiStatus(error, 401);
 
   async function logout() {
@@ -213,7 +212,7 @@ export function Dashboard() {
           <span>Sign in to view analytics.</span>
           <Link href="/login?next=%2Fdashboard" className="button primary">Sign in</Link>
         </div>
-      ) : error ? <Status error>Could not load analytics. Refresh the page.</Status> : !data ? <Status>Loading analytics…</Status> : data.length ? (
+      ) : error ? <LoadError onRetry={() => setAttempt((value) => value + 1)}>Could not load analytics.</LoadError> : !data ? <Status>Loading analytics…</Status> : data.length ? (
         <Analytics projects={data} />
       ) : <Status>You have no projects yet. List your first product.</Status>}
     </Page>

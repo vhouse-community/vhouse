@@ -2,6 +2,7 @@
 
 import { ArrowUpRight, Box, MessageSquare, Search, UserRound, X } from "lucide-react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { api } from "../../lib/api";
 import type { Maker, Post, Project } from "../../lib/types";
@@ -28,6 +29,9 @@ export function CommandSearch({ onClose, trigger }: {
   onClose: () => void;
   trigger: RefObject<HTMLButtonElement | null>;
 }) {
+  const path = usePathname();
+  const openedAt = useRef(path);
+  useEffect(() => { if (path !== openedAt.current) onClose(); }, [path, onClose]);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState("");
@@ -74,7 +78,7 @@ export function CommandSearch({ onClose, trigger }: {
     normalize(result.title).includes(normalized) || normalize(result.details).includes(normalized)) ?? [];
 
   return (
-    <dialog className="command-dialog glass-surface" ref={dialogRef} aria-label="Search ShipIR" onCancel={(event) => { event.preventDefault(); onClose(); }}
+    <dialog className="command-dialog glass-surface" ref={dialogRef} aria-label="Search vhouse" onCancel={(event) => { event.preventDefault(); onClose(); }}
       onKeyDown={(event) => {
         if (event.key !== "Escape" || event.nativeEvent.isComposing) return;
         event.preventDefault();
@@ -111,7 +115,7 @@ export function CommandSearch({ onClose, trigger }: {
               <section key={kind}>
                 <h2>{label}</h2>
                 {group.map((item) => (
-                  <Link key={item.key} href={item.href} onNavigate={onClose}>
+                  <Link key={item.key} href={item.href} onNavigate={() => { if (item.href === path) onClose(); }}>
                     <Icon size={17} aria-hidden /><span dir="auto">{item.title}</span><ArrowUpRight size={14} aria-hidden />
                   </Link>
                 ))}

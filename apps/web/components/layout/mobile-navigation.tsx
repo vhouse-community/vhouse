@@ -30,7 +30,7 @@ export function MobileNavigation({ path }: { path: string }) {
         <Link key={href} href={href} className="mobile-tab"
           aria-current={activeIndex === index ? (path === href ? "page" : "location") : undefined}>
           <Icon aria-hidden size={21} />
-          <span>{label}</span>
+          <span>{href === "/community" ? "Discuss" : label}</span>
         </Link>
       ))}
     </nav>

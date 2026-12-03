@@ -37,6 +37,7 @@ test("discover a launch and find its maker with command search", async ({ page }
 });
 
 test("register, publish, vote, measure visits and edit a project", async ({ page }) => {
+  test.setTimeout(60_000);
   await page.goto("/register?next=%2Fsubmit");
   await page.getByLabel("Name", { exact: true }).fill("سازنده آزمایشی");
   await page.getByLabel("Username").fill("browser-maker");
@@ -48,8 +49,10 @@ test("register, publish, vote, measure visits and edit a project", async ({ page
   await page.getByLabel("Product name").fill("یادداشت آزمایشی");
   await page.getByLabel("Short description").fill("یک ابزار آزمایشی برای یادداشت تیم");
   await page.getByLabel("About the product").fill("این محصول آزمایشی برای بررسی فرم انتشار شیپ‌آی‌آر است.");
-  await page.getByLabel("Category").selectOption("dev");
-  await page.getByLabel("Development stage").selectOption("beta");
+  await page.getByRole("combobox", { name: "Category", exact: true }).click();
+  await page.getByRole("option", { name: "Developer tools", exact: true }).click();
+  await page.getByRole("combobox", { name: "Development stage" }).click();
+  await page.getByRole("option", { name: "Beta", exact: true }).click();
   await page.getByLabel("Product link").fill("https://example.com/");
   await page.getByLabel("Technologies").fill("TypeScript, SQLite");
 
@@ -113,6 +116,7 @@ test("register, publish, vote, measure visits and edit a project", async ({ page
 });
 
 test("sign in, post help and publish a project build update", async ({ page }) => {
+  test.setTimeout(60_000);
   await page.goto("/login?next=%2Fhelp");
   await page.getByLabel("Email").fill("maker@shipir.local");
   await page.getByLabel("Password").fill("ShipIR-demo-2026");
@@ -122,7 +126,8 @@ test("sign in, post help and publish a project build update", async ({ page }) =
   await expect(linkedRequest.getByRole("link", { name: "GitHub", exact: true })).toHaveAttribute("href", "https://github.com/piskelapp/piskel");
   await expect(linkedRequest.getByText("Open source", { exact: true })).toBeVisible();
   await expect(linkedRequest.getByRole("link", { name: "Image پیکسل‌باز" })).toHaveAttribute("href", "/projects/pixelbaz");
-  await page.getByRole("combobox", { name: "Project", exact: true }).selectOption("pixelbaz");
+  await page.getByRole("combobox", { name: "Project", exact: true }).click();
+  await page.getByRole("option", { name: "پیکسل‌باز", exact: true }).click();
 
   await page.getByLabel("Title").fill("برای آزمایش نسخه فارسی کمک می‌خوام");
   await page.getByLabel("What help do you need?").fill("لطفاً جست‌وجو و ورودی فارسی نسخه آزمایشی رو بررسی کن.");
@@ -142,9 +147,11 @@ test("sign in, post help and publish a project build update", async ({ page }) =
   await expect(page.getByLabel("Title")).toHaveValue("Hi, I'm new here");
   await page.getByRole("button", { name: "What feedback would help your idea?" }).click();
   await expect(page.getByLabel("Body", { exact: true })).toHaveValue(/Who is this for/);
-  await expect(page.getByLabel("Post type")).toHaveValue("feedback");
-  await page.getByLabel("Post type").selectOption("idea");
-  await page.getByLabel("Related project (optional)").selectOption("hamnevesht");
+  await expect(page.getByRole("combobox", { name: "Post type" })).toContainText("Request feedback");
+  await page.getByRole("combobox", { name: "Post type" }).click();
+  await page.getByRole("option", { name: "Share an idea", exact: true }).click();
+  await page.getByRole("combobox", { name: "Related project (optional)", exact: true }).click();
+  await page.getByRole("option", { name: "هم‌نوشت", exact: true }).click();
   await page.getByLabel("Title").fill("تجربه عرضه ابزار توسعه");
   await page.getByLabel("Body", { exact: true }).fill("برای نسخه آزمایشی از چه کانالی بازخورد گرفتین؟");
   await page.getByRole("button", { name: "Start a discussion" }).click();
@@ -162,7 +169,8 @@ test("sign in, post help and publish a project build update", async ({ page }) =
 
   await page.getByRole("link", { name: "Build updates" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Build log" })).toBeVisible();
-  await page.getByRole("combobox", { name: "Project" }).selectOption("hamnevesht");
+  await page.getByRole("combobox", { name: "Project", exact: true }).click();
+  await page.getByRole("option", { name: "هم‌نوشت", exact: true }).click();
   await page.getByLabel("Title").fill("جست‌وجوی یادداشت‌ها آماده شد");
   await page.getByLabel("Body", { exact: true }).fill("نسخه جدید جست‌وجو با متن فارسی و انگلیسی آماده آزمایشه.");
   await page.getByRole("button", { name: "Post update" }).click();

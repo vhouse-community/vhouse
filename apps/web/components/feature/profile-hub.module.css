@@ -15,3 +15,5 @@
 .group a > svg { color: var(--muted); flex: none; }
 .group a > svg:last-child { margin-inline-start: auto; }
 .group a:is(:hover, :focus-visible) { color: var(--lime); }
+
+:global([data-theme="light"]) .avatar { background: #e7efcf; }

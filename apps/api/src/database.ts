@@ -38,4 +38,8 @@ export const makerSelect = {
   name: true,
   handle: true,
   bio: true,
+  skills: true,
+  lookingFor: true,
+  availability: true,
+  contactUrl: true,
 } satisfies Prisma.UserSelect;

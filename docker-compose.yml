@@ -1,0 +1,3 @@
+# Compatibility entry point; compose.yaml is the canonical production file.
+include:
+  - compose.yaml

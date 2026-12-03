@@ -1,6 +1,6 @@
 # Verification
 
-ShipIR exercises the local SQLite setup and the PostgreSQL deployment separately.
+vhouse exercises the local SQLite setup and the PostgreSQL deployment separately.
 
 | Check | Coverage |
 | --- | --- |
@@ -30,3 +30,23 @@ The rendered homepage and navigation scored 92/100 in the Chromium review. The r
 The catalog checks exercise the project type and category dropdowns, game and mobile screenshots, maker links, and technology labels. Ranking tests cover changes after voting and reduced motion. Screen-reader and cross-browser testing remain outstanding.
 
 The ten seeded projects include seven original mock screenshot previews across web, mobile, and games. Their outbound product links are placeholders. Production project listings need real makers, descriptions, media, and destinations.
+
+## Starter collaboration checks
+
+`apps/api/test/starter.test.ts` exercises authenticated profile edits, safe public contact URLs, invalid collaboration statuses and oversized skills, public profile readback and contact removal, idea/building projects without links, and link requirements for later stages. API test fixtures create their empty SQLite file before `prisma db push` to support the installed Prisma engine. The standalone backend has the equivalent test.
+
+## Select and UI regression checks
+
+The browser suite uses the visible custom comboboxes and options, including keyboard selection, Escape focus return, required selection feedback, empty optional values in FormData, and popover bounds at 320px. Publishing, help requests and build updates exercise the same selects through real API saves. The local visual audit covered 19 routes at 1440px and 320px, including create/edit product, community and thread, makers and public profiles, dashboard, account editing, login, registration, resources, launches and 404.
+
+To use an existing local Chrome when the bundled Playwright browser is unavailable:
+
+```sh
+PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/usr/bin/google-chrome npm run test:e2e
+```
+
+If a system proxy intercepts localhost, run local checks with proxy variables unset and `NO_PROXY=*`.
+
+Theme browser checks cover system preference changes, manual override persistence, returning to System, failed color detection, blocked storage, cross-tab synchronization, mobile layout, and keyboard focus return. The dark-only visual regression explicitly emulates a dark system preference.
+
+Light card regression checks also retain the active vote border and tinted background. The light palette uses darker hot indicators and a pale gold monthly-winner badge to keep status text readable.

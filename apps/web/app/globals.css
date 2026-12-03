@@ -4,9 +4,12 @@
   --surface: #111317;
   --line: #25282e;
   --control-line: #646970;
+  --control-surface: #181d24;
+  --control-hover: #30383f;
   --ink: #f4f4f5;
   --muted: #a0a4ad;
   --lime: #d5fa62;
+  --action: #d5fa62;
   --violet: #a78bfa;
   --cyan: #67c8fa;
   --orange: #ff9566;
@@ -24,7 +27,7 @@ a { color: inherit; text-decoration: none; }
 button, input, select, textarea { font: inherit; }
 button { cursor: pointer; }
 button:disabled { cursor: wait; opacity: .65; }
-input, select, textarea { max-width: 100%; min-height: 44px; padding: 9px 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); color: var(--ink); }
+input, select:not([aria-hidden="true"]), textarea { max-width: 100%; min-height: 44px; padding: 9px 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); color: var(--ink); }
 textarea { min-height: 130px; resize: vertical; }
 input::placeholder, textarea::placeholder { color: var(--muted); }
 :focus-visible { outline: 2px solid var(--lime); outline-offset: 4px; }
@@ -35,7 +38,7 @@ input::placeholder, textarea::placeholder { color: var(--muted); }
   align-items: center;
   justify-content: center;
   gap: .5rem;
-  min-height: 42px;
+  min-height: 44px;
   padding: 8px 15px;
   border: 1px solid var(--line);
   border-radius: 6px;
@@ -47,15 +50,15 @@ input::placeholder, textarea::placeholder { color: var(--muted); }
   white-space: nowrap;
 }
 .button:hover { border-color: var(--muted); }
-.button.primary { color: #131709; background: var(--lime); border-color: var(--lime); }
+.button.primary { color: #131709; background: var(--action); border-color: var(--action); }
 .button.primary:hover { background: #e4ff91; border-color: #e4ff91; }
 .icon-button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 7px;
-  min-width: 38px;
-  min-height: 38px;
+  min-width: 44px;
+  min-height: 44px;
   padding: 5px 8px;
   border: 1px solid var(--control-line);
   border-radius: 6px;
@@ -264,4 +267,46 @@ input::placeholder, textarea::placeholder { color: var(--muted); }
     animation-iteration-count: 1 !important;
     transition-duration: .01ms !important;
   }
+}
+
+/* Keep focus visible above the mobile dock and make form feedback predictable. */
+:where(input, textarea, [data-slot="select-trigger"], button, a) { scroll-margin-block: 24px 110px; }
+input:disabled, textarea:disabled { cursor: not-allowed; opacity: .65; }
+input:user-invalid, textarea:user-invalid { border-color: var(--orange); }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+
+@media (max-width: 850px) { .mobile-tab span { white-space: nowrap; overflow-wrap: normal; } }
+
+/* Light surfaces retain the maker community's lime accent with readable ink. */
+:root[data-theme="light"] {
+  color-scheme: light;
+  --canvas: #f7f8f2;
+  --surface: #ffffff;
+  --line: #dce0d4;
+  --control-line: #89917f;
+  --control-surface: #ffffff;
+  --control-hover: #edf0e6;
+  --ink: #1c2419;
+  --muted: #59634f;
+  --lime: #526b00;
+  --violet: #7142ba;
+  --cyan: #136b95;
+  --orange: #a63d12;
+}
+:root[data-theme="light"] .glass-surface { background: #fffffff0; border-color: #9da78c80; box-shadow: inset 0 1px #fff, 0 10px 32px #26331218; }
+:root[data-theme="light"] .mobile-tab-bar { background: #fffffff0; box-shadow: 0 8px 28px #26331226; }
+:root[data-theme="light"] .mobile-tab { color: var(--muted); }
+:root[data-theme="light"] .mobile-tab[aria-current] { color: var(--lime); }
+:root[data-theme="light"] .mobile-tab-indicator { background: #d5fa6255; border-color: #829c3c70; }
+:root[data-theme="light"] .command-results a:is(:hover, :focus-visible) { background: var(--control-hover); }
+:root[data-theme="light"] .skip-link { background: var(--action); color: #131709; }
+.theme-trigger { flex: none; }
+@media (min-width: 851px) and (max-width: 1200px) { .site-nav { gap: 10px; } .site-nav a { font-size: .8rem; } .header-inner { gap: 12px; } .header-actions { gap: 7px; } .search-trigger kbd { display: none; } }
+@media (min-width: 851px) and (max-width: 1100px) {
+  .account-link { display: none; }
+  .site-nav { gap: 8px; }
+  .site-nav a { font-size: .76rem; }
+  .header-inner .brand { font-size: 24px; }
+  .header-submit { font-size: .78rem; padding-inline: 9px; }
+  .header-actions { gap: 6px; }
 }

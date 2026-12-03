@@ -7,6 +7,7 @@ import { Lightbulb, UserRoundPlus } from "lucide-react";
 import { api, ApiError } from "../../lib/api";
 import { categoryLabels, postTopicLabels, projectKindLabels, stageLabels, type Maker, type Post, type PostTopic, type Project } from "../../lib/types";
 import { Back, Page, Status, useResource } from "./shared";
+import { FilterSelect } from "../ui/select";
 import styles from "./feature.module.css";
 import { ProjectImages, type ImageDraft } from "./project-images";
 
@@ -76,7 +77,7 @@ export function AuthForm({ register, next, embedded }: { register?: boolean; nex
         {failure && <Status error>{failure}</Status>}
         <button className="button primary" type="submit" disabled={pending}>{pending ? "Please wait…" : title}</button>
       </form>
-      <p>{register ? "Already have an account? " : "New to ShipIR? "}<Link className={styles.textLink} href={`${register ? "/login" : "/register"}${suffix}`}>{register ? "Sign in" : "Sign up"}</Link></p>
+      <p>{register ? "Already have an account? " : "New to vhouse? "}<Link className={styles.textLink} href={`${register ? "/login" : "/register"}${suffix}`}>{register ? "Sign in" : "Sign up"}</Link></p>
     </>
   );
 
@@ -87,6 +88,10 @@ function ProjectFields({ project }: { project?: Project }) {
   const router = useRouter();
   const [pending, setPending] = useState(false);
   const [failure, setFailure] = useState("");
+  const [category, setCategory] = useState(project?.category ?? "");
+  const [kind, setKind] = useState(project?.kind ?? "");
+  const [stage, setStage] = useState(project?.stage ?? "idea");
+  const needsWebsite = stage !== "idea" && stage !== "building";
   const [images, setImages] = useState<ImageDraft[]>(() => (project?.images ?? []).map((image) => ({ ...image, key: image.id })));
   const [processing, setProcessing] = useState(false);
 
@@ -133,22 +138,17 @@ function ProjectFields({ project }: { project?: Project }) {
         <legend>Category and technologies</legend>
         <div className={styles.pair}>
           <label>Category
-            <select name="category" defaultValue={project?.category ?? ""} required>
-              <option value="" disabled>Select a category</option>
-              {Object.entries(categoryLabels).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
-            </select>
+            <FilterSelect variant="field" label="Category" name="category" value={category} onChange={setCategory} required disabled={pending}
+              options={[["", "Select a category"], ...Object.entries(categoryLabels)]} />
           </label>
           <label>Development stage
-            <select name="stage" defaultValue={project?.stage ?? "idea"} required>
-              {Object.entries(stageLabels).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
-            </select>
+            <FilterSelect variant="field" label="Development stage" name="stage" value={stage} onChange={(value) => setStage(value as Project["stage"])} required disabled={pending}
+              options={Object.entries(stageLabels)} />
           </label>
         </div>
         <label>Project type
-          <select name="kind" defaultValue={project?.kind ?? ""}>
-            <option value="">Unspecified</option>
-            {Object.entries(projectKindLabels).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
-          </select>
+          <FilterSelect variant="field" label="Project type" name="kind" value={kind} onChange={setKind} disabled={pending}
+            options={[["", "Unspecified"], ...Object.entries(projectKindLabels)]} />
         </label>
         <label>Technologies
           <input name="tags" dir="auto" placeholder="React, TypeScript" defaultValue={project?.tags.join(", ")} aria-describedby="tags-hint" />
@@ -158,9 +158,10 @@ function ProjectFields({ project }: { project?: Project }) {
       <fieldset className={styles.editorSection}>
         <legend>Product links</legend>
         <label>Product link
-          <input name="website" type="url" dir="ltr" placeholder="https://example.com" defaultValue={project?.website} required />
+          <input name="website" type="url" dir="ltr" placeholder="https://example.com" defaultValue={project?.website} required={needsWebsite} aria-describedby="product-link-hint" />
+          <small id="product-link-hint">{needsWebsite ? "Add a link people can visit to try your product." : "Optional while you are exploring an idea or building. Add it when your product is ready to try."}</small>
         </label>
-        <label>repository GitHub <small>Optional</small>
+        <label>GitHub repository <small>Optional</small>
           <input name="repositoryUrl" type="url" dir="ltr" placeholder="https://github.com/owner/repository"
             defaultValue={project?.repositoryUrl ?? ""} />
         </label>
@@ -183,7 +184,7 @@ export function Submit({ edit }: { edit: string }) {
   const session = useResource<Maker | null>("/auth/me");
   const destination = edit ? `/submit?edit=${encodeURIComponent(edit)}` : "/submit";
   return (
-    <Page title={edit ? "Edit product" : "List a product"} description={edit ? undefined : "Tell people what you built and share a link to your product."}>
+    <Page title={edit ? "Edit product" : "List a product"} description={edit ? undefined : "Share an idea, show what you are building, or launch a product."}>
       {edit && <Back href="/dashboard">Maker dashboard</Back>}
       {session.error ? <Status error>Could not load your account. Refresh the page.</Status> : session.data === undefined ? <Status>Checking your account…</Status> : session.data === null ? (
         <div className={styles.actions}>
@@ -267,17 +268,14 @@ export function PostEditor({ kind, projectSlug, fixedProject = false, showPrompt
         </button>)}
       </div>}
       {showPrompts && <label>Post type
-        <select name="topic" value={topic} onChange={(event) => setTopic(event.target.value as PostTopic | "")}>
-          <option value="">General discussion</option>
-          {Object.entries(postTopicLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-        </select>
+        <FilterSelect variant="field" label="Post type" name="topic" value={topic} onChange={(value) => setTopic(value as PostTopic | "")} disabled={pending}
+          options={[["", "General discussion"], ...Object.entries(postTopicLabels)]} />
       </label>}
       {chooseProject && (
         <label>{showPrompts ? "Related project (optional)" : "Project"}
-          <select name="projectSlug" value={selectedProject} onChange={(event) => setSelected(event.target.value)} required={kind === "update"}>
-            <option value="" disabled={kind === "update"}>{kind === "update" ? "Select a project" : "No project"}</option>
-            {dashboard.data?.map((project) => <option key={project.slug} value={project.slug}>{project.name}</option>)}
-          </select>
+          <FilterSelect variant="field" label={showPrompts ? "Related project (optional)" : "Project"} name="projectSlug" value={selectedProject} onChange={setSelected}
+            required={kind === "update"} disabled={pending || !dashboard.data || !dashboard.data.length}
+            options={[["", kind === "update" ? "Select a project" : "No project"], ...(dashboard.data ?? []).map((project) => [project.slug, project.name] as const)]} />
           {dashboard.error ? <small>Could not load projects.</small> : !dashboard.data ? <small>Loading projects…</small> : !dashboard.data.length && <small><Link className={styles.textLink} href="/submit">Publish a project first.</Link></small>}
         </label>
       )}

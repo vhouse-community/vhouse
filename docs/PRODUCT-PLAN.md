@@ -1,6 +1,6 @@
 # Product plan
 
-ShipIR serves independent Iranian developers, designers, makers and small teams. A launch gives a maker a first audience. The public project profile and build log give that audience a place to follow the work, find updates and contribute feedback.
+vhouse serves independent Iranian developers, designers, makers and small teams. A launch gives a maker a first audience. The public project profile and build log give that audience a place to follow the work, find updates and contribute feedback.
 
 | Surface | What people can do |
 | --- | --- |
@@ -14,7 +14,7 @@ ShipIR serves independent Iranian developers, designers, makers and small teams.
 
 ## Positioning
 
-The brief draws on Vibe Coding Gallery for visual project discovery, Peerlist for weekly launches, Indie Hackers for discussions and founder stories, and Product Hunt for launches and voting. Launchino, LaunchCube, Ravaaj and StartupNetwork frame the Iranian context. ShipIR ties each launch to a maker profile and gives feedback and build updates a permanent place on the project page. Readers can open a discussion to read and post replies. Makers can publish up to five images per project and choose the image used as its cover.
+The brief draws on Vibe Coding Gallery for visual project discovery, Peerlist for weekly launches, Indie Hackers for discussions and founder stories, and Product Hunt for launches and voting. Launchino, LaunchCube, Ravaaj and StartupNetwork frame the Iranian context. vhouse ties each launch to a maker profile and gives feedback and build updates a permanent place on the project page. Readers can open a discussion to read and post replies. Makers can publish up to five images per project and choose the image used as its cover.
 
 ## First three months
 

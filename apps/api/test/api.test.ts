@@ -1,7 +1,7 @@
 import "reflect-metadata";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -40,12 +40,13 @@ test("Tehran launch weeks begin on Saturday at local midnight", () => {
   assert.equal(tehranWeekStart(new Date("2026-11-27T20:30:00Z")), "2026-11-28");
 });
 
-test("ShipIR API stores accounts, projects, votes, posts and browser-day totals", async (t) => {
+test("vhouse API stores accounts, projects, votes, posts and browser-day totals", async (t) => {
   const directory = await mkdtemp(join(tmpdir(), "shipir-api-"));
   t.after(() => rm(directory, { recursive: true, force: true }));
   process.env.DATABASE_URL = `file:${join(directory, "test.db")}`;
   process.env.APP_ORIGIN = "http://localhost:3000";
   process.env.COOKIE_SECURE = "false";
+  await writeFile(join(directory, "test.db"), "");
   execFileSync(process.platform === "win32" ? "prisma.cmd" : "prisma", ["db", "push"], {
     stdio: "pipe",
   });
@@ -76,7 +77,7 @@ test("ShipIR API stores accounts, projects, votes, posts and browser-day totals"
   const registered = await request("/auth/register", "POST", owner, undefined, "http://localhost:3000");
   assert.equal(registered.status, 201);
   const ownerCookie = cookie(registered);
-  assert.deepEqual(await registered.json(), { bio: "", handle: owner.handle, name: owner.name });
+  assert.deepEqual(await registered.json(), { bio: "", handle: owner.handle, name: owner.name, skills: "", lookingFor: "", availability: "not_looking", contactUrl: "" });
   assert.equal((await request("/auth/register", "POST", owner)).status, 409);
   assert.equal((await request("/auth/login", "POST", { ...owner, password: "wrong-passphrase" })).status, 401);
 

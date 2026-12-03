@@ -3,8 +3,9 @@
 import { ArrowUpRight, Search } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
-import { formatNumber, postTopicLabels, type Maker, type MakerPageData, type PostKind } from "../../lib/types";
-import { Back, formatDate, isApiStatus, normalizeSearch, MakerAvatar, ProjectCard, Status, useResource } from "./shared";
+import { availabilityLabels, formatNumber, postTopicLabels, type Maker, type MakerPageData, type PostKind } from "../../lib/types";
+import { LoadError, Back, formatDate, isApiStatus, normalizeSearch, MakerAvatar, ProjectCard, Status, useResource } from "./shared";
+import { FilterSelect } from "../ui/select";
 import featureStyles from "./feature.module.css";
 import styles from "./makers.module.css";
 
@@ -14,10 +15,12 @@ interface DirectoryMaker extends Maker {
 }
 
 export function Makers() {
-  const { data, error } = useResource<DirectoryMaker[]>("/makers");
+  const [attempt, setAttempt] = useState(0);
+  const { data, error } = useResource<DirectoryMaker[]>("/makers", attempt);
+  const [availability, setAvailability] = useState("");
   const [query, setQuery] = useState("");
   const search = normalizeSearch(query);
-  const makers = data?.filter((maker) => normalizeSearch(`${maker.name} ${maker.handle}`).includes(search));
+  const makers = data?.filter((maker) => normalizeSearch(`${maker.name} ${maker.handle} ${maker.bio} ${maker.skills ?? ""} ${maker.lookingFor ?? ""}`).includes(search) && (!availability || maker.availability === availability));
 
   return (
     <div className={`shell ${styles.page}`}>
@@ -28,10 +31,14 @@ export function Makers() {
         </div>
         <div className={styles.search}>
           <Search size={18} aria-hidden />
-          <input type="search" placeholder="Name or username" aria-label="Search makers" value={query} onChange={(event) => setQuery(event.target.value)} />
+          <input type="search" placeholder="Name, skill, or collaboration need" aria-label="Search makers" value={query} onChange={(event) => setQuery(event.target.value)} />
         </div>
       </header>
-      {error ? <Status error>Could not load makers. Refresh the page.</Status> : !makers ? <Status>Loading makers…</Status> : makers.length ? (
+      <div className={featureStyles.toolbar}>
+        <FilterSelect label="Filter by collaboration status" value={availability} onChange={setAvailability} options={[["", "All collaboration statuses"], ...Object.entries(availabilityLabels)]} />
+      </div>
+      {makers && <p className={featureStyles.discoveryCount} role="status">{makers.length} {makers.length === 1 ? "maker" : "makers"} found</p>}
+      {error ? <LoadError onRetry={() => setAttempt(value => value + 1)}>Could not load makers.</LoadError> : !makers ? <Status>Loading makers…</Status> : makers.length ? (
         <ul className={styles.directory}>
           {makers.map((maker) => (
             <li key={maker.handle}>
@@ -45,6 +52,7 @@ export function Makers() {
                   <ArrowUpRight className={styles.cardArrow} size={18} aria-hidden />
                 </div>
                 {maker.bio && <p className={styles.cardBio} dir="auto">{maker.bio}</p>}
+                <CollaborationDetails maker={maker} />
                 <div className={styles.cardCounts}>
                   <span>{formatNumber(maker.projectCount)} {maker.projectCount === 1 ? "project" : "projects"}</span>
                   <span>{formatNumber(maker.postCount)} {maker.postCount === 1 ? "post" : "posts"}</span>
@@ -53,9 +61,18 @@ export function Makers() {
             </li>
           ))}
         </ul>
-      ) : <Status>{search ? "No makers match that search." : "No maker profiles yet."}</Status>}
+      ) : <div className={featureStyles.recovery}><Status>{search || availability ? "No makers match these filters." : "No maker profiles yet."}</Status>{search || availability ? <button className="button" onClick={() => { setQuery(""); setAvailability(""); }}>Clear filters</button> : <Link className="button primary" href="/register">Join the community</Link>}</div>}
     </div>
   );
+}
+
+function CollaborationDetails({ maker, showContact = false }: { maker: Maker; showContact?: boolean }) {
+  const available = maker.availability && maker.availability !== "not_looking";
+  return <div className={featureStyles.collaborationDetails}>
+    {available && <span className={featureStyles.availabilityBadge}>{availabilityLabels[maker.availability!]}</span>}
+    {maker.skills && <p dir="auto"><strong>Skills & interests: </strong>{maker.skills}</p>}
+    {showContact && maker.contactUrl && <a className="button" href={maker.contactUrl} target="_blank" rel="noopener noreferrer">Connect with {maker.name} ↗</a>}
+  </div>;
 }
 
 const postLabels: Record<PostKind, string> = {
@@ -83,6 +100,8 @@ export function MakerDetail({ handle, initialMaker }: { handle: string; initialM
           </div>
         </div>
         {maker?.bio && <p className={styles.profileBio} dir="auto">{maker.bio}</p>}
+        {maker && <CollaborationDetails maker={maker} showContact />}
+        {maker?.lookingFor && <section className={featureStyles.collaborationNeed} aria-label="Collaboration needs"><h2>Let's build together</h2><p dir="auto">{maker.lookingFor}</p></section>}
         {ownProfile && maker && (
           <div className={styles.profileActions}>
             <Link className="button" href="/dashboard/profile">Edit profile</Link>

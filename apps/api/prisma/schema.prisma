@@ -43,6 +43,10 @@ model User {
   handle       String    @unique
   name         String
   bio          String    @default("")
+  skills       String    @default("")
+  lookingFor   String    @default("")
+  availability String    @default("not_looking")
+  contactUrl   String    @default("")
   passwordHash String?
   createdAt    DateTime  @default(now())
   projects     Project[]

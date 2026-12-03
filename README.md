@@ -1,14 +1,14 @@
-# ShipIR
+# vhouse
 
 **بساز. منتشر کن. تنهایی نه.**
 
-ShipIR is a community for independent makers. The interface is in English and supports Persian and other languages in member content. Discover this week’s launches, browse projects and makers, share progress, give feedback, and find people to test or build with.
+vhouse is a community for independent makers. The interface is in English and supports Persian and other languages in member content. Discover this week’s launches, browse projects and makers, share progress, give feedback, and find people to test or build with.
 
 The project is **vhouse** in T3 Code. Its source is on [GitHub](https://github.com/vhouse-community/vhouse). See [AGENTS.md](AGENTS.md) for a guide to working in the repository.
 
 The [standalone API repository](https://github.com/vhouse-community/vhouse-backend) can run independently. To use it with the web app, set the API's `APP_ORIGIN` to the web app's exact origin and set the web app's `API_ORIGIN` to the API address.
 
-## What ShipIR is for
+## What vhouse is for
 
 Independent Iranian developers, designers, and small teams can introduce a web app, mobile app, or game to other makers. Readers can explore the project gallery, vote during the Saturday-to-Friday Tehran launch week, or visit a maker’s profile to see their other work. After launch, the project page gives makers a place to post build updates and readers a place to leave feedback. Community discussions and help requests let makers find testers and collaborators.
 
@@ -50,3 +50,7 @@ The browser suite uses a separate SQLite database and separate ports. See [verif
 - [Engineering](docs/ENGINEERING.md)
 - [Original Persian copy](docs/COPY.md)
 - [Verification](docs/VERIFICATION.md)
+
+## Docker
+
+For hot reload with the standalone API, start `docker compose -f docker-compose.dev.yml up --build -d` in `vhouse-backend` first, then run the same command here. Open http://localhost:3100; API health is http://localhost:4100/health. Containers use a separate persistent PostgreSQL development database, not the host SQLite database. See [Docker workflows](docs/DOCKER.md) for image builds, demo fixtures, dependency updates, and production setup. The previous all-in-one deployment is preserved in `compose.fullstack.yaml`.

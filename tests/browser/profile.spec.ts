@@ -45,6 +45,7 @@ test("a maker can retry a profile save and see the changes publicly", async ({ p
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
 
   const updatedProfile = {
+    skills: "", lookingFor: "", availability: "not_looking", contactUrl: "",
     name: "نام تازهٔ سازنده",
     handle: account.handle,
     bio: "برای تیم‌های کوچک ابزار توسعه می‌سازم.",

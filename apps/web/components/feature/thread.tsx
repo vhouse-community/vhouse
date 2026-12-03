@@ -1,12 +1,14 @@
 "use client";
 
+import { useState } from "react";
 import type { Maker, Post } from "../../lib/types";
-import { Back, Status, useResource } from "./shared";
+import { LoadError, Back, Status, useResource } from "./shared";
 import { PostCard } from "./post-card";
 import forum from "./forum.module.css";
 
 export function Thread({ id, initialPost }: { id: string; initialPost: Post | null }) {
-  const state = useResource<Post>(initialPost ? null : `/posts/${encodeURIComponent(id)}`);
+  const [attempt, setAttempt] = useState(0);
+  const state = useResource<Post>(initialPost ? null : `/posts/${encodeURIComponent(id)}`, attempt);
   const session = useResource<Maker | null>("/auth/me");
   const post = state.data ?? initialPost;
   const parent = (post?.kind === "help" || post?.topic === "help") ? "/help" : post?.kind === "update" ? "/community?tab=updates" : "/community";
@@ -15,7 +17,7 @@ export function Thread({ id, initialPost }: { id: string; initialPost: Post | nu
     <div className={`shell ${forum.page} ${forum.threadPage}`}>
       <Back href={parent}>{(post?.kind === "help" || post?.topic === "help") ? "Help requests" : post?.kind === "update" ? "Build updates" : "Community discussions"}</Back>
       {post ? <PostCard post={post} session={session.data} returnTo={`/community/posts/${encodeURIComponent(id)}`} timeline detail /> :
-        state.error ? <Status error>Could not load this post.</Status> : <Status>Loading post…</Status>}
+        state.error ? <LoadError onRetry={() => setAttempt((value) => value + 1)}>Could not load this post.</LoadError> : <Status>Loading post…</Status>}
     </div>
   );
 }

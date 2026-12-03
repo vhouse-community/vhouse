@@ -66,10 +66,6 @@
   min-width: 0;
 }
 
-.toolbar select {
-  flex: 1 1 auto;
-  max-width: 205px;
-}
 
 .cards {
   display: grid;
@@ -309,7 +305,7 @@
   color: var(--muted);
 }
 
-.form button {
+.form > button, .form > .actions button {
   justify-self: start;
 }
 
@@ -324,7 +320,7 @@
 
 .pair {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 14px;
 }
 
@@ -652,3 +648,42 @@
 }
 .discussionPrompts button:hover { background: #a78bfa24; }
 .discussionPrompts svg { flex: none; color: var(--violet); }
+
+.collaborationDetails { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-block: 14px; min-width: 0; }
+.collaborationDetails p { flex-basis: 100%; margin: 0; overflow-wrap: anywhere; color: var(--muted); }
+.availabilityBadge { display: inline-flex; padding: 5px 10px; border: 1px solid var(--line); border-radius: 8px; color: var(--lime); background: var(--surface); font-size: .82rem; }
+.collaborationNeed { margin-block: 20px; padding: 18px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.collaborationNeed h2 { font-size: 1rem; margin: 0 0 8px; }
+.collaborationNeed p { white-space: pre-wrap; overflow-wrap: anywhere; margin: 0; }
+.discoveryCount { color: var(--muted); font-size: .85rem; }
+
+/* Shared discovery controls and recovery states across products, makers and forms. */
+.toolbar > [data-slot="select-trigger"] { flex: 0 1 auto; }
+.recovery { display: grid; justify-items: start; gap: 10px; padding-block: 18px; }
+.recovery p { margin: 0; }
+@media (max-width: 600px) {
+  .toolbar { align-items: stretch; }
+  .toolbar > input { flex-basis: 100%; }
+  .toolbar > [data-slot="select-trigger"] { flex: 1 1 calc(50% - 5px); }
+  .pair { grid-template-columns: minmax(0, 1fr); }
+  .heading .button { white-space: normal; }
+  .actions > .button { max-width: 100%; white-space: normal; }
+}
+
+
+:global([data-theme="light"]) .card { --project-accent: #435360; }
+:global([data-theme="light"]) .card[data-kind="web"] { --project-accent: #126779; }
+:global([data-theme="light"]) .card[data-kind="mobile"] { --project-accent: #456a23; }
+:global([data-theme="light"]) .card[data-kind="game"] { --project-accent: #96500b; }
+:global([data-theme="light"]) .projectKind { background: #fffffff0; color: var(--ink); border-color: var(--line); }
+:global([data-theme="light"]) .projectKind[data-kind="web"] { color: #126779; }
+:global([data-theme="light"]) .projectKind[data-kind="mobile"] { color: #456a23; }
+:global([data-theme="light"]) .projectKind[data-kind="game"] { color: #96500b; }
+:global([data-theme="light"]) :is(.tags span, .vote, .commentAvatar) { background: var(--control-hover); border-color: var(--line); }
+:global([data-theme="light"]) .tags svg { color: var(--muted); }
+:global([data-theme="light"]) .avatar { background: #ede5f8; color: var(--violet); }
+:global([data-theme="light"]) .openSource { background: #e0efe6; color: #226442; }
+:global([data-theme="light"]) .error { color: var(--orange); }
+:global([data-theme="light"]) .makerInitial { background: var(--control-hover); border-color: var(--line); color: var(--project-accent, var(--ink)); }
+/* Preserve interaction feedback above the light surface overrides. */
+:global([data-theme="light"]) .vote:is(:hover, [aria-pressed="true"]) { border-color: var(--lime); color: var(--lime); background: #e8f4c6; }

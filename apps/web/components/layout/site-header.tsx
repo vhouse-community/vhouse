@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { api } from "../../lib/api";
 import type { Maker } from "../../lib/types";
+import { ThemeSwitcher } from "./theme-switcher";
 import { Brand } from "./brand";
 import { CommandSearch } from "./command-search";
 import { MobileNavigation } from "./mobile-navigation";
@@ -58,6 +59,7 @@ export function SiteHeader() {
           <Brand />
           <nav aria-label="Main navigation" className="site-nav">{navigation}</nav>
           <div className="header-actions">
+            <ThemeSwitcher />
             <button ref={searchTrigger} className="icon-button search-trigger glass-surface" type="button" aria-label="Search" aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K" onClick={() => setSearch(true)}>
               <Search size={17} aria-hidden /><kbd dir="ltr" aria-hidden>Ctrl K</kbd>
             </button>

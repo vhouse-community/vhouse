@@ -78,12 +78,18 @@ export const projectInput = z.object({
   category,
   kind: z.enum(["web", "mobile", "game"]).nullish(),
   stage,
-  website,
+  website: z.union([website, z.literal("")]).optional().default(""),
   repositoryUrl: z.string().trim().max(2048).refine(isGitHubRepository, { error: "لینک کامل مخزن GitHub رو وارد کن." }).nullish(),
   images: z.array(z.union([z.object({ id: z.cuid() }).strict(), uploadedImage])).max(5, "حداکثر ۵ تصویر اضافه کن.").optional(),
   tags: z.array(text(1, 32, "طول هر برچسب باید ۱ تا ۳۲ نویسه باشد.")).max(8)
     .transform((items) => [...new Set(items)]),
+}).refine((value) => ["idea", "building"].includes(value.stage) || Boolean(value.website), {
+  error: "Add a product link for beta, live, growing or open-source projects.",
+  path: ["website"],
 });
+
+export const availability = z.enum(["not_looking", "open", "cofounder", "feedback"]);
+export const publicContact = z.union([website, z.literal("")]);
 
 export const voteInput = z.object({ voted: z.boolean() });
 export const eventInput = z.object({ kind: z.enum(["view", "click"]) });

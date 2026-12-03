@@ -48,3 +48,13 @@ The expanded demo catalog uses stock portrait stand-ins for fictional maker acco
 Development builds show the demo dossiers for seeded projects. For a private production-style review build, set `NEXT_PUBLIC_SHIPIR_DEMO=1` before building to include the stock portraits, gallery photos and fictional analytics in the rendered demo.
 
 - Additional forum portraits. [Roya fixture](https://images.unsplash.com/photo-1531123897727-8f129e1688ce) · [Arman fixture](https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d) · [Laleh fixture](https://images.unsplash.com/photo-1544005313-94ddf0286df2)
+
+## Shared select controls and recovery
+
+Use `components/ui/select.tsx` for every visible dropdown. The Radix primitive owns keyboard navigation, typeahead, Escape, focus return, scrolling and viewport collision. `variant="field"` fills its form label; the default filter variant shows a compact supporting label on desktop. Both have a 44px target and use the shared control surface and hover tokens. Long member-created option names wrap in the popover and truncate inside the trigger. Form selects retain a hidden native control for FormData; empty choices map back to an empty string. Required selection errors focus the visible trigger and show an associated message.
+
+Discovery toolbars stack their search box above two columns of filters on narrow screens. Form pairs become one column below 600px. Use `LoadError` with a retry callback for recoverable fetch failures; do not reload forms after validation or save errors. Empty filtered results offer a clear-filters action. Mobile navigation uses the short label “Discuss” to avoid splitting “Community” at 320px.
+
+## Color themes
+
+The header Appearance menu offers System (default), Light, and Dark. System follows `prefers-color-scheme` changes, with dark as the fallback when detection fails. Explicit choices persist under `vhouse:theme` in localStorage and synchronize between tabs. System removes that override. A synchronous head script applies the resolved theme before paint; shared color tokens and component overrides cover both palettes without recoloring product media.

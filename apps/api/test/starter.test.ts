@@ -1,0 +1,88 @@
+import "reflect-metadata";
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { test } from "node:test";
+import { createApp } from "../src/app";
+import { Database } from "../src/database";
+import { shiftDay, tehranDay, tehranWeekStart } from "../src/time";
+
+const owner = {
+  email: "owner@example.com",
+  password: "example-passphrase",
+  name: "سازنده اول",
+  handle: "owner",
+};
+
+const project = {
+  name: "Example Project",
+  tagline: "به تیم سازنده کمک می‌کند.",
+  description: "این پروژه برای تست رابط برنامه‌نویسی ساخته شده است.",
+  category: "dev",
+  stage: "open-source",
+  website: "https://example.com",
+  tags: ["TypeScript"],
+};
+
+function cookie(response: Response) {
+  const header = response.headers.get("set-cookie");
+  assert.ok(header);
+  assert.match(header, /HttpOnly/i);
+  assert.match(header, /SameSite=Lax/i);
+  return header.split(";")[0];
+}
+
+test("maker collaboration profiles and ideas without product links", async (t) => {
+  const directory = await mkdtemp(join(tmpdir(), "vhouse-starter-"));
+  t.after(() => rm(directory, { recursive: true, force: true }));
+  process.env.DATABASE_URL = `file:${join(directory, "test.db")}`;
+  process.env.APP_ORIGIN = "http://localhost:3000";
+  process.env.COOKIE_SECURE = "false";
+  await writeFile(join(directory, "test.db"), "");
+  execFileSync(process.platform === "win32" ? "prisma.cmd" : "prisma", ["db", "push"], { stdio: "pipe" });
+  const app = await createApp(false);
+  t.after(() => app.close());
+  await app.listen(0, "127.0.0.1");
+  const base = await app.getUrl();
+  function request(path: string, method = "GET", body?: object, session?: string) {
+    const headers = new Headers();
+    if (session) headers.set("Cookie", session);
+    if (body) headers.set("Content-Type", "application/json");
+    return fetch(`${base}${path}`, { method, headers, body: body ? JSON.stringify(body) : undefined });
+  }
+  const ownerCookie = cookie(await request("/auth/register", "POST", owner));
+  const collaboration = { skills: "TypeScript, طراحی", lookingFor: "A designer to test an idea", availability: "open", contactUrl: "https://example.com/contact" };
+  assert.equal((await request("/auth/me", "PATCH", collaboration)).status, 401);
+  assert.equal((await request("/auth/me", "PATCH", { contactUrl: "javascript:alert(1)" }, ownerCookie)).status, 400);
+  assert.equal((await request("/auth/me", "PATCH", { contactUrl: "https://name:secret@example.com" }, ownerCookie)).status, 400);
+  assert.equal((await request("/auth/me", "PATCH", { availability: "anything" }, ownerCookie)).status, 400);
+  assert.equal((await request("/auth/me", "PATCH", { skills: "a".repeat(201) }, ownerCookie)).status, 400);
+  const profileChange = await request("/auth/me", "PATCH", collaboration, ownerCookie);
+  assert.equal(profileChange.status, 200);
+  assert.equal((await profileChange.json()).contactUrl, collaboration.contactUrl);
+  const publicMaker = await (await request(`/makers/${owner.handle}`)).json();
+  assert.equal(publicMaker.skills, collaboration.skills);
+  assert.equal(publicMaker.availability, "open");
+  assert.equal(Object.hasOwn(publicMaker, "email"), false);
+  assert.equal((await request("/auth/me", "PATCH", { contactUrl: "" }, ownerCookie)).status, 200);
+  assert.equal((await (await request(`/makers/${owner.handle}`)).json()).contactUrl, "");
+  for (const stage of ["idea", "building"]) {
+    const idea = await request("/projects", "POST", { ...project, stage, website: "" }, ownerCookie);
+    assert.equal(idea.status, 201);
+    const draft = await idea.json();
+    assert.equal(draft.website, "");
+    await app.get(Database).project.delete({ where: { slug: draft.slug } });
+  }
+  const noLink = await request("/projects", "POST", { ...project, stage: "idea", website: undefined }, ownerCookie);
+  assert.equal(noLink.status, 201);
+  await app.get(Database).project.delete({ where: { slug: (await noLink.json()).slug } });
+  for (const stage of ["beta", "live", "growing", "open-source"]) {
+    assert.equal((await request("/projects", "POST", { ...project, stage, website: "" }, ownerCookie)).status, 400);
+  }
+
+  const list = await (await request("/makers")).json();
+  assert.equal(list.find((maker: { handle: string }) => maker.handle === owner.handle).skills, collaboration.skills);
+  assert.equal((await request("/projects", "POST", { ...project, stage: "idea", website: "javascript:alert(1)" }, ownerCookie)).status, 400);
+});

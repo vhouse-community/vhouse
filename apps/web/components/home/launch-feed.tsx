@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, ArrowUpRight, ChevronsUpDown } from "lucide-react";
+import { ArrowRight, ArrowUpRight } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { api } from "../../lib/api";
@@ -8,6 +8,7 @@ import { isCurrentLaunchWeek } from "../../lib/launch-week";
 import { compareProjectRank, hotProjects, monthlyLeader, rankProjects } from "../../lib/project-ranking";
 import { categoryLabels, projectKindLabels, type Category, type Project } from "../../lib/types";
 import { ProjectCard } from "../feature/shared";
+import { FilterSelect } from "../ui/select";
 import styles from "./home.module.css";
 
 const categories = Object.entries(categoryLabels) as [Category, string][];
@@ -39,6 +40,10 @@ export function LaunchFeed() {
 
   const allProjects = feed.status === "loaded" ? feed.projects : [];
   const projects = allProjects.filter((project) => isCurrentLaunchWeek(project.createdAt));
+  const recentProjects = projects.length === 0 ? allProjects
+    .filter((project) => Number.isFinite(Date.parse(project.createdAt)) && Date.parse(project.createdAt) <= Date.now())
+    .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))
+    .filter((project) => (category === "all" || project.category === category) && (!kind || project.kind === kind)).slice(0, 6) : [];
   const winner = monthlyLeader(allProjects);
   const earlierWinner = category === "all" && !kind && winner && !projects.some((project) => project.slug === winner.slug)
     ? winner : undefined;
@@ -68,22 +73,10 @@ export function LaunchFeed() {
             <button key={value} type="button" aria-pressed={category === value} onClick={() => setCategory(value)}>{label}</button>
           ))}
         </div>
-        <label className={styles.sort}>
-          <span className={styles.hidden}>Project type</span>
-          <select value={kind} onChange={(event) => setKind(event.target.value)}>
-            <option value="">All types</option>
-            {Object.entries(projectKindLabels).map(([key, label]) => <option value={key} key={key}>{label}</option>)}
-          </select>
-          <ChevronsUpDown size={14} aria-hidden />
-        </label>
-        <label className={styles.sort}>
-          <span className={styles.hidden}>Sort projects</span>
-          <select value={sort} onChange={(event) => setSort(event.target.value as Sort)}>
-            <option value="top">Most votes</option>
-            <option value="new">Newest</option>
-          </select>
-          <ChevronsUpDown size={14} aria-hidden />
-        </label>
+        <FilterSelect label="Project type" value={kind} onChange={setKind}
+          options={[["", "All types"], ...Object.entries(projectKindLabels)]} />
+        <FilterSelect label="Sort projects" value={sort} onChange={(value) => setSort(value as Sort)}
+          options={[["top", "Most votes"], ["new", "Newest"]]} />
       </div>
       {feed.status === "loading" && (
         <div role="status" className={styles.placeholder}>
@@ -114,10 +107,19 @@ export function LaunchFeed() {
           )}
         </div>
       )}
-      {earlierWinner && (
+      {earlierWinner && projects.length > 0 && (
         <section className={styles.monthlyPick} aria-labelledby="earlier-winner-title">
           <h3 id="earlier-winner-title">Top project this month</h3>
           <ProjectCard project={earlierWinner} monthlyWinner onVote={(result) => updateVote(earlierWinner.slug, result)} />
+        </section>
+      )}
+      {feed.status === "loaded" && projects.length === 0 && allProjects.length > 0 && (
+        <section aria-labelledby="recent-projects-title">
+          <h3 id="recent-projects-title">Recent projects to explore</h3>
+          <p>These projects launched earlier. Try one, share feedback, or meet its maker.</p>
+          {recentProjects.length ? <div className={styles.launchGrid}>
+            {recentProjects.map((project) => <ProjectCard key={project.slug} project={project} onVote={(result) => updateVote(project.slug, result)} />)}
+          </div> : <p role="status">No recent projects match these filters.</p>}
         </section>
       )}
       {filtered.length > 0 && (

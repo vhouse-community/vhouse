@@ -1,10 +1,11 @@
 import { defineConfig, devices } from "@playwright/test";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 if (!process.env.SHIPIR_TEST_DATABASE) {
   const testDirectory = mkdtempSync(join(tmpdir(), "shipir-e2e-"));
+  writeFileSync(join(testDirectory, "shipir.db"), "");
   process.env.SHIPIR_TEST_DATABASE = `file:${join(testDirectory, "shipir.db")}`;
   process.on("exit", () => rmSync(testDirectory, { recursive: true, force: true }));
 }
@@ -25,7 +26,11 @@ const apiURL = `http://127.0.0.1:${apiPort}`;
 export default defineConfig({
   testDir: "./tests/browser",
   workers: 1,
-  use: { baseURL, trace: "retain-on-failure" },
+  use: {
+    baseURL, trace: "retain-on-failure",
+    launchOptions: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH
+      ? { executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH } : undefined,
+  },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
   webServer: [
     {

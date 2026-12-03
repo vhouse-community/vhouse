@@ -8,14 +8,18 @@ import { Database, isConflict, makerSelect } from "./database";
 import {
   cookieOptions, hashPassword, newToken, readToken, sessionCookie, sessionDuration, tokenHash, verifyPassword,
 } from "./identity";
-import { credentials, read, registration } from "./validation";
+import { availability, publicContact, credentials, read, registration } from "./validation";
 
 const bioLengthError = "معرفی کوتاه باید حداکثر ۵۰۰ نویسه داشته باشد.";
 const profileUpdate = z.object({
   name: registration.shape.name.optional(),
   bio: z.string({ error: bioLengthError }).trim().max(500, { error: bioLengthError }).optional(),
-}).refine(({ name, bio }) => name !== undefined || bio !== undefined, {
-  error: "نام یا معرفی کوتاه را وارد کنید.",
+  skills: z.string().trim().max(200).optional(),
+  lookingFor: z.string().trim().max(500).optional(),
+  availability: availability.optional(),
+  contactUrl: publicContact.optional(),
+}).refine((value) => Object.values(value).some((item) => item !== undefined), {
+  error: "Provide at least one profile field.",
 });
 
 @Injectable()

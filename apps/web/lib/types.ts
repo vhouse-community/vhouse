@@ -25,7 +25,19 @@ export type ProjectKind = keyof typeof projectKindLabels;
 export type Category = keyof typeof categoryLabels;
 export type Stage = keyof typeof stageLabels;
 
+export const availabilityLabels = {
+  not_looking: "Not looking right now",
+  open: "Open to collaboration",
+  cofounder: "Looking for a co-founder",
+  feedback: "Available for feedback",
+} as const;
+export type Availability = keyof typeof availabilityLabels;
+
 export interface Maker {
+  skills?: string;
+  lookingFor?: string;
+  availability?: Availability;
+  contactUrl?: string;
   name: string;
   handle: string;
   bio: string;

@@ -8,7 +8,7 @@ const database = new Database();
 
 async function seed() {
   if (process.env.NODE_ENV === "production") {
-    throw new Error("The fictional ShipIR demo dataset is intended for local development.");
+    throw new Error("The fictional vhouse demo dataset is intended for local development.");
   }
 
   const ali = await database.user.upsert({

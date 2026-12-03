@@ -37,7 +37,7 @@ export function Page({ title, description, action, label, beforeHeading, artwork
           {artwork && action && <div className={styles.illustratedAction}>{action}</div>}
         </div>
         {artwork ? (
-          <Image className={styles.headingArtwork} src={artwork} alt="" width={900} height={600} unoptimized />
+          <Image className={styles.headingArtwork} src={artwork} alt="" width={900} height={600} loading="eager" unoptimized />
         ) : action}
       </header>
       {children}
@@ -47,6 +47,12 @@ export function Page({ title, description, action, label, beforeHeading, artwork
 
 export function Status({ error, children }: { error?: boolean; children: ReactNode }) {
   return <p role={error ? "alert" : "status"} className={error ? styles.error : styles.empty}>{children}</p>;
+}
+
+export function LoadError({ children, onRetry }: { children: ReactNode; onRetry: () => void }) {
+  return <div className={styles.recovery} role="alert">
+    <p>{children}</p><button className="button" type="button" onClick={onRetry}>Try again</button>
+  </div>;
 }
 
 export function Back({ href, children }: { href: string; children: ReactNode }) {
@@ -216,10 +222,10 @@ export function ProjectCard({ project, rank, hot, weekly, monthlyWinner, heading
         <DemoCardStats project={project} />
         <div className={styles.cardFooter}>
           <MakerProfile maker={project.maker} />
-          <a href={project.website} target="_blank" rel="noopener noreferrer"
+          {project.website ? <a href={project.website} target="_blank" rel="noopener noreferrer"
             aria-label={`Website ${project.name}`}>
             <Globe size={15} aria-hidden /> Website <ArrowUpRight size={13} aria-hidden />
-          </a>
+          </a> : <Link href={`${href}#feedback`}>Give feedback <ArrowUpRight size={13} aria-hidden /></Link>}
         </div>
       </div>
     </article>

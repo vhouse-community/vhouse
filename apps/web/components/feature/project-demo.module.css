@@ -54,3 +54,10 @@
   .revenueMark svg { transition: transform 180ms ease; }
   .revenueStat:hover .revenueMark svg { transform: translateY(-2px) rotate(7deg); }
 }
+
+
+:global([data-theme="light"]) :is(.galleryFrame, .report, .cardStats > div, .chart) { background: var(--control-hover); }
+:global([data-theme="light"]) :is(.report header span, .aspiration svg, .cardStats dt svg) { color: var(--cyan); }
+:global([data-theme="light"]) .chart .gridLine { stroke: var(--line); }
+:global([data-theme="light"]) .chart .line { stroke: var(--cyan); }
+:global([data-theme="light"]) .chart .point { fill: var(--cyan); stroke: var(--surface); }

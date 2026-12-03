@@ -2,17 +2,19 @@
 
 import { ArrowRight, BookOpen, CircleHelp, LayoutDashboard, Pencil, Plus, UserRound } from "lucide-react";
 import Link from "next/link";
+import { useState } from "react";
 import type { Maker } from "../../lib/types";
-import { MakerAvatar, Page, Status, useResource } from "./shared";
+import { LoadError, MakerAvatar, Page, Status, useResource } from "./shared";
 import styles from "./profile-hub.module.css";
 
 export function ProfileHub() {
-  const { data: maker, error } = useResource<Maker | null>("/auth/me");
+  const [attempt, setAttempt] = useState(0);
+  const { data: maker, error } = useResource<Maker | null>("/auth/me", attempt);
 
   return (
     <Page title="Profile">
       <div className={styles.hub}>
-        {error ? <Status error>Could not load your account. Refresh the page.</Status> :
+        {error ? <LoadError onRetry={() => setAttempt((value) => value + 1)}>Could not load your account.</LoadError> :
           maker === undefined ? <Status>Checking your account…</Status> :
           maker ? (
             <>

@@ -31,3 +31,5 @@
 .picker svg { color: var(--violet); }
 .picker input:focus-visible + label { outline: 2px solid var(--lime); outline-offset: 3px; }
 .picker input:disabled { cursor: wait; }
+
+:global([data-theme="light"]) .thumbnail { background: var(--control-hover); }

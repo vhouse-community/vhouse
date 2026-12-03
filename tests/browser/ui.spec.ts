@@ -72,13 +72,14 @@ test("weekly launches recover after a failed request and can be sorted", async (
   await expect(launches.getByRole("heading", { name: "هم‌نوشت", exact: true })).toBeVisible();
 
   const sort = launches.getByRole("combobox", { name: "Sort projects" });
-  await sort.selectOption("new");
-  await expect(sort).toHaveValue("new");
+  await sort.click();
+  await page.getByRole("option", { name: "Newest", exact: true }).click();
+  await expect(sort).toContainText("Newest");
   await expect(launches.getByRole("heading", { name: "هم‌نوشت", exact: true })).toBeVisible();
 });
 
 test("dark English home fits supported widths and suppresses decorative motion", async ({ page }) => {
-  await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
+  await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
   await page.goto("/");
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
   await expect(page.locator("html")).toHaveAttribute("dir", "ltr");
@@ -196,4 +197,65 @@ test("project type and category filters show the matching screenshot cards", asy
   const thread = page.getByRole("article").filter({ has: page.getByRole("heading", { name: "بازخورد آزمایشی برای سفرک" }) });
   await thread.getByText("2 replies").click();
   await expect(thread.getByRole("list", { name: "Replies" }).getByRole("listitem")).toHaveCount(2);
+});
+
+test("custom selects support keyboard, optional reset and form values", async ({ page }) => {
+  await page.request.post("/api/auth/login", { data: { email: "maker@shipir.local", password: "ShipIR-demo-2026" } });
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto("/submit");
+  const category = page.getByRole("combobox", { name: "Category", exact: true });
+  await expect(category).toHaveAttribute("aria-required", "true");
+  await page.getByLabel("Product name", { exact: true }).fill("Select validation check");
+  await page.getByLabel("Short description", { exact: true }).fill("A project for checking validation");
+  await page.getByLabel("About the product", { exact: true }).fill("Checking required category selection and keyboard focus.");
+  await page.getByRole("button", { name: "Publish product", exact: true }).click();
+  await expect(category).toHaveAttribute("aria-invalid", "true");
+  await expect(category).toBeFocused();
+  await category.focus();
+  await page.keyboard.press("Enter");
+  await page.getByRole("option", { name: "Developer tools", exact: true }).focus();
+  await page.keyboard.press("Enter");
+  await expect(category).toBeFocused();
+  await expect.poll(() => page.locator("form").evaluate((form: HTMLFormElement) => new FormData(form).get("category"))).toBe("dev");
+  const kind = page.getByRole("combobox", { name: "Project type", exact: true });
+  await kind.click();
+  await page.getByRole("option", { name: "Mobile app", exact: true }).click();
+  await expect.poll(() => page.locator("form").evaluate((form: HTMLFormElement) => new FormData(form).get("kind"))).toBe("mobile");
+  await kind.click();
+  await page.getByRole("option", { name: "Unspecified", exact: true }).click();
+  await expect.poll(() => page.locator("form").evaluate((form: HTMLFormElement) => new FormData(form).get("kind"))).toBe("");
+  await kind.click();
+  const list = page.getByRole("listbox");
+  await expect(list).toBeVisible();
+  const box = await list.boundingBox();
+  expect(box!.x).toBeGreaterThanOrEqual(0);
+  expect(box!.x + box!.width).toBeLessThanOrEqual(320);
+  await page.keyboard.press("Escape");
+  await expect(kind).toBeFocused();
+  expect(await page.locator('select:not([aria-hidden="true"])').count()).toBe(0);
+  for (const native of await page.locator("select").all()) {
+    const hiddenBox = await native.boundingBox();
+    expect(hiddenBox?.width ?? 0).toBeLessThanOrEqual(1);
+    expect(hiddenBox?.height ?? 0).toBeLessThanOrEqual(1);
+  }
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+});
+
+test("product discovery recovers failures and distinguishes an empty catalog", async ({ page }) => {
+  let fail = true;
+  await page.route("**/api/projects", route => fail ? route.fulfill({ status: 503, json: {} }) : route.continue());
+  await page.goto("/projects");
+  await expect(page.getByRole("alert").filter({ hasText: "Could not load projects." })).toBeVisible();
+  fail = false;
+  await page.getByRole("button", { name: "Try again", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "هم‌نوشت", exact: true })).toBeVisible();
+  await page.getByRole("searchbox", { name: "Search products" }).fill("nothing-matches-this-search-001");
+  await expect(page.getByRole("status")).toContainText("No projects match");
+  await page.getByRole("button", { name: "Clear filters", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "هم‌نوشت", exact: true })).toBeVisible();
+  await page.unroute("**/api/projects");
+  await page.route("**/api/projects", route => route.fulfill({ json: [] }));
+  await page.reload();
+  await expect(page.getByRole("status")).toContainText("No products yet.");
+  await expect(page.getByRole("button", { name: "Clear filters" })).toHaveCount(0);
 });

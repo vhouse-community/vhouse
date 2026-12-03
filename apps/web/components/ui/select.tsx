@@ -1,37 +1,68 @@
 "use client";
 
-// Adapted from the shadcn/ui New York Radix Select registry for ShipIR's CSS modules.
+import { useEffect, useId, useRef, useState } from "react";
 import { Select } from "radix-ui";
 import { Check, ChevronDown, ChevronUp } from "lucide-react";
 import styles from "./select.module.css";
 
-export function FilterSelect({ label, value, onChange, options }: {
+// Radix renders a hidden native control for FormData and browser validation.
+// Only the accessible trigger and themed popover are visible to the member.
+const emptyOption = "__vhouse_empty_option__";
+
+type SelectProps = {
   label: string;
   value: string;
   onChange: (value: string) => void;
   options: readonly (readonly [string, string])[];
-}) {
+  name?: string;
+  required?: boolean;
+  disabled?: boolean;
+  variant?: "filter" | "field";
+};
+
+export function FilterSelect({ label, value, onChange, options, name, required, disabled, variant = "filter" }: SelectProps) {
+  const trigger = useRef<HTMLButtonElement>(null);
+  const errorId = useId();
+  const [attempted, setAttempted] = useState(false);
+  const invalid = attempted && required && !value;
+  useEffect(() => {
+    const form = trigger.current?.closest("form");
+    if (!form || !name || !required) return;
+    function handleInvalid(event: Event) {
+      if (event.target instanceof HTMLSelectElement && event.target.name === name) {
+        event.preventDefault();
+        setAttempted(true);
+        trigger.current?.focus();
+      }
+    }
+    form.addEventListener("invalid", handleInvalid, true);
+    return () => form.removeEventListener("invalid", handleInvalid, true);
+  }, [name, required]);
+  const placeholder = options.find(([key]) => key === "")?.[1] ?? "Select an option";
   return (
-    <Select.Root dir="ltr" value={value || "all"} onValueChange={(next) => onChange(next === "all" ? "" : next)}>
-      <Select.Trigger className={styles.trigger} aria-label={label} data-slot="select-trigger">
-        <span className={styles.label}>{label}</span>
-        <Select.Value />
-        <Select.Icon asChild><ChevronDown size={15} aria-hidden /></Select.Icon>
+    <Select.Root dir="ltr" name={name} value={value || (!name ? emptyOption : "")} required={required} disabled={disabled}
+      onValueChange={(next) => onChange(next === emptyOption ? "" : next)}>
+      <Select.Trigger ref={trigger} type="button" className={`${styles.trigger} ${variant === "field" ? styles.field : ""}`}
+        aria-label={label} aria-required={required || undefined} aria-invalid={invalid || undefined} aria-describedby={invalid ? errorId : undefined} data-slot="select-trigger">
+        {variant === "filter" && <span className={styles.label} aria-hidden>{label}</span>}
+        <span className={styles.value}><Select.Value placeholder={placeholder} /></span>
+        <Select.Icon className={styles.icon}><ChevronDown size={16} aria-hidden /></Select.Icon>
       </Select.Trigger>
       <Select.Portal>
-        <Select.Content position="popper" sideOffset={5} className={styles.content} data-slot="select-content">
-          <Select.ScrollUpButton className={styles.scroll}><ChevronUp size={15} /></Select.ScrollUpButton>
+        <Select.Content position="popper" sideOffset={6} collisionPadding={12} className={styles.content} data-slot="select-content">
+          <Select.ScrollUpButton className={styles.scroll}><ChevronUp size={16} aria-hidden /></Select.ScrollUpButton>
           <Select.Viewport className={styles.viewport}>
-            {options.map(([key, name]) => (
-              <Select.Item key={key} value={key || "all"} className={styles.item}>
-                <Select.ItemText>{name}</Select.ItemText>
-                <Select.ItemIndicator><Check size={15} aria-hidden /></Select.ItemIndicator>
+            {options.filter(([key]) => key !== "" || !required).map(([key, text]) => (
+              <Select.Item key={key} value={key || emptyOption} className={styles.item}>
+                <Select.ItemText><bdi>{text}</bdi></Select.ItemText>
+                <Select.ItemIndicator className={styles.check}><Check size={16} aria-hidden /></Select.ItemIndicator>
               </Select.Item>
             ))}
           </Select.Viewport>
-          <Select.ScrollDownButton className={styles.scroll}><ChevronDown size={15} /></Select.ScrollDownButton>
+          <Select.ScrollDownButton className={styles.scroll}><ChevronDown size={16} aria-hidden /></Select.ScrollDownButton>
         </Select.Content>
       </Select.Portal>
+      {invalid && <span className={styles.error} id={errorId} role="alert">Choose {label.toLowerCase()}.</span>}
     </Select.Root>
   );
 }

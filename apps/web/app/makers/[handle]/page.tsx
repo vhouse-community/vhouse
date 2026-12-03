@@ -6,7 +6,7 @@ type Props = { params: Promise<{ handle: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const maker = await getMakerPage((await params).handle);
-  return maker ? { title: maker.name, description: maker.bio || `${maker.name} on ShipIR` } : { title: "Maker" };
+  return maker ? { title: maker.name, description: maker.bio || `${maker.name} on vhouse` } : { title: "Maker" };
 }
 
 export default async function MakerPage({ params }: Props) {

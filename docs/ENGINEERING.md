@@ -22,3 +22,11 @@
 Use the [deployment guide](DEPLOYMENT.md) for a private PostgreSQL and API network with Caddy as the public HTTPS entry point. Deploy into an empty production database and keep fictional seed accounts local.
 
 For a public launch, assign responsibility for backups, restore drills, abuse reports, and account recovery. S3-compatible screenshot storage and background jobs are future dependencies.
+
+## Starter collaboration flow
+
+Maker profiles now expose optional `skills`, `lookingFor`, `availability` and `contactUrl` fields. Availability is validated against `not_looking`, `open`, `cofounder`, and `feedback`. Contact links are public only when the member supplies one; only HTTP(S) links without embedded credentials are accepted. Email and password hashes remain private. Maker discovery searches names, bios, skills and collaboration needs and can filter by availability.
+
+Idea and building projects may omit a website. Beta, live, growing and legacy open-source projects still require a valid product URL. Cards and detail pages offer feedback instead of a broken external link for projects without a website. In weeks with no launches, the homepage displays up to six recent matching projects under a separate heading without weekly rankings.
+
+Apply `20261203000002_add_maker_collaboration` before deploying the updated API to an existing PostgreSQL database. The fields have defaults so existing profiles remain readable. The standalone backend and `apps/api` contain the same schema, validation and API changes.

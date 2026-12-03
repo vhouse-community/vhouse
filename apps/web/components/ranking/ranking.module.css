@@ -136,3 +136,18 @@
   clip-path: polygon(50% 0, 100% 100%, 0 100%);
   background: var(--tier);
 }
+
+
+:global([data-theme="light"]) :is(.tierRow, .progress, .rankedCard, .detailLevel) { --tier: #53687c; }
+:global([data-theme="light"]) :is(.tierRow, .progress)[data-tier="2"], :global([data-theme="light"]) :is(.rankedCard, .detailLevel)[data-level="2"] { --tier: #08718b; }
+:global([data-theme="light"]) :is(.tierRow, .progress)[data-tier="3"], :global([data-theme="light"]) :is(.rankedCard, .detailLevel)[data-level="3"] { --tier: #20754b; }
+:global([data-theme="light"]) :is(.tierRow, .progress)[data-tier="4"], :global([data-theme="light"]) :is(.rankedCard, .detailLevel)[data-level="4"] { --tier: #7943b2; }
+:global([data-theme="light"]) :is(.tierRow, .progress)[data-tier="5"], :global([data-theme="light"]) :is(.rankedCard, .detailLevel)[data-level="5"] { --tier: #8b5b00; }
+:global([data-theme="light"]) .tierEmblem { background: color-mix(in srgb, var(--tier) 10%, var(--surface)); }
+:global([data-theme="light"]) :is(.tierSteps i, .progress meter) { background: var(--line); }
+:global([data-theme="light"]) .progress meter::-webkit-meter-bar { background: var(--line); }
+:global([data-theme="light"]) .tierSteps i[data-active] { background: var(--tier); }
+:global([data-theme="light"]) .hot { color: #a44708; filter: none; }
+:global([data-theme="light"]) .monthlyMark { background: #fff3d4; color: #785000; border-color: #b98c3f; box-shadow: 0 3px 10px #73551d1a; }
+:global([data-theme="light"]) .rankedCard[data-monthly-winner] { border-color: #b98c3f; box-shadow: 0 8px 24px #a17b2924; }
+:global([data-theme="light"]) .rankedCard[data-monthly-winner]:is(:hover, :focus-within) { border-color: #8b5b00; box-shadow: 0 12px 28px #a17b2933; }
