@@ -1,15 +1,15 @@
 "use client";
 
-import { ArrowUpLeft, Box, MessageSquare, Search, UserRound, X } from "lucide-react";
+import { ArrowUpRight, Box, MessageSquare, Search, UserRound, X } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { api } from "../../lib/api";
 import type { Maker, Post, Project } from "../../lib/types";
 
 const sources = [
-  { kind: "project", label: "محصولات", icon: Box },
-  { kind: "maker", label: "سازنده‌ها", icon: UserRound },
-  { kind: "post", label: "گفتگوها", icon: MessageSquare },
+  { kind: "project", label: "Products", icon: Box },
+  { kind: "maker", label: "Makers", icon: UserRound },
+  { kind: "post", label: "Discussions", icon: MessageSquare },
 ] as const;
 
 type Result = {
@@ -74,7 +74,7 @@ export function CommandSearch({ onClose, trigger }: {
     normalize(result.title).includes(normalized) || normalize(result.details).includes(normalized)) ?? [];
 
   return (
-    <dialog className="command-dialog glass-surface" ref={dialogRef} aria-label="جست‌وجوی شیپ‌آی‌آر" onCancel={(event) => { event.preventDefault(); onClose(); }}
+    <dialog className="command-dialog glass-surface" ref={dialogRef} aria-label="Search ShipIR" onCancel={(event) => { event.preventDefault(); onClose(); }}
       onKeyDown={(event) => {
         if (event.key !== "Escape" || event.nativeEvent.isComposing) return;
         event.preventDefault();
@@ -86,23 +86,23 @@ export function CommandSearch({ onClose, trigger }: {
         <div className="command-field">
           <Search size={20} aria-hidden="true" />
           <input ref={inputRef} dir="auto" value={query} onChange={(event) => setQuery(event.target.value)} type="search"
-            aria-label="جست‌وجوی محصولات، سازنده‌ها و گفتگوها" placeholder="محصول، سازنده یا گفتگو..." />
-          <button type="button" className="icon-button" aria-label="بستن جست‌وجو" onClick={onClose}><X size={18} aria-hidden /></button>
+            aria-label="Search products, makers, and discussions" placeholder="Product, maker, or discussion…" />
+          <button type="button" className="icon-button" aria-label="Close search" onClick={onClose}><X size={18} aria-hidden /></button>
         </div>
         <div className="command-results">
-          {!results && <p role="status">در حال دریافت اطلاعات…</p>}
+          {!results && <p role="status">Loading results…</p>}
           {failed && (
             <div className="command-warning">
-              <span role="status">{matches.length ? "بعضی از نتیجه‌ها بارگذاری نشدن." : "جست‌وجو در همهٔ بخش‌ها ممکن نبود."}</span>
+              <span role="status">{matches.length ? "Some results could not be loaded." : "Could not search across all sections."}</span>
               <button className="button" type="button" onClick={() => {
                 inputRef.current?.focus();
                 setFailed(false);
                 setResults(null);
                 setAttempt((value) => value + 1);
-              }}>دوباره امتحان کن</button>
+              }}>Try again</button>
             </div>
           )}
-          {results && !failed && !matches.length && <p role="status">نتیجه‌ای پیدا نشد.</p>}
+          {results && !failed && !matches.length && <p role="status">No results found.</p>}
           {sources.map(({ kind, label, icon: Icon }) => {
             const matchesInGroup = matches.filter((item) => item.kind === kind);
             const group = normalized ? matchesInGroup : matchesInGroup.slice(0, 4);
@@ -112,7 +112,7 @@ export function CommandSearch({ onClose, trigger }: {
                 <h2>{label}</h2>
                 {group.map((item) => (
                   <Link key={item.key} href={item.href} onNavigate={onClose}>
-                    <Icon size={17} aria-hidden /><span dir="auto">{item.title}</span><ArrowUpLeft size={14} aria-hidden />
+                    <Icon size={17} aria-hidden /><span dir="auto">{item.title}</span><ArrowUpRight size={14} aria-hidden />
                   </Link>
                 ))}
               </section>

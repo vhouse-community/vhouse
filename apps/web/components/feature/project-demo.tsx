@@ -5,18 +5,18 @@ import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { PiFlagCheckered, PiUsersThree } from "react-icons/pi";
 import { useId, useState } from "react";
 import { getDemoProject } from "../../lib/demo-projects";
-import { fa, type Project } from "../../lib/types";
+import { formatNumber, type Project } from "../../lib/types";
 import { ProjectPreview } from "../home/project-preview";
 import styles from "./project-demo.module.css";
 
 const photoLabels: Record<string, string> = {
-  workspace: "میز کار و محیط توسعه",
-  studio: "نمایی از فضای کار تیمی",
-  mobile: "تلفن همراه و اپلیکیشن‌ها",
-  landscape: "طبیعت و مسیرهای گردش",
-  arcade: "فضای بازی‌های آرکید",
-  space: "چشم‌انداز زمین از مدار",
-  winter: "چشم‌انداز زمستانی",
+  workspace: "Desk and development setup",
+  studio: "Team workspace",
+  mobile: "Mobile phone and apps",
+  landscape: "Nature and hiking trails",
+  arcade: "Arcade games",
+  space: "Earth from orbit",
+  winter: "Winter landscape",
 };
 
 export function ProjectGallery({ project }: { project: Project }) {
@@ -25,11 +25,11 @@ export function ProjectGallery({ project }: { project: Project }) {
   const reduced = useReducedMotion();
   const uploaded = project.images ?? [];
   const photo = uploaded.length
-    ? { url: uploaded[selected]?.url, alt: `تصویر ${fa(selected + 1)} از ${project.name}` }
+    ? { url: uploaded[selected]?.url, alt: `Image ${formatNumber(selected + 1)} of ${project.name}` }
     : demo?.photos[selected - 1] && { url: `/demo/${demo.photos[selected - 1]}.webp`, alt: photoLabels[demo.photos[selected - 1]] };
 
   return (
-    <section aria-label="تصاویر پروژه" className={styles.gallery}>
+    <section aria-label="Project images" className={styles.gallery}>
       <div className={styles.galleryFrame}>
         <AnimatePresence initial={false} mode="wait">
           <motion.div key={selected} initial={reduced ? false : { opacity: 0, scale: .99 }}
@@ -40,16 +40,16 @@ export function ProjectGallery({ project }: { project: Project }) {
           </motion.div>
         </AnimatePresence>
       </div>
-      {uploaded.length > 1 && <div className={styles.thumbnails} role="group" aria-label="انتخاب تصویر">
+      {uploaded.length > 1 && <div className={styles.thumbnails} role="group" aria-label="Select an image">
         {uploaded.map((image, index) => (
-          <button type="button" key={image.id} aria-pressed={selected === index} aria-label={`تصویر ${fa(index + 1)}`}
+          <button type="button" key={image.id} aria-pressed={selected === index} aria-label={`Image ${formatNumber(index + 1)}`}
             onClick={() => setSelected(index)}>
             <Image src={image.url} width={112} height={64} alt="" unoptimized />
           </button>
         ))}
       </div>}
-      {!uploaded.length && demo && <div className={styles.thumbnails} role="group" aria-label="انتخاب تصویر">
-        <button type="button" aria-pressed={selected === 0} aria-label="پیش‌نمایش پروژه" onClick={() => setSelected(0)}>
+      {!uploaded.length && demo && <div className={styles.thumbnails} role="group" aria-label="Select an image">
+        <button type="button" aria-pressed={selected === 0} aria-label="Project preview" onClick={() => setSelected(0)}>
           <ProjectPreview project={project} cover />
         </button>
         {demo.photos.map((image, index) => (
@@ -58,7 +58,7 @@ export function ProjectGallery({ project }: { project: Project }) {
             <Image src={`/demo/${image}.webp`} width={112} height={64} alt="" unoptimized />
           </button>
         ))}
-        <span>پیش‌نمایش و عکس‌های الهام‌بخش آزمایشی</span>
+        <span>Sample preview and inspiration photos</span>
       </div>}
     </section>
   );
@@ -72,7 +72,7 @@ function RevenueMark({ value }: { value: number }) {
   const id = useId();
   return (
     <span className={styles.revenueMark} data-money-tier={tier}
-      role="img" aria-label={`ردهٔ درآمد آزمایشی ${fa(tier)} از ۵`}>
+      role="img" aria-label={`Sample revenue tier ${formatNumber(tier)} of 5`}>
       <svg viewBox="0 0 44 44" aria-hidden="true">
         <defs>
           <linearGradient id={`${id}-metal`} x2="1" y2="1">
@@ -98,12 +98,12 @@ export function DemoCardStats({ project }: { project: Project }) {
   const demo = getDemoProject(project);
   if (!demo) return null;
   return (
-    <dl className={styles.cardStats} aria-label="آمار آزمایشی">
+    <dl className={styles.cardStats} aria-label="Sample stats">
       <div className={styles.revenueStat}>
-        <dt>درآمد ماهانهٔ آزمایشی</dt>
+        <dt>Sample monthly revenue</dt>
         <dd><bdi dir="ltr">{dollars.format(demo.monthlyRevenueUSD[5])}</bdi><RevenueMark value={demo.monthlyRevenueUSD[5]} /></dd>
       </div>
-      <div><dt><PiUsersThree aria-hidden /> آزمایش‌کنندهٔ نمونه</dt><dd>{fa(demo.testers)} نفر</dd></div>
+      <div><dt><PiUsersThree aria-hidden /> Sample testers</dt><dd>{formatNumber(demo.testers)} people</dd></div>
     </dl>
   );
 }
@@ -118,18 +118,18 @@ export function ProjectDemo({ project }: { project: Project }) {
   const ticks = [max, step * 2, step, 0];
   const points = monthlyRevenueUSD.map((value, index) => [56 + index * 67, 112 - value / max * 96]);
   const line = points.map((point) => point.join(",")).join(" ");
-  const summary = monthlyRevenueUSD.map((value, index) => `ماه ${fa(index + 1)}، ${dollars.format(value)}`).join("؛ ");
+  const summary = monthlyRevenueUSD.map((value, index) => `Month ${formatNumber(index + 1)}, ${dollars.format(value)}`).join("; ");
 
   return (
     <section className={styles.report} aria-labelledby={id}>
-      <header><h2 id={id}>مسیر رشد پروژه</h2><span>دادهٔ ساختگی برای آزمایش</span></header>
+      <header><h2 id={id}>Project growth</h2><span>Illustrative data</span></header>
       <div className={styles.aspiration}>
         <PiFlagCheckered size={23} aria-hidden />
-        <div><h3>هدف بعدی</h3><p>{demo.aspiration}</p></div>
+        <div><h3>Next milestone</h3><p>{demo.aspiration}</p></div>
       </div>
       <DemoCardStats project={project} />
       <figure className={styles.chart}>
-        <figcaption>برآورد درآمد در شش ماه <small>دلار آمریکا</small></figcaption>
+        <figcaption>Six-month revenue estimate <small>USD</small></figcaption>
         <svg viewBox="0 0 418 128" role="img" aria-label={summary}>
           {ticks.map((value, index) => {
             const y = 16 + index * 32;
@@ -143,7 +143,7 @@ export function ProjectDemo({ project }: { project: Project }) {
           {points.map(([x, y]) => <circle key={x} cx={x} cy={y} r="4" className={styles.point} />)}
         </svg>
         <div className={styles.months} aria-hidden="true">
-          {monthlyRevenueUSD.map((value, index) => <span key={index}>ماه {fa(index + 1)} <strong dir="ltr">{dollars.format(value)}</strong></span>)}
+          {monthlyRevenueUSD.map((value, index) => <span key={index}>Month {formatNumber(index + 1)} <strong dir="ltr">{dollars.format(value)}</strong></span>)}
         </div>
       </figure>
     </section>

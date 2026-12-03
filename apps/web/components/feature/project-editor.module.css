@@ -4,7 +4,7 @@
   padding: clamp(14px, 3vw, 22px);
   border: 1px solid #a78bfa59;
   border-radius: 18px;
-  background: radial-gradient(ellipse at 100% 0, #a78bfa12, transparent 70%), var(--surface);
+  background: radial-gradient(ellipse at 100% 0, #a78bfa1c, transparent 70%), var(--surface);
 }
 .media legend { color: var(--ink); padding-inline: 7px; font-weight: 750; }
 .media legend span { color: var(--muted); font-size: .8rem; font-weight: 500; }

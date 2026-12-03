@@ -63,6 +63,7 @@ function formatPost(post: Prisma.PostGetPayload<{ include: typeof postInclude }>
   return {
     id: post.id,
     kind: post.kind,
+    topic: post.topic,
     title: post.title,
     body: post.body,
     createdAt: post.createdAt,
@@ -88,7 +89,10 @@ export class PostsController {
   async list(@Query("kind") rawKind?: string, @Query("projectSlug") projectSlug?: string) {
     const kind = rawKind === undefined ? undefined : read(postKind, rawKind);
     const posts = await this.database.post.findMany({
-      where: { kind, project: typeof projectSlug === "string" ? { slug: projectSlug } : undefined },
+      where: {
+        ...(kind === "help" ? { OR: [{ kind: "help" }, { kind: "discussion", topic: "help" }] } : { kind }),
+        project: typeof projectSlug === "string" ? { slug: projectSlug } : undefined,
+      },
       include: postInclude,
       orderBy: { createdAt: "desc" },
     });

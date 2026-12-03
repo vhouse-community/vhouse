@@ -10,14 +10,15 @@
   --violet: #a78bfa;
   --cyan: #67c8fa;
   --orange: #ff9566;
-  --persian: "Vazirmatn Variable", Arial, sans-serif;
-  --latin: var(--font-geist-sans), Arial, sans-serif;
+  --body-font: "Atkinson Hyperlegible Next Variable", -apple-system, BlinkMacSystemFont, "Segoe UI", "Vazirmatn Variable", sans-serif;
+  --latin: var(--body-font);
+  --grain: url("/grain.png");
   --mono: var(--font-geist-mono), monospace;
 }
 
 * { box-sizing: border-box; }
 html { min-width: 320px; scroll-padding-top: 24px; }
-body { margin: 0; background: var(--canvas); color: var(--ink); font-family: var(--persian); -webkit-font-smoothing: antialiased; }
+body { margin: 0; background: var(--canvas); color: var(--ink); font-family: var(--body-font); -webkit-font-smoothing: antialiased; }
 main { min-height: 65vh; }
 a { color: inherit; text-decoration: none; }
 button, input, select, textarea { font: inherit; }
@@ -82,9 +83,12 @@ input::placeholder, textarea::placeholder { color: var(--muted); }
 }
 @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .glass-surface {
-    background: linear-gradient(155deg, #535b6933, transparent 68%), #151922df;
-    -webkit-backdrop-filter: blur(20px) saturate(150%);
-    backdrop-filter: blur(20px) saturate(150%);
+    background:
+      linear-gradient(145deg, #4753695c, transparent 68%),
+      radial-gradient(ellipse at 90% 100%, #49375b40, transparent 66%),
+      #171c26c9;
+    -webkit-backdrop-filter: blur(28px) saturate(155%);
+    backdrop-filter: blur(28px) saturate(155%);
   }
 }
 .mobile-tab-bar { display: none; }
@@ -138,10 +142,11 @@ input::placeholder, textarea::placeholder { color: var(--muted); }
   .header-actions { flex-wrap: wrap; }
   .site-nav { display: none; }
   :root { --mobile-dock-space: calc(90px + env(safe-area-inset-bottom)); }
-  html { scroll-padding-block-end: var(--mobile-dock-space); }
+  html { font-size: 93.75%; scroll-padding-block-end: var(--mobile-dock-space); }
   body { padding-block-end: var(--mobile-dock-space); }
   .site-header { padding-block-start: env(safe-area-inset-top); }
   .header-actions .search-trigger { border-radius: 50%; color: var(--ink); }
+  .header-submit { border-radius: 999px; }
   .mobile-tab-bar {
     position: fixed;
     z-index: 10;
@@ -154,6 +159,29 @@ input::placeholder, textarea::placeholder { color: var(--muted); }
     gap: 3px;
     padding: 5px;
     border-radius: 25px;
+  }
+  .mobile-tab-bar::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: var(--grain) repeat;
+    opacity: .14;
+    mix-blend-mode: soft-light;
+    pointer-events: none;
+  }
+  @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    @media (prefers-reduced-transparency: no-preference) and (prefers-contrast: no-preference) {
+      .mobile-tab-bar {
+        background: linear-gradient(155deg, #58687d52, #242e4333 58%, #4330544a), #101621ad;
+        -webkit-backdrop-filter: blur(32px) saturate(160%);
+        backdrop-filter: blur(32px) saturate(160%);
+        box-shadow: inset 0 1px #ffffff32, 0 12px 36px #0009;
+      }
+    }
+  }
+  @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+    .mobile-tab-bar::before { display: none; }
   }
   .mobile-tab-indicator {
     position: absolute;
@@ -182,7 +210,7 @@ input::placeholder, textarea::placeholder { color: var(--muted); }
     border-radius: 19px;
     background: transparent;
     color: #c5c8d1;
-    font: 650 .72rem/1.15 var(--persian);
+    font: 650 .7rem/1.15 var(--body-font);
     text-align: center;
     overflow-wrap: anywhere;
     touch-action: manipulation;

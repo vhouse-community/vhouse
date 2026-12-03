@@ -1,10 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowUpLeft, Github, MessagesSquare } from "lucide-react";
+import { ArrowUpRight, ChartNoAxesCombined, Github, HandHelping, Lightbulb, Link2, MessagesSquare } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { api, ApiError } from "../../lib/api";
-import { fa, type Maker, type Post, type Reply, type ReplyPage } from "../../lib/types";
+import { formatNumber, postTopicLabels, type Maker, type Post, type Reply, type ReplyPage } from "../../lib/types";
 import { formatDate, MakerAvatar, MakerLink, OpenSourceBadge, Status, useResource } from "./shared";
 import styles from "./feature.module.css";
 import { ProjectPreview } from "../home/project-preview";
@@ -60,12 +60,12 @@ function Replies({ post, session, returnTo, onReply, composerFirst = false }: {
       setPublished((current) => [...current, item]);
       onReply();
       form.reset();
-      setNotice("پاسخت منتشر شد.");
+      setNotice("Your reply is live.");
     } catch (error) {
       if (error instanceof ApiError && error.status === 401) {
-        setSendError("برای انتشار دوباره وارد حساب شو.");
+        setSendError("Sign in again to publish.");
       } else {
-        setSendError(error instanceof ApiError ? error.message : "پاسخ منتشر نشد. دوباره امتحان کن.");
+        setSendError(error instanceof ApiError ? error.message : "Could not post your reply. Try again.");
       }
     } finally {
       setSending(false);
@@ -76,30 +76,30 @@ function Replies({ post, session, returnTo, onReply, composerFirst = false }: {
   const login = `/login?next=${encodeURIComponent(replyDestination)}`;
   const composer = session ? (
     <form method="post" className={styles.form} onSubmit={submit}>
-      <label>پاسخت
+      <label>Your reply
         <textarea name="body" dir="auto" rows={3} minLength={2} maxLength={2000} required />
       </label>
       {sendError && <Status error>{sendError}</Status>}
       {notice && <p className={styles.success} role="status">{notice}</p>}
-      <button className="button primary" type="submit" disabled={sending}>{sending ? "در حال ارسال…" : "ارسال پاسخ"}</button>
+      <button className="button primary" type="submit" disabled={sending}>{sending ? "Sending…" : "Post reply"}</button>
     </form>
   ) : session === null ? (
-    <Link className={styles.textLink} href={login}>برای پاسخ وارد شو</Link>
+    <Link className={styles.textLink} href={login}>Sign in to reply</Link>
   ) : null;
   return (
     <div className={styles.replies}>
       {composerFirst && composer}
       {firstPage.error ? (
         <div className={styles.actions}>
-          <Status error>دریافت پاسخ‌ها ممکن نبود.</Status>
-          <button className="button" type="button" onClick={() => setAttempt((value) => value + 1)}>دوباره امتحان کن</button>
+          <Status error>Could not load replies.</Status>
+          <button className="button" type="button" onClick={() => setAttempt((value) => value + 1)}>Try again</button>
         </div>
-      ) : !firstPage.data ? <Status>در حال بارگیری پاسخ‌ها…</Status> : !replies.size ? <Status>هنوز پاسخی ثبت نشده.</Status> : null}
+      ) : !firstPage.data ? <Status>Loading replies…</Status> : !replies.size ? <Status>No replies yet.</Status> : null}
       {cursor && <button className="button" type="button" disabled={loadingOlder} onClick={() => void loadOlder(cursor)}>
-        {loadingOlder ? "در حال بارگیری…" : "پاسخ‌های قدیمی‌تر"}
+        {loadingOlder ? "Loading…" : "Older replies"}
       </button>}
-      {olderError && <Status error>دریافت پاسخ‌های قدیمی‌تر ممکن نبود.</Status>}
-      {replies.size > 0 && <ul className={styles.replyList} aria-label="پاسخ‌ها">
+      {olderError && <Status error>Could not load older replies.</Status>}
+      {replies.size > 0 && <ul className={styles.replyList} aria-label="Replies">
         {Array.from(replies.values(), (item) => (
           <li key={item.id}>
             <div className={styles.meta}>
@@ -132,16 +132,21 @@ export function PostCard({ post, session, returnTo, projectPage = false, timelin
   const title = <Heading className={timeline ? forum.title : undefined} dir="auto">
     {detail ? post.title : <Link className={timeline ? forum.threadLink : styles.textLink} href={threadHref}>{post.title}</Link>}
   </Heading>;
+  const topic = post.topic ?? (post.kind === "help" ? "help" : null);
+  const label = topic ? postTopicLabels[topic] : post.kind === "update" ? "Build update" : "Discussion";
+  const TopicIcon = topic === "help" ? HandHelping : topic === "idea" ? Lightbulb : post.kind === "update" ? ChartNoAxesCombined : MessagesSquare;
   const linked = post.project;
   const href = post.projectSlug ? `/projects/${encodeURIComponent(post.projectSlug)}` : undefined;
   const project = (!projectPage && href) || linked?.githubUrl || linked?.openSource ? (
-    <div className={forum.postProject}>
-      {!projectPage && href && linked && <Link href={href} className={forum.projectPreview} aria-label={`تصویر ${linked.name}`}>
+    <div className={forum.postProject} role={href && !projectPage ? "group" : undefined}
+      aria-label={href && !projectPage ? "Related project" : undefined}>
+      {!projectPage && href && <strong className={forum.relatedLabel}><Link2 aria-hidden size={14} />Related project</strong>}
+      {!projectPage && href && linked && <Link href={href} className={forum.projectPreview} aria-label={`Image ${linked.name}`}>
         <ProjectPreview project={linked} />
       </Link>}
       <div className={forum.projectResources}>
         {!projectPage && href && <Link className={forum.projectLink} href={href}>
-          <ArrowUpLeft size={13} aria-hidden />دیدن پروژه
+          <bdi>{linked?.name ?? "View project"}</bdi><ArrowUpRight size={13} aria-hidden />
         </Link>}
         {linked?.openSource && <OpenSourceBadge />}
         {linked?.githubUrl && <a className={forum.repoLink} href={linked.githubUrl} target="_blank" rel="noopener noreferrer">
@@ -162,23 +167,26 @@ export function PostCard({ post, session, returnTo, projectPage = false, timelin
           {timeline && <bdi>@{post.maker.handle}</bdi>}
           <time dateTime={post.createdAt}>{formatDate(post.createdAt)}</time>
         </div>
+        <div className={forum.postTopic} data-topic={topic ?? post.kind}>
+          <TopicIcon aria-hidden size={14} />{label}
+        </div>
         {timeline && title}
         <p className={timeline ? forum.body : styles.longText} dir="auto">{post.body}</p>
         {project}
         {detail ? (
           <section id="replies" className={forum.threadReplies} aria-labelledby="replies-title">
-            <h2 id="replies-title"><MessagesSquare size={19} aria-hidden /> پاسخ‌ها{replyCount ? ` (${fa(replyCount)})` : ""}</h2>
+            <h2 id="replies-title"><MessagesSquare size={19} aria-hidden /> Replies{replyCount ? ` (${formatNumber(replyCount)})` : ""}</h2>
             <Replies post={post} session={session} returnTo={returnTo} composerFirst onReply={() => setNewReplies((value) => value + 1)} />
           </section>
         ) : timeline ? (
-          <Link href={`${threadHref}#replies`} className={forum.threadAction} aria-label={`پاسخ‌های ${post.title}`}>
-            <MessagesSquare aria-hidden size={18} />{replyCount ? `${fa(replyCount)} پاسخ` : "پاسخ‌ها"}
+          <Link href={`${threadHref}#replies`} className={forum.threadAction} aria-label={`Replies to ${post.title}`}>
+            <MessagesSquare aria-hidden size={18} />{replyCount ? `${formatNumber(replyCount)} replies` : "Replies"}
           </Link>
         ) : (
           <details className={styles.replyDetails} onToggle={(event) => {
             if (event.currentTarget.open) setHasOpened(true);
           }}>
-            <summary><MessagesSquare aria-hidden size={17} />{replyCount ? `${fa(replyCount)} پاسخ` : "پاسخ‌ها"}</summary>
+            <summary><MessagesSquare aria-hidden size={17} />{replyCount ? `${formatNumber(replyCount)} replies` : "Replies"}</summary>
             {hasOpened && <Replies post={post} session={session} returnTo={returnTo} onReply={() => setNewReplies((value) => value + 1)} />}
           </details>
         )}

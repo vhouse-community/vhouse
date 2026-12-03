@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowUpLeft, Search } from "lucide-react";
+import { ArrowUpRight, Search } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -11,11 +11,11 @@ import { CommandSearch } from "./command-search";
 import { MobileNavigation } from "./mobile-navigation";
 
 const links = [
-  ["/#launches", "تازه‌ها"],
-  ["/projects", "کشف محصولات"],
-  ["/community", "جامعه"],
-  ["/makers", "سازنده‌ها"],
-  ["/help", "درخواست کمک"],
+  ["/#launches", "Launches"],
+  ["/projects", "Explore products"],
+  ["/community", "Community"],
+  ["/makers", "Makers"],
+  ["/help", "Help requests"],
 ];
 
 export function SiteHeader() {
@@ -24,7 +24,7 @@ export function SiteHeader() {
   const [search, setSearch] = useState(false);
   const searchTrigger = useRef<HTMLButtonElement>(null);
   const accountHref = maker ? "/dashboard" : "/login";
-  const accountLabel = maker ? "پنل سازنده" : "ورود";
+  const accountLabel = maker ? "Maker dashboard" : "Sign in";
   const navigation = links.map(([href, label]) => path === "/" && href === "/#launches" ? (
     <a key={href} href="#launches">{label}</a>
   ) : (
@@ -56,13 +56,13 @@ export function SiteHeader() {
       <header className="site-header">
         <div className="shell header-inner">
           <Brand />
-          <nav aria-label="منوی اصلی" className="site-nav">{navigation}</nav>
+          <nav aria-label="Main navigation" className="site-nav">{navigation}</nav>
           <div className="header-actions">
-            <button ref={searchTrigger} className="icon-button search-trigger glass-surface" type="button" aria-label="جست‌وجو" aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K" onClick={() => setSearch(true)}>
+            <button ref={searchTrigger} className="icon-button search-trigger glass-surface" type="button" aria-label="Search" aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K" onClick={() => setSearch(true)}>
               <Search size={17} aria-hidden /><kbd dir="ltr" aria-hidden>Ctrl K</kbd>
             </button>
             <Link className="account-link" href={accountHref} aria-current={path === accountHref ? "page" : undefined}>{accountLabel}</Link>
-            <Link className="button primary header-submit" href="/submit">معرفی محصول <ArrowUpLeft size={15} aria-hidden /></Link>
+            <Link className="button primary header-submit" href="/submit">List a product <ArrowUpRight size={15} aria-hidden /></Link>
           </div>
         </div>
         {search && <CommandSearch trigger={searchTrigger} onClose={() => setSearch(false)} />}

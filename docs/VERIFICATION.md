@@ -7,7 +7,7 @@ ShipIR exercises the local SQLite setup and the PostgreSQL deployment separately
 | `npm ci` and `npm audit` | Reproducible dependency install and registry advisory scan |
 | `npm test` | Tehran launch weeks, authentication and sessions, ownership, votes, posts and replies, and browser-day analytics |
 | `npm run build` | Production NestJS and Next.js builds, TypeScript and route generation |
-| `npm run test:e2e` | 11 Chromium tests covering RTL navigation, keyboard and command search, reduced motion, failed-request recovery, launch and gallery filters, screenshot cards, vote rankings and tiers, registration, publishing and editing, analytics, profile editing, help requests, feedback, and build logs |
+| `npm run test:e2e` | 11 Chromium tests covering LTR navigation and Persian content, keyboard and command search, reduced motion, failed-request recovery, launch and gallery filters, screenshot cards, vote rankings and tiers, registration, publishing and editing, analytics, profile editing, help requests, feedback, and build logs |
 
 The Chromium suite starts its own services on ports 4300 and 4400 and uses a temporary SQLite database. The mobile checks include keyboard navigation and long project text at 320px. On Ubuntu 26.04, install Chromium using the Ubuntu 24.04 Playwright build if the native platform is unrecognized.
 

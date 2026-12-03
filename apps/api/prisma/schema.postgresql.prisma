@@ -111,6 +111,7 @@ model Vote {
 }
 
 model Post {
+  topic     String?
   id        String   @id @default(cuid())
   kind      PostKind
   title     String

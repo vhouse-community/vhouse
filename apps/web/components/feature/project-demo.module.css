@@ -30,7 +30,7 @@
 .chart .line { fill: none; stroke: #8bd8ff; stroke-width: 2.5px; vector-effect: non-scaling-stroke; }
 .chart .point { fill: #9de2ff; stroke: #101318; stroke-width: 1px; }
 .months { display: grid; grid-template-columns: repeat(6, 1fr); padding-inline-start: 5.4%; text-align: center; direction: ltr; font-size: .63rem; color: var(--muted); }
-.months span { display: grid; direction: rtl; }
+.months span { display: grid; direction: ltr; }
 .months strong { color: var(--ink); }
 
 .cardStats > .revenueStat { position: relative; min-block-size: 52px; padding-inline-end: 45px; }

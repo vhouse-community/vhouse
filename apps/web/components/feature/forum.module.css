@@ -317,3 +317,40 @@
 @media (max-width: 520px) {
   .tabs a { flex-direction: column; gap: 4px; padding-block: 8px; font-size: .73rem; }
 }
+
+.feed {
+  display: grid;
+  gap: 12px;
+  margin-block-start: 14px;
+}
+.post {
+  border: 1px solid var(--forum-line);
+  border-radius: 16px;
+  background: linear-gradient(160deg, #a6dbe807, transparent 64%), var(--forum-fill);
+}
+.post[data-thread-card]:is(:hover, :focus-within) { border-color: #a6dbe856; }
+.postTopic {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  width: fit-content;
+  margin-block-start: 8px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: #a6dbe818;
+  color: #b9dfe8;
+  font-size: .73rem;
+  font-weight: 700;
+}
+.postTopic[data-topic="help"] { background: #ff956620; color: #ffd1be; }
+.postTopic[data-topic="feedback"] { background: #a78bfa23; color: #d5c6ff; }
+.postTopic[data-topic="idea"] { background: #d5fa621c; color: #e3f7a7; }
+.postProject[role="group"] {
+  padding: 10px;
+  background: #0e121a;
+  border: 1px solid #303943;
+  border-radius: 12px;
+}
+.relatedLabel { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: .75rem; }
+.postProject .projectLink { min-height: 44px; color: var(--ink); font-weight: 700; overflow-wrap: anywhere; }
+.postProject .projectLink svg { flex: none; color: var(--muted); }

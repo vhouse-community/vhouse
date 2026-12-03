@@ -4,7 +4,7 @@ import { useEffect, useRef } from "react";
 import { motion, useAnimationControls, useReducedMotion } from "motion/react";
 import { PiCrownSimpleFill, PiDiamondFill, PiFireFill, PiLightningFill, PiPlantFill, PiRocketLaunchFill } from "react-icons/pi";
 import { getProjectLevel, voteNumber } from "../../lib/project-ranking";
-import { fa } from "../../lib/types";
+import { formatNumber } from "../../lib/types";
 import styles from "./ranking.module.css";
 
 const tierMotion = [
@@ -46,13 +46,13 @@ export function ProjectRank({ votes, rank, hot, weekly }: {
       </motion.span>
       <span className={styles.tierIdentity} aria-live="polite">
         <span className={styles.tierName}>{tier.name}</span>
-        <small>سطح {fa(tier.level)}</small>
+        <small>Level {formatNumber(tier.level)}</small>
       </span>
       <span className={styles.tierSteps} aria-hidden="true">
         {Array.from({ length: 5 }, (_, index) => <i key={index} data-active={index < tier.level || undefined} />)}
       </span>
-      {rank !== undefined && <span className={styles.rank}>رتبهٔ {weekly ? "هفته" : "کل"} <bdi>{voteNumber(rank)}</bdi></span>}
-      {hot && <span className={styles.hot} title="داغ"><PiFireFill size={18} aria-hidden /><span className={styles.visuallyHidden}>داغ</span></span>}
+      {rank !== undefined && <span className={styles.rank}>Rank {weekly ? "Weekly" : "Overall"} <bdi>{voteNumber(rank)}</bdi></span>}
+      {hot && <span className={styles.hot} title="Trending"><PiFireFill size={18} aria-hidden /><span className={styles.visuallyHidden}>Trending</span></span>}
     </div>
   );
 }
@@ -61,8 +61,8 @@ export function LevelProgress({ votes }: { votes: number }) {
   const tier = getProjectLevel(votes);
   return (
     <div className={styles.progress} data-tier={tier.level}>
-      <meter aria-label="پیشرفت سطح پروژه" min={0} max={1} value={tier.progress} />
-      <span>{tier.next ? `${voteNumber(tier.next.minimum - votes)} رأی تا سطح ${fa(tier.next.level)}` : "بالاترین سطح پروژه"}</span>
+      <meter aria-label="Project level progress" min={0} max={1} value={tier.progress} />
+      <span>{tier.next ? `${voteNumber(tier.next.minimum - votes)} votes to level ${formatNumber(tier.next.level)}` : "Highest project level"}</span>
     </div>
   );
 }

@@ -5,11 +5,11 @@ import Link from "next/link";
 import type { CSSProperties } from "react";
 
 const destinations = [
-  { href: "/", label: "خانه", icon: House },
-  { href: "/projects", label: "محصولات", icon: Compass },
-  { href: "/community", label: "جامعه", icon: MessagesSquare },
-  { href: "/makers", label: "سازنده‌ها", icon: Users },
-  { href: "/profile", label: "پروفایل", icon: UserRound },
+  { href: "/", label: "Home", icon: House },
+  { href: "/projects", label: "Products", icon: Compass },
+  { href: "/community", label: "Community", icon: MessagesSquare },
+  { href: "/makers", label: "Makers", icon: Users },
+  { href: "/profile", label: "Profile", icon: UserRound },
 ];
 const profileSections = ["/dashboard", "/login", "/register", "/resources", "/help", "/submit"];
 
@@ -22,7 +22,7 @@ export function MobileNavigation({ path }: { path: string }) {
     || (href === "/profile" && profileSections.some((section) => isWithin(path, section))));
 
   return (
-    <nav className="mobile-tab-bar glass-surface" aria-label="ناوبری پایین صفحه"
+    <nav className="mobile-tab-bar glass-surface" aria-label="Bottom navigation"
       style={{ "--active-tab": Math.max(activeIndex, 0) } as CSSProperties}>
       <span className="mobile-tab-indicator" data-visible={activeIndex >= 0} aria-hidden />
       {destinations.map(({ href, label, icon: Icon }, index) => (

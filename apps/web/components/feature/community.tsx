@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowUpLeft, ChartNoAxesCombined, HandHelping, MessagesSquare, PenLine } from "lucide-react";
+import { ArrowUpRight, ChartNoAxesCombined, HandHelping, MessagesSquare, PenLine } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { Maker, Post } from "../../lib/types";
 import { PostEditor } from "./forms";
@@ -12,20 +12,20 @@ import styles from "./feature.module.css";
 import forum from "./forum.module.css";
 
 const boards = {
-  discussion: { title: "بقیه چی می‌سازن؟", description: "از تجربه‌هات بگو، سؤال بپرس و درباره ساخت محصول حرف بزن.", empty: "هنوز گفتگویی شروع نشده." },
-  update: { title: "از ایده تا انتشار", description: "تازه‌ترین تغییرها و تجربه‌های ساخت پروژه‌ها.", empty: "هنوز گزارشی منتشر نشده." },
-  help: { title: "یه دست کمک", description: "برای پیدا کردن تستر، گرفتن بازخورد یا همکاری درخواست بذار.", empty: "فعلاً درخواستی اینجا نیست." },
+  discussion: { title: "What are makers building?", description: "Share your experience, ask questions, and talk about building products.", empty: "No discussions yet." },
+  update: { title: "Build log", description: "See what changed and what makers learned along the way.", empty: "No updates yet." },
+  help: { title: "Ask the community", description: "Find testers, get feedback, or ask for collaborators.", empty: "No requests yet." },
 } as const;
 
 function JoinBanner({ signedIn, returnTo, artwork }: { signedIn: boolean; returnTo: string; artwork: string }) {
   return (
     <aside className={forum.joinBanner} aria-labelledby="board-invitation">
       <div>
-        <h2 id="board-invitation">ایده‌ات رو با بقیه بساز</h2>
-        <p>پروژه‌ات رو معرفی کن، بازخورد بگیر و هم‌تیمی پیدا کن.</p>
+        <h2 id="board-invitation">Build your idea together</h2>
+        <p>Share your project, get feedback, and find teammates.</p>
         <div className={forum.joinActions}>
-          {!signedIn && <Link className={`button primary ${forum.joinButton}`} href={`/register?next=${encodeURIComponent(returnTo)}`}>عضو شو</Link>}
-          <Link className={signedIn ? `button primary ${forum.joinButton}` : "button"} href="/submit">معرفی پروژه <ArrowUpLeft size={15} aria-hidden /></Link>
+          {!signedIn && <Link className={`button primary ${forum.joinButton}`} href={`/register?next=${encodeURIComponent(returnTo)}`}>Join the community</Link>}
+          <Link className={signedIn ? `button primary ${forum.joinButton}` : "button"} href="/submit">List a project <ArrowUpRight size={15} aria-hidden /></Link>
         </div>
       </div>
       <Image src={artwork} alt="" width={420} height={280} unoptimized />
@@ -36,7 +36,7 @@ function JoinBanner({ signedIn, returnTo, artwork }: { signedIn: boolean; return
 export function Community({ kind, projectSlug }: { kind: keyof typeof boards; projectSlug?: string }) {
   const board = boards[kind];
   const timeline = kind !== "help";
-  const composeLabel = kind === "help" ? "ثبت درخواست" : kind === "update" ? "ثبت پیشرفت" : "شروع گفتگو";
+  const composeLabel = kind === "help" ? "Post request" : kind === "update" ? "Post update" : "Start a discussion";
   const posts = useResource<Post[]>(`/posts?kind=${kind}`);
   const session = useResource<Maker | null>("/auth/me");
   const [published, setPublished] = useState<Post[]>([]);
@@ -50,26 +50,26 @@ export function Community({ kind, projectSlug }: { kind: keyof typeof boards; pr
 
   const allPosts = [...published, ...(posts.data ?? []).filter((post) => !published.some((item) => item.id === post.id))];
 
-  const composer = session.error ? <Status error>دریافت حساب ممکن نبود.</Status> :
-    session.data === undefined ? <Status>در حال بررسی حساب…</Status> : session.data === null ? (
+  const composer = session.error ? <Status error>Could not load your account.</Status> :
+    session.data === undefined ? <Status>Checking your account…</Status> : session.data === null ? (
       <div className={timeline ? forum.signIn : styles.panel}>
         <div>
           <h2>{composeLabel}</h2>
-          <p>برای انتشار نوشته وارد حساب شو.</p>
+          <p>Sign in to publish a post.</p>
         </div>
-        <Link href={`/login?next=${encodeURIComponent(`${destination}#compose`)}`} className="button primary">ورود</Link>
+        <Link href={`/login?next=${encodeURIComponent(`${destination}#compose`)}`} className="button primary">Sign in</Link>
       </div>
     ) : <PostEditor kind={kind} projectSlug={projectSlug} showPrompts={kind === "discussion" && !projectSlug} onPublish={(post) => setPublished((previous) => [post, ...previous])} />;
 
   const createRow = <div className={forum.createRow}>
-    <strong>{kind === "help" ? "درخواست‌ها" : kind === "update" ? "گزارش‌ها" : "گفتگوها"}</strong>
+    <strong>{kind === "help" ? "Requests" : kind === "update" ? "Updates" : "Discussions"}</strong>
     <a className="button" href="#compose"><PenLine size={16} aria-hidden />{composeLabel}</a>
   </div>;
 
   const feed = (
     <>
       {allPosts.map((post) => <PostCard key={post.id} post={post} session={session.data} returnTo={destination} timeline={timeline} />)}
-      {posts.error ? <Status error>دریافت نوشته‌ها ممکن نبود. صفحه رو تازه کن.</Status> : !posts.data ? <Status>در حال بارگیری نوشته‌ها…</Status> : !allPosts.length && <Status>{board.empty}</Status>}
+      {posts.error ? <Status error>Could not load posts. Refresh the page.</Status> : !posts.data ? <Status>Loading posts…</Status> : !allPosts.length && <Status>{board.empty}</Status>}
     </>
   );
 
@@ -84,21 +84,21 @@ export function Community({ kind, projectSlug }: { kind: keyof typeof boards; pr
 
         </header>
         <JoinBanner signedIn={Boolean(session.data)} returnTo={destination} artwork="/sections/community.webp" />
-        <nav className={forum.tabs} aria-label="بخش‌های جامعه">
+        <nav className={forum.tabs} aria-label="Community sections">
           <Link href="/community" aria-current={kind === "discussion" ? "page" : undefined}>
-            <MessagesSquare size={18} aria-hidden />گفتگوها
+            <MessagesSquare size={18} aria-hidden />Discussions
           </Link>
           <Link href="/community?tab=updates" aria-current={kind === "update" ? "page" : undefined}>
-            <ChartNoAxesCombined size={18} aria-hidden />گزارش پیشرفت
+            <ChartNoAxesCombined size={18} aria-hidden />Build updates
           </Link>
-          <Link href="/help"><HandHelping size={18} aria-hidden />درخواست کمک</Link>
+          <Link href="/help"><HandHelping size={18} aria-hidden />Help requests</Link>
         </nav>
         {createRow}
         <div id="compose" tabIndex={-1} className={forum.composer}>
           {session.data && <MakerAvatar maker={session.data} className={forum.avatar} />}
           <div className={forum.composeBody}>{composer}</div>
         </div>
-        <section aria-label={kind === "update" ? "نوشته‌های پیشرفت" : "نوشته‌های گفتگو"} className={forum.feed}>
+        <section aria-label={kind === "update" ? "Progress posts" : "Discussion posts"} className={forum.feed}>
           {feed}
         </section>
       </div>
@@ -109,7 +109,7 @@ export function Community({ kind, projectSlug }: { kind: keyof typeof boards; pr
     <Page title={board.title} description={board.description}>
       <JoinBanner signedIn={Boolean(session.data)} returnTo={destination} artwork="/auth/community-studio.webp" />
       <div className={styles.columns}>
-        <section className={styles.stack} aria-label="درخواست‌ها">{createRow}{feed}</section>
+        <section className={styles.stack} aria-label="Requests">{createRow}{feed}</section>
         <div id="compose" tabIndex={-1}>{composer}</div>
       </div>
     </Page>

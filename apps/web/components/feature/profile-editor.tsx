@@ -34,11 +34,11 @@ function ProfileForm({ maker }: { maker: Maker }) {
     } catch (error) {
       if (error instanceof ApiError && error.status === 401) {
         setSessionExpired(true);
-        setFailure("برای ذخیرهٔ تغییرات دوباره وارد حساب شو.");
+        setFailure("Sign in again to save changes.");
       } else if (error instanceof ApiError && error.status === 400) {
         setFailure(error.message);
       } else {
-        setFailure("تغییرات ذخیره نشد. دوباره امتحان کن.");
+        setFailure("Changes could not be saved. Try again.");
       }
     } finally {
       setPending(false);
@@ -47,21 +47,21 @@ function ProfileForm({ maker }: { maker: Maker }) {
 
   return (
     <form className={styles.form} method="post" onSubmit={save} onChange={() => setSaved(false)}>
-      <label>نام نمایشی
+      <label>Display name
         <input name="name" autoComplete="name" dir="auto" minLength={2} maxLength={80} required
           readOnly={pending} value={name} onChange={(event) => setName(event.target.value)} />
       </label>
-      <label>معرفی کوتاه
+      <label>Short description
         <textarea name="bio" dir="auto" maxLength={500} aria-describedby="profile-bio-hint"
           readOnly={pending} value={bio} onChange={(event) => setBio(event.target.value)} />
       </label>
-      <small id="profile-bio-hint">اختیاری، حداکثر ۵۰۰ نویسه</small>
+      <small id="profile-bio-hint">Optional, up to 500 characters</small>
       {failure && <Status error>{failure}</Status>}
-      {saved && <Status>تغییرات پروفایل ذخیره شد.</Status>}
+      {saved && <Status>Profile saved.</Status>}
       <div className={styles.actions}>
-        <button className="button primary" type="submit" disabled={pending}>{pending ? "در حال ذخیره…" : "ذخیره تغییرات"}</button>
-        <Link className="button" href={`/makers/${encodeURIComponent(maker.handle)}`}>دیدن پروفایل عمومی</Link>
-        {sessionExpired && <Link className="button" href={loginHref}>ورود دوباره</Link>}
+        <button className="button primary" type="submit" disabled={pending}>{pending ? "Saving…" : "Save changes"}</button>
+        <Link className="button" href={`/makers/${encodeURIComponent(maker.handle)}`}>View public profile</Link>
+        {sessionExpired && <Link className="button" href={loginHref}>Sign in again</Link>}
       </div>
     </form>
   );
@@ -70,17 +70,17 @@ function ProfileForm({ maker }: { maker: Maker }) {
 export function ProfileEditor() {
   const { data: maker, error } = useResource<Maker | null>("/auth/me");
   return (
-    <Page title="ویرایش پروفایل" description="نام و معرفی کوتاه در پروفایل عمومی‌ات نمایش داده می‌شن.">
-      <Back href="/dashboard">بازگشت به پنل سازنده</Back>
+    <Page title="Edit profile" description="Your display name and bio appear on your public profile.">
+      <Back href="/dashboard">Back to dashboard</Back>
       {error ? (
         <>
-          <Status error>دریافت پروفایل ممکن نبود.</Status>
-          <button className="button" type="button" onClick={() => window.location.reload()}>تلاش دوباره</button>
+          <Status error>Could not load this profile.</Status>
+          <button className="button" type="button" onClick={() => window.location.reload()}>Try again</button>
         </>
-      ) : maker === undefined ? <Status>در حال بارگیری پروفایل…</Status> : maker === null ? (
+      ) : maker === undefined ? <Status>Loading profile…</Status> : maker === null ? (
         <>
-          <Status>برای ویرایش پروفایل وارد حساب شو.</Status>
-          <Link className="button primary" href={loginHref}>ورود</Link>
+          <Status>Sign in to edit your profile.</Status>
+          <Link className="button primary" href={loginHref}>Sign in</Link>
         </>
       ) : <ProfileForm maker={maker} />}
     </Page>

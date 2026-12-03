@@ -2,10 +2,10 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowUpLeft, Github } from "lucide-react";
+import { ArrowUpRight, Github } from "lucide-react";
 import { api } from "../../lib/api";
 import { compareProjectRank, getProjectLevel, hotProjects, monthlyLeader, rankProjects } from "../../lib/project-ranking";
-import { categoryLabels, fa, projectKindLabels, stageLabels, type Maker, type Post, type Project } from "../../lib/types";
+import { categoryLabels, formatNumber, projectKindLabels, stageLabels, type Maker, type Post, type Project } from "../../lib/types";
 import { FilterSelect } from "../ui/select";
 import { LevelCrest } from "../ranking/level-crest";
 import { LevelProgress, ProjectRank } from "../ranking/project-rank";
@@ -41,27 +41,27 @@ export function Projects({ initialQuery, initialStage, initialKind }: { initialQ
   }, [rankedProjects, query, category, kind, sort, stage]);
 
   return (
-    <Page wide artwork="/sections/projects.webp" title="کشف محصولات" description="پروژه‌های سازنده‌های ایرانی رو پیدا کن و بهشون بازخورد بده." action={<Link href="/submit" className="button primary">معرفی محصول</Link>}>
+    <Page wide artwork="/sections/projects.webp" title="Explore products" description="Discover projects by Iranian makers and share your feedback." action={<Link href="/submit" className="button primary">List a product</Link>}>
       <div className={styles.toolbar}>
-        <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="نام محصول، سازنده یا فناوری" aria-label="جست‌وجوی محصولات" />
-        <FilterSelect label="دسته‌بندی" value={category} onChange={setCategory}
-          options={[["", "همه دسته‌ها"], ...Object.entries(categoryLabels)]} />
-        <FilterSelect label="نوع پروژه" value={kind} onChange={setKind}
-          options={[["", "همه نوع‌ها"], ...Object.entries(projectKindLabels)]} />
-        <FilterSelect label="مرحله توسعه" value={stage} onChange={setStage}
-          options={[["", "همه مراحل"], ...Object.entries(stageLabels)]} />
-        <FilterSelect label="ترتیب پروژه‌ها" value={sort} onChange={setSort}
-          options={[["recent", "تازه‌ترین‌ها"], ["votes", "بیشترین رأی"]]} />
+        <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Product name, maker, or technology" aria-label="Search products" />
+        <FilterSelect label="Category" value={category} onChange={setCategory}
+          options={[["", "All categories"], ...Object.entries(categoryLabels)]} />
+        <FilterSelect label="Project type" value={kind} onChange={setKind}
+          options={[["", "All types"], ...Object.entries(projectKindLabels)]} />
+        <FilterSelect label="Development stage" value={stage} onChange={setStage}
+          options={[["", "All stages"], ...Object.entries(stageLabels)]} />
+        <FilterSelect label="Sort projects" value={sort} onChange={setSort}
+          options={[["recent", "Newest"], ["votes", "Most votes"]]} />
       </div>
-      {projects.error ? <Status error>دریافت پروژه‌ها ممکن نبود. صفحه رو تازه کن.</Status> : !projects.data ? <Status>در حال بارگیری پروژه‌ها…</Status> : filtered.length ? (
+      {projects.error ? <Status error>Could not load projects. Refresh the page.</Status> : !projects.data ? <Status>Loading projects…</Status> : filtered.length ? (
         <>
-          <p className={styles.resultCount} aria-live="polite">{fa(filtered.length)} پروژه</p>
+          <p className={styles.resultCount} aria-live="polite">{formatNumber(filtered.length)} Project</p>
           <div className={styles.cards}>{filtered.map((project) => (
             <ProjectCard key={project.slug} project={project} rank={ranks.get(project.slug)} hot={hotSlugs.has(project.slug)} monthlyWinner={winner?.slug === project.slug}
               onVote={(result) => setVotes((last) => ({ ...last, [project.slug]: result }))} />
           ))}</div>
         </>
-      ) : <Status>پروژه‌ای با این گزینه‌ها پیدا نشد.</Status>}
+      ) : <Status>No projects match these filters.</Status>}
     </Page>
   );
 }
@@ -85,8 +85,8 @@ export function ProjectDetail({ slug, initialProject }: { slug: string; initialP
 
   if (!project) {
     return (
-      <Page wide title="پروژه" beforeHeading={<Back href="/projects">همه پروژه‌ها</Back>}>
-        {state.error ? <Status error>{isApiStatus(state.error, 404) ? "این پروژه پیدا نشد." : "دریافت پروژه ممکن نبود. صفحه رو تازه کن."}</Status> : <Status>در حال بارگیری پروژه…</Status>}
+      <Page wide title="Project" beforeHeading={<Back href="/projects">All projects</Back>}>
+        {state.error ? <Status error>{isApiStatus(state.error, 404) ? "Project not found." : "Could not load this project. Refresh the page."}</Status> : <Status>Loading project…</Status>}
       </Page>
     );
   }
@@ -97,7 +97,7 @@ export function ProjectDetail({ slug, initialProject }: { slug: string; initialP
 
   return (
     <Page wide title={project.name} description={<span dir="auto">{project.tagline}</span>}
-      beforeHeading={<Back href="/projects">همه پروژه‌ها</Back>}
+      beforeHeading={<Back href="/projects">All projects</Back>}
       label={<><ProjectKindLabel project={project} />
         {project.stage === "open-source" && <OpenSourceBadge />}</>}
       action={<div className={styles.productActions}>
@@ -107,34 +107,34 @@ export function ProjectDetail({ slug, initialProject }: { slug: string; initialP
             api(`/projects/${segment}/event`, { method: "POST", body: JSON.stringify({ kind: "click" }), keepalive: true }),
           ).catch(() => {});
         }}>
-          دیدن محصول <ArrowUpLeft aria-hidden size={17} />
+          Visit product <ArrowUpRight aria-hidden size={17} />
         </a>
-        {owned && <Link className="button" href={`/submit?edit=${segment}`}>ویرایش محصول</Link>}
+        {owned && <Link className="button" href={`/submit?edit=${segment}`}>Edit product</Link>}
         {project.githubUrl && <a className="button" href={project.githubUrl} target="_blank" rel="noopener noreferrer">
           <Github size={15} aria-hidden /><span dir="ltr">GitHub</span>
         </a>}
       </div>}>
-      <nav className={styles.productNav} aria-label="بخش‌های پروژه">
-        <a href="#overview">معرفی</a>
-        <a href="#feedback">بازخوردها</a>
-        <a href="#build-log">گزارش پیشرفت</a>
+      <nav className={styles.productNav} aria-label="Project sections">
+        <a href="#overview">Overview</a>
+        <a href="#feedback">Feedback</a>
+        <a href="#build-log">Build updates</a>
       </nav>
       <div className={styles.detail} id="overview">
         <article className={styles.productOverview}>
           <ProjectGallery key={project.slug} project={project} />
           <div className={styles.productDescription}>
-            <h2>{project.kind === "game" ? "درباره بازی" : "درباره محصول"}</h2>
+            <h2>{project.kind === "game" ? "About the game" : "About the product"}</h2>
             <p className={styles.longText} dir="auto">{project.description}</p>
             {project.tags.length > 0 && <Tags tags={project.tags} />}
           </div>
           <ProjectDemo project={project} />
         </article>
         <aside className={styles.panel}>
-          <h2>اطلاعات انتشار</h2>
+          <h2>Launch details</h2>
           <dl className={styles.launchFacts}>
-            <div><dt>دسته‌بندی</dt><dd>{categoryLabels[project.category]}</dd></div>
-            <div><dt>مرحله</dt><dd>{stageLabels[project.stage]}</dd></div>
-            <div><dt>تاریخ انتشار</dt><dd><time dateTime={project.createdAt}>{formatDate(project.createdAt)}</time></dd></div>
+            <div><dt>Category</dt><dd>{categoryLabels[project.category]}</dd></div>
+            <div><dt>Stage</dt><dd>{stageLabels[project.stage]}</dd></div>
+            <div><dt>Launch date</dt><dd><time dateTime={project.createdAt}>{formatDate(project.createdAt)}</time></dd></div>
           </dl>
           <MakerProfile maker={project.maker} showBio />
           <div className={rankStyles.detailLevel} data-level={level}>
@@ -155,9 +155,9 @@ function ProjectConversation({ slug, session, owned }: { slug: string; session?:
   const posts = useResource<Post[]>(`/posts?projectSlug=${segment}`);
   const [published, setPublished] = useState<Post[]>([]);
   const feed = [...published, ...(posts.data ?? []).filter((post) => !published.some((item) => item.id === post.id))];
-  const requests = feed.filter((post) => post.kind === "help");
+  const requests = feed.filter((post) => post.kind === "help" || post.topic === "help");
   const history = feed.filter((post) => post.kind === "update");
-  const feedback = feed.filter((post) => post.kind === "discussion");
+  const feedback = feed.filter((post) => post.kind === "discussion" && post.topic !== "help");
 
   function addPost(post: Post) {
     setPublished((current) => [post, ...current]);
@@ -176,31 +176,31 @@ function ProjectConversation({ slug, session, owned }: { slug: string; session?:
   return (
     <>
       <section className={styles.projectHistory} aria-labelledby="feedback-title" id="feedback">
-        <h2 className={styles.subheading} id="feedback-title">بازخورد پروژه {posts.data && <small className={styles.sectionCount}>{fa(feedback.length)}</small>}</h2>
+        <h2 className={styles.subheading} id="feedback-title">Project feedback {posts.data && <small className={styles.sectionCount}>{formatNumber(feedback.length)}</small>}</h2>
         {feedback.length > 0 && cards(feedback)}
-        {posts.error ? <Status error>دریافت بازخوردها ممکن نبود.</Status> : !posts.data ? <Status>در حال بارگیری بازخوردها…</Status> :
-          !feedback.length && <Status>هنوز بازخوردی ثبت نشده.</Status>}
+        {posts.error ? <Status error>Could not load feedback.</Status> : !posts.data ? <Status>Loading feedback…</Status> :
+          !feedback.length && <Status>No feedback yet.</Status>}
         {session ? <details className={styles.replyDetails}>
-          <summary>بازخورد بنویس</summary>
+          <summary>Leave feedback</summary>
           <div className={styles.feedbackEditor}>
             <PostEditor kind="discussion" projectSlug={slug} onPublish={addPost} />
           </div>
-        </details> : session === null && <Link className="button" href={`/login?next=${encodeURIComponent(`${returnTo}#feedback`)}`}>برای ثبت بازخورد وارد شو</Link>}
+        </details> : session === null && <Link className="button" href={`/login?next=${encodeURIComponent(`${returnTo}#feedback`)}`}>Sign in to leave feedback</Link>}
       </section>
       {(owned || requests.length > 0) && <section className={styles.projectHistory} aria-labelledby="project-help-title">
-        <h2 className={styles.subheading} id="project-help-title">درخواست‌های همکاری <small className={styles.sectionCount}>{fa(requests.length)}</small></h2>
+        <h2 className={styles.subheading} id="project-help-title">Collaboration requests <small className={styles.sectionCount}>{formatNumber(requests.length)}</small></h2>
         {requests.length > 0 && cards(requests)}
         {owned && <details className={styles.replyDetails}>
-          <summary>درخواست کمک اضافه کن</summary>
+          <summary>Add a help request</summary>
           <div className={styles.feedbackEditor}><PostEditor kind="help" projectSlug={slug} fixedProject onPublish={addPost} /></div>
         </details>}
       </section>}
       <section className={styles.projectHistory} aria-labelledby="build-log-title" id="build-log">
-        <h2 className={styles.subheading} id="build-log-title">از ایده تا انتشار {posts.data && <small className={styles.sectionCount}>{fa(history.length)}</small>}</h2>
-        {posts.error ? <Status error>دریافت گزارش‌ها ممکن نبود.</Status> : !posts.data ? <Status>در حال بارگیری گزارش‌ها…</Status> :
-          history.length ? cards(history) : <Status>هنوز گزارشی برای این پروژه منتشر نشده.</Status>}
+        <h2 className={styles.subheading} id="build-log-title">Build log {posts.data && <small className={styles.sectionCount}>{formatNumber(history.length)}</small>}</h2>
+        {posts.error ? <Status error>Could not load updates.</Status> : !posts.data ? <Status>Loading updates…</Status> :
+          history.length ? cards(history) : <Status>No updates for this project yet.</Status>}
         {owned && <details className={styles.replyDetails}>
-          <summary>گزارش پیشرفت اضافه کن</summary>
+          <summary>Add a build update</summary>
           <div className={styles.feedbackEditor}><PostEditor kind="update" projectSlug={slug} fixedProject onPublish={addPost} /></div>
         </details>}
       </section>

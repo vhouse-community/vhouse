@@ -1,6 +1,6 @@
 # Working on ShipIR
 
-ShipIR is a Persian-first community for independent Iranian developers, designers, makers, and small teams. Makers launch products, share what they learn as they build, and find testers, feedback, and collaborators. Readers discover launches, vote, and join discussions. A maker profile and project page keep the work discoverable after launch week.
+ShipIR is a community for independent Iranian developers, designers, makers, and small teams. Makers launch products, share what they learn as they build, and find testers, feedback, and collaborators. Readers discover launches, vote, and join discussions. A maker profile and project page keep the work discoverable after launch week.
 
 The T3 Code project is **vhouse**. The GitHub repository is [vhouse-community/vhouse](https://github.com/vhouse-community/vhouse).
 
@@ -8,7 +8,7 @@ The T3 Code project is **vhouse**. The GitHub repository is [vhouse-community/vh
 
 - Follow the [README](README.md) for Node.js, local setup, and a walkthrough of the product.
 - Read the [product plan](docs/PRODUCT-PLAN.md) for the audience, current features, and launch roadmap.
-- Use the [design system](docs/DESIGN-SYSTEM.md) and [Persian interface copy](docs/COPY.md) when changing the UI. Preserve Persian-first RTL behavior, keyboard navigation, and reduced-motion support.
+- Use the [design system](docs/DESIGN-SYSTEM.md) and [Original Persian copy](docs/COPY.md) when changing the UI. Keep interface copy in English and preserve the original language and direction of user content. Maintain keyboard navigation and reduced-motion support.
 - Read the [engineering guide](docs/ENGINEERING.md) for application behavior and the [deployment guide](docs/DEPLOYMENT.md) for production configuration.
 
 ## Where to work

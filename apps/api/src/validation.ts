@@ -91,11 +91,14 @@ export const postKind = z.enum(["discussion", "help", "update"]);
 
 export const postInput = z.object({
   kind: postKind,
+  topic: z.enum(["help", "feedback", "idea"]).optional(),
   title: text(4, 140, "عنوان باید ۴ تا ۱۴۰ نویسه داشته باشد."),
   body: text(8, 4000, "متن باید ۸ تا ۴۰۰۰ نویسه داشته باشد."),
   projectSlug: z.string().trim().min(1).max(120).optional(),
 }).refine((value) => value.kind !== "update" || Boolean(value.projectSlug), {
   error: "برای ثبت پیشرفت یک محصول انتخاب کنید.",
+}).refine(({ kind, topic }) => kind === "discussion" || topic === undefined, {
+  error: "Choose a topic for discussion posts only.",
 });
 
 export const replyInput = z.object({

@@ -4,13 +4,13 @@ import { ProjectArt } from "./project-art";
 import styles from "./project-art.module.css";
 
 const mockScreens: Record<string, string> = {
-  atlas: "نقشه و فهرست مکان‌های اطلس",
-  daftar: "داشبورد درآمد و هزینه‌های دفتر",
-  ritm: "صفحه‌های ثبت عادت و پیشرفت هفتگی ریتم",
-  safar: "برنامهٔ سفر و نقشهٔ مکان‌های ذخیره‌شده در سفرک",
-  madar: "صحنهٔ بازی مدارگرد با سفینه، سیاره و خرده‌سنگ‌ها",
-  barf: "معمای کاشی‌های یخی در بازی خط برف",
-  tunnel: "سکوها، چراغ و باتری‌های بازی تونل‌گرد",
+  atlas: "Atlas map and location list",
+  daftar: "Daftar income and expenses dashboard",
+  ritm: "Ritm habit tracking and weekly progress screens",
+  safar: "Safar travel planner and saved places map",
+  madar: "Madar space game with a ship, planet, and asteroids",
+  barf: "Ice-tile puzzle in Snowline",
+  tunnel: "Platforms, lights, and batteries in Tunnel Runner",
 };
 
 export function ProjectPreview({ project, cover, describe = false }: {
@@ -20,7 +20,7 @@ export function ProjectPreview({ project, cover, describe = false }: {
 }) {
   const screenshot = project.images?.[0];
   if (screenshot) return <Image className={styles.screenshot} data-cover={cover || undefined} width={720} height={420}
-    unoptimized src={screenshot.url} alt={describe ? "کاور محصول" : ""} />;
+    unoptimized src={screenshot.url} alt={describe ? "Product cover" : ""} />;
 
   const alt = Object.hasOwn(mockScreens, project.slug) ? mockScreens[project.slug] : undefined;
   if (!alt) return <ProjectArt art={project.art} category={project.category} cover={cover} />;

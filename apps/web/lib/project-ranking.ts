@@ -2,11 +2,11 @@ import { isCurrentLaunchWeek } from "./launch-week";
 import type { Project } from "./types";
 
 const tiers = [
-  { level: 1, name: "نوپا", minimum: 0 },
-  { level: 2, name: "رو به رشد", minimum: 10 },
-  { level: 3, name: "پیشرو", minimum: 50 },
-  { level: 4, name: "درخشان", minimum: 90 },
-  { level: 5, name: "افسانه‌ای", minimum: 125 },
+  { level: 1, name: "Newcomer", minimum: 0 },
+  { level: 2, name: "Growing", minimum: 10 },
+  { level: 3, name: "Established", minimum: 50 },
+  { level: 4, name: "Standout", minimum: 90 },
+  { level: 5, name: "Legendary", minimum: 125 },
 ] as const;
 
 export const hotVoteMinimum = 5;

@@ -4,8 +4,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState, type FormEvent } from "react";
 import { Lightbulb, UserRoundPlus } from "lucide-react";
-import { api } from "../../lib/api";
-import { categoryLabels, projectKindLabels, stageLabels, type Maker, type Post, type Project } from "../../lib/types";
+import { api, ApiError } from "../../lib/api";
+import { categoryLabels, postTopicLabels, projectKindLabels, stageLabels, type Maker, type Post, type PostTopic, type Project } from "../../lib/types";
 import { Back, Page, Status, useResource } from "./shared";
 import styles from "./feature.module.css";
 import { ProjectImages, type ImageDraft } from "./project-images";
@@ -23,7 +23,7 @@ function safeDestination(value: string) {
 }
 
 function errorMessage(error: unknown, fallback: string) {
-  return error instanceof Error && /[\u0600-\u06ff]/.test(error.message) ? error.message : fallback;
+  return error instanceof ApiError ? error.message : fallback;
 }
 
 export function AuthForm({ register, next, embedded }: { register?: boolean; next: string; embedded?: boolean }) {
@@ -31,7 +31,7 @@ export function AuthForm({ register, next, embedded }: { register?: boolean; nex
   const [pending, setPending] = useState(false);
   const [failure, setFailure] = useState("");
   const suffix = next ? `?next=${encodeURIComponent(next)}` : "";
-  const title = register ? "ثبت‌نام" : "ورود";
+  const title = register ? "Sign up" : "Sign in";
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     const values = formValues(event);
@@ -46,7 +46,7 @@ export function AuthForm({ register, next, embedded }: { register?: boolean; nex
       router.replace(safeDestination(next));
       router.refresh();
     } catch (error) {
-      setFailure(errorMessage(error, register ? "حساب ساخته نشد. اطلاعات رو بررسی کن و دوباره امتحان کن." : "ورود انجام نشد. ایمیل و رمز رو بررسی کن."));
+      setFailure(errorMessage(error, register ? "Could not create your account. Check your details and try again." : "Could not sign in. Check your email and password."));
     } finally {
       setPending(false);
     }
@@ -57,26 +57,26 @@ export function AuthForm({ register, next, embedded }: { register?: boolean; nex
       <form className={styles.form} method="post" onSubmit={submit}>
         {register && (
           <>
-            <label>نام
+            <label>Name
               <input name="name" autoComplete="name" dir="auto" minLength={2} maxLength={80} required />
             </label>
-            <label>نام کاربری
+            <label>Username
               <input name="handle" autoComplete="username" dir="ltr" pattern="[a-zA-Z0-9_\-]{3,32}" minLength={3} maxLength={32} required aria-describedby="handle-hint" />
-              <small id="handle-hint">۳ تا ۳۲ کاراکتر از حروف انگلیسی، عدد، خط تیره یا زیرخط</small>
+              <small id="handle-hint">3–32 letters, numbers, hyphens, or underscores</small>
             </label>
           </>
         )}
-        <label>ایمیل
+        <label>Email
           <input name="email" type="email" dir="ltr" autoComplete={register ? "email" : "username"} required />
         </label>
-        <label>رمز عبور
+        <label>Password
           <input name="password" type="password" dir="ltr" autoComplete={register ? "new-password" : "current-password"} minLength={register ? 8 : undefined} maxLength={128} required />
-          {register && <small>حداقل ۸ کاراکتر</small>}
+          {register && <small>At least 8 characters</small>}
         </label>
         {failure && <Status error>{failure}</Status>}
-        <button className="button primary" type="submit" disabled={pending}>{pending ? "لطفاً صبر کن…" : title}</button>
+        <button className="button primary" type="submit" disabled={pending}>{pending ? "Please wait…" : title}</button>
       </form>
-      <p>{register ? "حساب داری؟ " : "حساب نداری؟ "}<Link className={styles.textLink} href={`${register ? "/login" : "/register"}${suffix}`}>{register ? "وارد شو" : "ثبت‌نام کن"}</Link></p>
+      <p>{register ? "Already have an account? " : "New to ShipIR? "}<Link className={styles.textLink} href={`${register ? "/login" : "/register"}${suffix}`}>{register ? "Sign in" : "Sign up"}</Link></p>
     </>
   );
 
@@ -95,7 +95,7 @@ function ProjectFields({ project }: { project?: Project }) {
     if (pending || processing) return;
     const tagList = [...new Set(String(tags ?? "").split(/[,،]/).map((tag) => tag.trim()).filter(Boolean))];
     if (tagList.length > 8 || tagList.some((tag) => tag.length > 32)) {
-      setFailure("حداکثر ۸ فناوری بنویس و نام هر کدوم رو تا ۳۲ کاراکتر نگه دار.");
+      setFailure("Add up to eight technologies, each up to 32 characters.");
       return;
     }
     setPending(true);
@@ -108,7 +108,7 @@ function ProjectFields({ project }: { project?: Project }) {
       });
       router.push(`/projects/${encodeURIComponent(saved.slug)}`);
     } catch (error) {
-      setFailure(errorMessage(error, "پروژه ذخیره نشد. اطلاعات رو بررسی کن و دوباره امتحان کن."));
+      setFailure(errorMessage(error, "Could not save the project. Check your details and try again."));
     } finally {
       setPending(false);
     }
@@ -117,65 +117,65 @@ function ProjectFields({ project }: { project?: Project }) {
   return (
     <form method="post" onSubmit={submit} className={`${styles.form} ${styles.projectEditor}`}>
       <fieldset className={styles.editorSection}>
-        <legend>معرفی محصول</legend>
-        <label>نام محصول
+        <legend>List a product</legend>
+        <label>Product name
           <input name="name" dir="auto" minLength={2} maxLength={80} defaultValue={project?.name} required />
         </label>
-        <label>معرفی کوتاه
+        <label>Short description
           <input name="tagline" dir="auto" minLength={5} maxLength={160} defaultValue={project?.tagline} required />
         </label>
-        <label>درباره محصول
+        <label>About the product
           <textarea name="description" dir="auto" minLength={10} maxLength={4000} defaultValue={project?.description} required />
         </label>
       </fieldset>
       <ProjectImages images={images} onChange={setImages} processing={processing} onProcessing={setProcessing} disabled={pending} />
       <fieldset className={styles.editorSection}>
-        <legend>دسته‌بندی و فناوری</legend>
+        <legend>Category and technologies</legend>
         <div className={styles.pair}>
-          <label>دسته‌بندی
+          <label>Category
             <select name="category" defaultValue={project?.category ?? ""} required>
-              <option value="" disabled>انتخاب دسته</option>
+              <option value="" disabled>Select a category</option>
               {Object.entries(categoryLabels).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
             </select>
           </label>
-          <label>مرحله توسعه
+          <label>Development stage
             <select name="stage" defaultValue={project?.stage ?? "idea"} required>
               {Object.entries(stageLabels).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
             </select>
           </label>
         </div>
-        <label>نوع پروژه
+        <label>Project type
           <select name="kind" defaultValue={project?.kind ?? ""}>
-            <option value="">مشخص نشده</option>
+            <option value="">Unspecified</option>
             {Object.entries(projectKindLabels).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
           </select>
         </label>
-        <label>فناوری‌ها
+        <label>Technologies
           <input name="tags" dir="auto" placeholder="React, TypeScript" defaultValue={project?.tags.join(", ")} aria-describedby="tags-hint" />
-          <small id="tags-hint">تا ۸ فناوری بنویس و با ویرگول از هم جدا کن.</small>
+          <small id="tags-hint">Add up to eight technologies, separated by commas.</small>
         </label>
       </fieldset>
       <fieldset className={styles.editorSection}>
-        <legend>پیوندهای محصول</legend>
-        <label>لینک محصول
+        <legend>Product links</legend>
+        <label>Product link
           <input name="website" type="url" dir="ltr" placeholder="https://example.com" defaultValue={project?.website} required />
         </label>
-        <label>مخزن GitHub <small>اختیاری</small>
+        <label>repository GitHub <small>Optional</small>
           <input name="repositoryUrl" type="url" dir="ltr" placeholder="https://github.com/owner/repository"
             defaultValue={project?.repositoryUrl ?? ""} />
         </label>
       </fieldset>
       {failure && <Status error>{failure}</Status>}
-      <button className="button primary" type="submit" disabled={pending || processing}>{pending ? "در حال ذخیره…" : project ? "ذخیره تغییرات" : "انتشار محصول"}</button>
+      <button className="button primary" type="submit" disabled={pending || processing}>{pending ? "Saving…" : project ? "Save changes" : "Publish product"}</button>
     </form>
   );
 }
 
 function EditProject({ slug, maker }: { slug: string; maker: Maker }) {
   const project = useResource<Project>(`/projects/${encodeURIComponent(slug)}`);
-  if (project.error) return <Status error>این پروژه در دسترس نیست.</Status>;
-  if (!project.data) return <Status>در حال بارگیری پروژه…</Status>;
-  if (project.data.maker.handle !== maker.handle) return <Status error>فقط سازندهٔ پروژه می‌تونه اون رو ویرایش کنه.</Status>;
+  if (project.error) return <Status error>This project is unavailable.</Status>;
+  if (!project.data) return <Status>Loading project…</Status>;
+  if (project.data.maker.handle !== maker.handle) return <Status error>Only the project owner can edit it.</Status>;
   return <ProjectFields key={slug} project={project.data} />;
 }
 
@@ -183,12 +183,12 @@ export function Submit({ edit }: { edit: string }) {
   const session = useResource<Maker | null>("/auth/me");
   const destination = edit ? `/submit?edit=${encodeURIComponent(edit)}` : "/submit";
   return (
-    <Page title={edit ? "ویرایش محصول" : "معرفی محصول"} description={edit ? undefined : "به بقیه بگو چی ساختی و لینک محصولت رو به اشتراک بذار."}>
-      {edit && <Back href="/dashboard">پنل سازنده</Back>}
-      {session.error ? <Status error>دریافت حساب ممکن نبود. صفحه رو تازه کن.</Status> : session.data === undefined ? <Status>در حال بررسی حساب…</Status> : session.data === null ? (
+    <Page title={edit ? "Edit product" : "List a product"} description={edit ? undefined : "Tell people what you built and share a link to your product."}>
+      {edit && <Back href="/dashboard">Maker dashboard</Back>}
+      {session.error ? <Status error>Could not load your account. Refresh the page.</Status> : session.data === undefined ? <Status>Checking your account…</Status> : session.data === null ? (
         <div className={styles.actions}>
-          <Link href={`/login?next=${encodeURIComponent(destination)}`} className="button primary">ورود</Link>
-          <Link href={`/register?next=${encodeURIComponent(destination)}`} className="button">ثبت‌نام</Link>
+          <Link href={`/login?next=${encodeURIComponent(destination)}`} className="button primary">Sign in</Link>
+          <Link href={`/register?next=${encodeURIComponent(destination)}`} className="button">Sign up</Link>
         </div>
       ) : edit ? <EditProject slug={edit} maker={session.data} /> : <ProjectFields />}
     </Page>
@@ -196,8 +196,8 @@ export function Submit({ edit }: { edit: string }) {
 }
 
 const prompts = [
-  { icon: UserRoundPlus, question: "کی هستی و چی می‌سازی؟", title: "سلام، من تازه عضو شدم", body: "من کی‌ام و روی چی کار می‌کنم؟\nدنبال آشنایی با چه آدم‌هایی هستم؟" },
-  { icon: Lightbulb, question: "برای ایده‌ات چه بازخوردی می‌خوای؟", title: "برای ایده‌ام بازخورد می‌خوام", body: "ایده‌ام برای چه کسی چه مشکلی رو حل می‌کنه؟\nدوست دارم درباره کدوم بخش نظر بگیرم؟" },
+  { icon: UserRoundPlus, question: "Who are you, and what are you building?", title: "Hi, I'm new here", body: "Who am I, and what am I working on?\nWho would I like to meet?" },
+  { topic: "feedback", icon: Lightbulb, question: "What feedback would help your idea?", title: "I'd like feedback on my idea", body: "Who is this for, and what problem does it solve?\nWhat would I like feedback on?" },
 ] as const;
 
 export function PostEditor({ kind, projectSlug, fixedProject = false, showPrompts = false, onPublish }: {
@@ -210,6 +210,7 @@ export function PostEditor({ kind, projectSlug, fixedProject = false, showPrompt
   const titleField = useRef<HTMLInputElement>(null);
   const bodyField = useRef<HTMLTextAreaElement>(null);
   const lastPrompt = useRef<(typeof prompts)[number]>(undefined);
+  const [topic, setTopic] = useState<PostTopic | "">("");
 
   function applyPrompt(prompt: (typeof prompts)[number]) {
     const title = titleField.current;
@@ -218,6 +219,7 @@ export function PostEditor({ kind, projectSlug, fixedProject = false, showPrompt
     if (!title.value.trim() || title.value === lastPrompt.current?.title) title.value = prompt.title;
     if (!body.value.trim() || body.value === lastPrompt.current?.body) body.value = prompt.body;
     lastPrompt.current = prompt;
+    setTopic("topic" in prompt ? prompt.topic : "");
     body.focus();
     body.setSelectionRange(body.value.length, body.value.length);
   }
@@ -229,12 +231,13 @@ export function PostEditor({ kind, projectSlug, fixedProject = false, showPrompt
   const dashboard = useResource<Project[]>(chooseProject ? (kind === "update" ? "/dashboard" : "/projects") : null);
   const [selected, setSelected] = useState(projectSlug ?? "");
   const selectedProject = dashboard.data?.some((project) => project.slug === selected) ? selected : "";
-  const heading = kind === "help" ? "ثبت درخواست" : kind === "update" ? "ثبت پیشرفت" : projectSlug ? "ثبت بازخورد" : "شروع گفتگو";
+  const heading = kind === "help" ? "Post request" : kind === "update" ? "Post update" : projectSlug ? "Post feedback" : "Start a discussion";
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     const form = event.currentTarget;
     const payload = Object.fromEntries(formValues(event));
     if (!payload.projectSlug) delete payload.projectSlug;
+    if (!payload.topic) delete payload.topic;
     setPending(true);
     setFailure("");
     setNotice("");
@@ -245,10 +248,11 @@ export function PostEditor({ kind, projectSlug, fixedProject = false, showPrompt
       });
       form.reset();
       setSelected(projectSlug ?? "");
+      setTopic("");
       onPublish(post);
-      setNotice(kind === "discussion" && projectSlug ? "بازخوردت منتشر شد." : "نوشته‌ات منتشر شد.");
+      setNotice(kind === "discussion" && projectSlug ? "Your feedback is live." : "Your post is live.");
     } catch (error) {
-      setFailure(errorMessage(error, "نوشته منتشر نشد. دوباره امتحان کن."));
+      setFailure(errorMessage(error, "Could not publish your post. Try again."));
     } finally {
       setPending(false);
     }
@@ -257,29 +261,35 @@ export function PostEditor({ kind, projectSlug, fixedProject = false, showPrompt
   return (
     <form method="post" onSubmit={submit} className={`${styles.panel} ${styles.form}`}>
       <h2>{heading}</h2>
-      {showPrompts && <div className={styles.discussionPrompts} role="group" aria-label="پیشنهاد برای شروع گفتگو">
+      {showPrompts && <div className={styles.discussionPrompts} role="group" aria-label="Discussion prompts">
         {prompts.map((prompt) => <button key={prompt.question} type="button" onClick={() => applyPrompt(prompt)}>
           <prompt.icon size={20} aria-hidden /><span>{prompt.question}</span>
         </button>)}
       </div>}
+      {showPrompts && <label>Post type
+        <select name="topic" value={topic} onChange={(event) => setTopic(event.target.value as PostTopic | "")}>
+          <option value="">General discussion</option>
+          {Object.entries(postTopicLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+        </select>
+      </label>}
       {chooseProject && (
-        <label>پروژه
+        <label>{showPrompts ? "Related project (optional)" : "Project"}
           <select name="projectSlug" value={selectedProject} onChange={(event) => setSelected(event.target.value)} required={kind === "update"}>
-            <option value="" disabled={kind === "update"}>{kind === "update" ? "انتخاب پروژه" : "بدون پروژه"}</option>
+            <option value="" disabled={kind === "update"}>{kind === "update" ? "Select a project" : "No project"}</option>
             {dashboard.data?.map((project) => <option key={project.slug} value={project.slug}>{project.name}</option>)}
           </select>
-          {dashboard.error ? <small>دریافت پروژه‌ها ممکن نبود.</small> : !dashboard.data ? <small>در حال بارگیری پروژه‌ها…</small> : !dashboard.data.length && <small><Link className={styles.textLink} href="/submit">اول یک پروژه معرفی کن.</Link></small>}
+          {dashboard.error ? <small>Could not load projects.</small> : !dashboard.data ? <small>Loading projects…</small> : !dashboard.data.length && <small><Link className={styles.textLink} href="/submit">Publish a project first.</Link></small>}
         </label>
       )}
-      <label>عنوان
+      <label>Title
         <input ref={titleField} name="title" dir="auto" minLength={4} maxLength={140} required />
       </label>
-      <label>{kind === "help" ? "چه کمکی لازم داری؟" : "متن"}
+      <label>{kind === "help" ? "What help do you need?" : "Body"}
         <textarea ref={bodyField} name="body" dir="auto" minLength={8} maxLength={4000} required />
       </label>
       {failure && <Status error>{failure}</Status>}
       {notice && <p className={styles.success} role="status">{notice}</p>}
-      <button type="submit" className="button primary" disabled={pending || (kind === "update" && chooseProject && !dashboard.data?.length)}>{pending ? "در حال انتشار…" : heading}</button>
+      <button type="submit" className="button primary" disabled={pending || (kind === "update" && chooseProject && !dashboard.data?.length)}>{pending ? "Publishing…" : heading}</button>
     </form>
   );
 }

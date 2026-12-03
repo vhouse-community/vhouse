@@ -8,18 +8,18 @@ type DemoProject = {
 };
 
 const projects: Record<string, DemoProject> = {
-  hamnevesht: { aspiration: "نسخهٔ آفلاین یادداشت‌ها و جست‌وجوی یکپارچه برای تیم‌های فارسی‌زبان.", photos: ["workspace", "studio"], monthlyRevenueUSD: [200, 300, 300, 500, 700, 900], testers: 164 },
-  kaargah: { aspiration: "برنامه‌ریزی هفتگی کارهای مستقل و یادآوری موعد قراردادها در یک صفحه.", photos: ["studio", "workspace"], monthlyRevenueUSD: [0, 100, 200, 400, 600, 800], testers: 93 },
-  pixelbaz: { aspiration: "ویرایشگر پیکسل‌آرت مشارکتی با خروجی اسپرایت‌شیت برای تیم‌های کوچک بازی.", photos: ["arcade", "workspace"], monthlyRevenueUSD: [100, 200, 100, 400, 500, 700], testers: 130 },
-  atlas: { aspiration: "ساخت نقشه‌های عمومی محله به کمک فهرست‌هایی که اهالی شهر نگه می‌دارن.", photos: ["landscape", "workspace"], monthlyRevenueUSD: [0, 0, 100, 200, 300, 500], testers: 63 },
-  daftar: { aspiration: "گزارش ماهانهٔ درآمد و هزینه برای فریلنسرها با خروجی قابل اشتراک.", photos: ["studio", "mobile"], monthlyRevenueUSD: [100, 300, 400, 400, 600, 1100], testers: 72 },
-  ritm: { aspiration: "پشتیبانی از عادت‌های گروهی، یادآوری منعطف و گزارش‌گیری هفتگی.", photos: ["mobile", "workspace"], monthlyRevenueUSD: [0, 100, 100, 300, 500, 600], testers: 147 },
-  safar: { aspiration: "نقشهٔ آفلاین و فهرست مشترک مکان‌ها برای سفرهای گروهی کوتاه.", photos: ["landscape", "mobile"], monthlyRevenueUSD: [0, 0, 100, 200, 200, 400], testers: 51 },
-  madar: { aspiration: "انتشار یک دموی قابل‌بازی با سه مدار و یک حالت رکورد زمانی.", photos: ["space", "arcade"], monthlyRevenueUSD: [0, 100, 200, 300, 400, 800], testers: 210 },
-  barf: { aspiration: "طراحی بیست معمای یخی تازه و اضافه کردن سازندهٔ مرحله.", photos: ["winter", "arcade"], monthlyRevenueUSD: [0, 0, 100, 100, 300, 400], testers: 88 },
-  tunnel: { aspiration: "آماده‌کردن نسخهٔ آزمایشی با مسیرهای چندشاخه و تنظیم دشواری.", photos: ["arcade", "space"], monthlyRevenueUSD: [0, 0, 0, 100, 100, 200], testers: 33 },
-  manzar: { aspiration: "ساخت راهنمای عمومی برای نشانه‌گذاری مسیرهای پیاده‌روی هر شهر.", photos: ["landscape", "mobile"], monthlyRevenueUSD: [0, 0, 0, 100, 200, 200], testers: 26 },
-  avaz: { aspiration: "انتشار خروجی متن و زیرنویس فارسی برای سازنده‌های پادکست.", photos: ["studio", "workspace"], monthlyRevenueUSD: [100, 200, 300, 600, 800, 1200], testers: 81 },
+  hamnevesht: { aspiration: "Offline notes and unified search for Persian-speaking teams.", photos: ["workspace", "studio"], monthlyRevenueUSD: [200, 300, 300, 500, 700, 900], testers: 164 },
+  kaargah: { aspiration: "Weekly planning and contract reminders for independent workers.", photos: ["studio", "workspace"], monthlyRevenueUSD: [0, 100, 200, 400, 600, 800], testers: 93 },
+  pixelbaz: { aspiration: "A collaborative pixel-art editor with sprite sheet export for small game teams.", photos: ["arcade", "workspace"], monthlyRevenueUSD: [100, 200, 100, 400, 500, 700], testers: 130 },
+  atlas: { aspiration: "Public neighborhood maps built from lists maintained by residents.", photos: ["landscape", "workspace"], monthlyRevenueUSD: [0, 0, 100, 200, 300, 500], testers: 63 },
+  daftar: { aspiration: "Shareable monthly income and expense reports for freelancers.", photos: ["studio", "mobile"], monthlyRevenueUSD: [100, 300, 400, 400, 600, 1100], testers: 72 },
+  ritm: { aspiration: "Shared habits, flexible reminders, and weekly progress reports.", photos: ["mobile", "workspace"], monthlyRevenueUSD: [0, 100, 100, 300, 500, 600], testers: 147 },
+  safar: { aspiration: "Offline maps and shared lists for short group trips.", photos: ["landscape", "mobile"], monthlyRevenueUSD: [0, 0, 100, 200, 200, 400], testers: 51 },
+  madar: { aspiration: "A playable demo with three orbits and a time-trial mode.", photos: ["space", "arcade"], monthlyRevenueUSD: [0, 100, 200, 300, 400, 800], testers: 210 },
+  barf: { aspiration: "Twenty new ice puzzles and a level editor.", photos: ["winter", "arcade"], monthlyRevenueUSD: [0, 0, 100, 100, 300, 400], testers: 88 },
+  tunnel: { aspiration: "A playable beta with branching paths and adjustable difficulty.", photos: ["arcade", "space"], monthlyRevenueUSD: [0, 0, 0, 100, 100, 200], testers: 33 },
+  manzar: { aspiration: "A public guide to walking routes in each city.", photos: ["landscape", "mobile"], monthlyRevenueUSD: [0, 0, 0, 100, 200, 200], testers: 26 },
+  avaz: { aspiration: "Persian transcription and subtitle exports for podcasters.", photos: ["studio", "workspace"], monthlyRevenueUSD: [100, 200, 300, 600, 800, 1200], testers: 81 },
 };
 
 export function getDemoProject(project: { slug: string; website: string }) {

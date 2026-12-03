@@ -2,7 +2,7 @@
 
 **بساز. منتشر کن. تنهایی نه.**
 
-ShipIR is a Persian-first community for independent makers. Discover this week’s launches, browse projects and makers, share progress, give feedback, and find people to test or build with.
+ShipIR is a community for independent makers. The interface is in English and supports Persian and other languages in member content. Discover this week’s launches, browse projects and makers, share progress, give feedback, and find people to test or build with.
 
 The project is **vhouse** in T3 Code. Its source is on [GitHub](https://github.com/vhouse-community/vhouse). See [AGENTS.md](AGENTS.md) for a guide to working in the repository.
 
@@ -48,5 +48,5 @@ The browser suite uses a separate SQLite database and separate ports. See [verif
 - [Product plan](docs/PRODUCT-PLAN.md)
 - [Design system](docs/DESIGN-SYSTEM.md)
 - [Engineering](docs/ENGINEERING.md)
-- [Persian interface copy](docs/COPY.md)
+- [Original Persian copy](docs/COPY.md)
 - [Verification](docs/VERIFICATION.md)

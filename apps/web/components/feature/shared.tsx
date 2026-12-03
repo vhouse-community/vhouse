@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
-import { ArrowRight, ArrowUpLeft, Code2, Gamepad2, Globe, Smartphone } from "lucide-react";
+import { ArrowLeft, ArrowUpRight, Code2, Gamepad2, Globe, Smartphone } from "lucide-react";
 import { demoAvatar } from "../../lib/demo-projects";
 import { DemoCardStats } from "./project-demo";
 import { PiArrowFatUp, PiArrowFatUpFill } from "react-icons/pi";
@@ -50,7 +50,7 @@ export function Status({ error, children }: { error?: boolean; children: ReactNo
 }
 
 export function Back({ href, children }: { href: string; children: ReactNode }) {
-  return <Link href={href} className={styles.back}><ArrowRight aria-hidden size={16} />{children}</Link>;
+  return <Link href={href} className={styles.back}><ArrowLeft aria-hidden size={16} />{children}</Link>;
 }
 
 export function useResource<T>(path: string | null, attempt = 0): { data?: T; error?: unknown } {
@@ -76,7 +76,7 @@ export function isApiStatus(error: unknown, status: number) {
 }
 
 export function formatDate(value: string) {
-  return new Intl.DateTimeFormat("fa-IR", {
+  return new Intl.DateTimeFormat("en-US", {
     year: "numeric",
     month: "long",
     day: "numeric",
@@ -89,7 +89,7 @@ export function normalizeSearch(value: string) {
 }
 
 export function Tags({ tags }: { tags: string[] }) {
-  return <div className={styles.tags} role="group" aria-label="فناوری‌های استفاده‌شده">{tags.map((tag, index) => <span key={`${tag}-${index}`}><TechIcon name={tag} /><bdi>{tag}</bdi></span>)}</div>;
+  return <div className={styles.tags} role="group" aria-label="Technologies used">{tags.map((tag, index) => <span key={`${tag}-${index}`}><TechIcon name={tag} /><bdi>{tag}</bdi></span>)}</div>;
 }
 
 export function MakerLink({ maker }: { maker: Project["maker"] }) {
@@ -117,7 +117,7 @@ export function MakerProfile({ maker, showBio = false }: { maker: Project["maker
 }
 
 export function OpenSourceBadge() {
-  return <span className={styles.openSource}><Code2 size={14} aria-hidden />متن‌باز</span>;
+  return <span className={styles.openSource}><Code2 size={14} aria-hidden />Open source</span>;
 }
 
 export function ProjectKindLabel({ project }: { project: Project }) {
@@ -164,11 +164,11 @@ export function Vote({ project, className, onVote }: {
 
   return (
     <div>
-      <button className={`${styles.vote} ${className ?? ""}`} type="button" aria-label={`رأی به ${project.name}، ${voteNumber(result.votes)} رأی`} aria-pressed={result.voted} disabled={pending} onClick={toggle}>
+      <button className={`${styles.vote} ${className ?? ""}`} type="button" aria-label={`Vote for ${project.name}, ${voteNumber(result.votes)} votes`} aria-pressed={result.voted} disabled={pending} onClick={toggle}>
         {result.voted ? <PiArrowFatUpFill aria-hidden size={18} /> : <PiArrowFatUp aria-hidden size={18} />}
-        <span><strong aria-live="polite">{voteNumber(result.votes)}</strong><small>رأی</small></span>
+        <span><strong aria-live="polite">{voteNumber(result.votes)}</strong><small>votes</small></span>
       </button>
-      {failed && <Status error>رأی ثبت نشد. دوباره امتحان کن.</Status>}
+      {failed && <Status error>Could not record your vote. Try again.</Status>}
     </div>
   );
 }
@@ -191,7 +191,7 @@ export function ProjectCard({ project, rank, hot, weekly, monthlyWinner, onVote 
       data-level={getProjectLevel(current.votes).level} data-hot={hot || undefined} data-kind={project.kind ?? undefined}
       data-monthly-winner={monthlyWinner || undefined}>
       <div className={styles.cover}>
-        <Link href={href} aria-label={weekly ? `دیدن ${project.name}` : project.name}>
+        <Link href={href} aria-label={weekly ? `View ${project.name}` : project.name}>
           <ProjectArt project={project} />
         </Link>
       </div>
@@ -199,8 +199,8 @@ export function ProjectCard({ project, rank, hot, weekly, monthlyWinner, onVote 
         <div className={styles.cardMetadata}>
           <ProjectKindLabel project={project} />
           {project.stage === "open-source" ? <OpenSourceBadge /> : <span className={styles.stage}>{stageLabels[project.stage]}</span>}
-          {monthlyWinner && <span className={rankStyles.monthlyMark} title="بیشترین رأی بین پروژه‌های منتشرشده در ماه جاری">
-            <bdi dir="ltr">#1</bdi><small>برتر ماه</small>
+          {monthlyWinner && <span className={rankStyles.monthlyMark} title="Most votes among projects launched this month">
+            <bdi dir="ltr">#1</bdi><small>Top this month</small>
           </span>}
         </div>
         <ProjectRank votes={current.votes} rank={rank} hot={hot} weekly={weekly} />
@@ -216,8 +216,8 @@ export function ProjectCard({ project, rank, hot, weekly, monthlyWinner, onVote 
         <div className={styles.cardFooter}>
           <MakerProfile maker={project.maker} />
           <a href={project.website} target="_blank" rel="noopener noreferrer"
-            aria-label={`وب‌سایت ${project.name}`}>
-            <Globe size={15} aria-hidden /> وب‌سایت <ArrowUpLeft size={13} aria-hidden />
+            aria-label={`Website ${project.name}`}>
+            <Globe size={15} aria-hidden /> Website <ArrowUpRight size={13} aria-hidden />
           </a>
         </div>
       </div>

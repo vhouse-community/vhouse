@@ -9,13 +9,13 @@ export function Thread({ id, initialPost }: { id: string; initialPost: Post | nu
   const state = useResource<Post>(initialPost ? null : `/posts/${encodeURIComponent(id)}`);
   const session = useResource<Maker | null>("/auth/me");
   const post = state.data ?? initialPost;
-  const parent = post?.kind === "help" ? "/help" : post?.kind === "update" ? "/community?tab=updates" : "/community";
+  const parent = (post?.kind === "help" || post?.topic === "help") ? "/help" : post?.kind === "update" ? "/community?tab=updates" : "/community";
 
   return (
     <div className={`shell ${forum.page} ${forum.threadPage}`}>
-      <Back href={parent}>{post?.kind === "help" ? "درخواست‌های کمک" : post?.kind === "update" ? "گزارش‌های پیشرفت" : "گفتگوهای جامعه"}</Back>
+      <Back href={parent}>{(post?.kind === "help" || post?.topic === "help") ? "Help requests" : post?.kind === "update" ? "Build updates" : "Community discussions"}</Back>
       {post ? <PostCard post={post} session={session.data} returnTo={`/community/posts/${encodeURIComponent(id)}`} timeline detail /> :
-        state.error ? <Status error>بارگیری نوشته ممکن نبود.</Status> : <Status>در حال بارگیری نوشته…</Status>}
+        state.error ? <Status error>Could not load this post.</Status> : <Status>Loading post…</Status>}
     </div>
   );
 }

@@ -9,9 +9,9 @@ test("profile edits require an authenticated maker", async ({ page }) => {
 
   await page.goto(profilePath);
   const main = page.getByRole("main");
-  await expect(main.getByRole("link", { name: "ورود", exact: true })).toHaveAttribute("href", "/login?next=%2Fdashboard%2Fprofile");
-  await expect(main.getByRole("link", { name: "بازگشت به پنل سازنده" })).toHaveAttribute("href", "/dashboard");
-  await expect(main.getByLabel("نام نمایشی")).toHaveCount(0);
+  await expect(main.getByRole("link", { name: "Sign in", exact: true })).toHaveAttribute("href", "/login?next=%2Fdashboard%2Fprofile");
+  await expect(main.getByRole("link", { name: "Back to dashboard" })).toHaveAttribute("href", "/dashboard");
+  await expect(main.getByLabel("Display name")).toHaveCount(0);
 });
 
 test("a maker can retry a profile save and see the changes publicly", async ({ page, request }) => {
@@ -34,14 +34,14 @@ test("a maker can retry a profile save and see the changes publicly", async ({ p
   await page.setViewportSize({ width: 320, height: 800 });
   await page.goto("/dashboard");
   const main = page.getByRole("main");
-  await main.getByRole("link", { name: "ویرایش پروفایل" }).click();
+  await main.getByRole("link", { name: "Edit profile" }).click();
   await expect(page).toHaveURL(profilePath);
-  const name = main.getByLabel("نام نمایشی");
-  const bio = main.getByLabel("معرفی کوتاه");
-  const save = main.getByRole("button", { name: "ذخیره تغییرات" });
+  const name = main.getByLabel("Display name");
+  const bio = main.getByLabel("Short description");
+  const save = main.getByRole("button", { name: "Save changes" });
   await expect(name).toHaveValue(account.name);
   await expect(bio).toHaveValue("");
-  await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
+  await expect(page.locator("html")).toHaveAttribute("dir", "ltr");
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
 
   const updatedProfile = {
@@ -61,7 +61,7 @@ test("a maker can retry a profile save and see the changes publicly", async ({ p
   }
   await page.route(`**${profileApi}`, failOneSave);
   await save.click();
-  await expect(main.getByRole("alert")).toHaveText("تغییرات ذخیره نشد. دوباره امتحان کن.");
+  await expect(main.getByRole("alert")).toHaveText("Changes could not be saved. Try again.");
   await expect(bio).toHaveValue(updatedProfile.bio);
   await page.unroute(`**${profileApi}`, failOneSave);
 
@@ -71,13 +71,13 @@ test("a maker can retry a profile save and see the changes publicly", async ({ p
   expect(saved.status()).toBe(200);
   expect(await saved.json()).toEqual(updatedProfile);
   expect(await saved.headerValue("set-cookie")).toBeNull();
-  await expect(main.getByRole("status")).toHaveText("تغییرات پروفایل ذخیره شد.");
+  await expect(main.getByRole("status")).toHaveText("Profile saved.");
   await expect(name).toHaveValue(updatedProfile.name);
 
   await page.reload();
   await expect(name).toHaveValue(updatedProfile.name);
   await expect(bio).toHaveValue(updatedProfile.bio);
-  await page.getByRole("link", { name: "دیدن پروفایل عمومی" }).click();
+  await page.getByRole("link", { name: "View public profile" }).click();
   await expect(page).toHaveURL(`/makers/${account.handle}`);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(updatedProfile.name);
   await expect(page.getByText(updatedProfile.bio, { exact: true })).toBeVisible();

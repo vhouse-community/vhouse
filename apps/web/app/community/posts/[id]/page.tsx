@@ -6,7 +6,7 @@ type Props = { params: Promise<{ id: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const post = await getPostPage((await params).id);
-  return post ? { title: post.title, description: post.body.slice(0, 160) } : { title: "نوشته" };
+  return post ? { title: post.title, description: post.body.slice(0, 160) } : { title: "Post" };
 }
 
 export default async function ThreadPage({ params }: Props) {

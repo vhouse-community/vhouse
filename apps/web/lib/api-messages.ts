@@ -1,0 +1,44 @@
+const messages: Record<string, string> = {
+  "اطلاعات واردشده درست نیست.": "Check the information you entered.",
+  "ایمیل یا گذرواژه درست نیست.": "The email or password is incorrect.",
+  "این ایمیل یا نام کاربری قبلاً ثبت شده است.": "This email or username is already registered.",
+  "این تصویر پیدا نشد.": "Image not found.",
+  "این سازنده پیدا نشد.": "Maker not found.",
+  "این محصول پیدا نشد.": "Product not found.",
+  "این نوشته پیدا نشد.": "Post not found.",
+  "این پاسخ پیدا نشد.": "Reply not found.",
+  "برای ادامه وارد حساب شوید.": "Sign in to continue.",
+  "برای ثبت پیشرفت یک محصول انتخاب کنید.": "Select a product for the update.",
+  "برای محصول تازه باید تصویر جدید اضافه کنی.": "Add a new image for this product.",
+  "تصاویر محصول تغییر کرده‌اند. صفحه را تازه کن.": "The product images changed. Refresh and try again.",
+  "تصویر انتخاب‌شده متعلق به این محصول نیست یا تکراری است.": "An image is duplicated or belongs to another product.",
+  "تصویر باید WebP یا JPEG معتبر و حداکثر ۵۱۲ کیلوبایت باشد.": "Use a valid WebP or JPEG image up to 512 KB.",
+  "تنها سازنده می‌تواند محصول را ویرایش کند.": "Only the product owner can edit it.",
+  "تنها سازنده می‌تواند پیشرفت محصول را ثبت کند.": "Only the product owner can post a build update.",
+  "توضیحات باید ۱۰ تا ۴۰۰۰ نویسه داشته باشد.": "Enter a description between 10 and 4,000 characters.",
+  "حداکثر ۵ تصویر اضافه کن.": "Add up to five images.",
+  "درخواست از نشانی دیگری ارسال شده است.": "This request came from an unexpected site address.",
+  "درخواست‌های زیادی فرستادی. کمی صبر کن و دوباره امتحان کن.": "Too many requests. Wait a moment and try again.",
+  "طول هر برچسب باید ۱ تا ۳۲ نویسه باشد.": "Use 1 to 32 characters per tag.",
+  "عنوان باید ۴ تا ۱۴۰ نویسه داشته باشد.": "Enter a title between 4 and 140 characters.",
+  "لینک کامل مخزن GitHub رو وارد کن.": "Enter the full GitHub repository URL.",
+  "متن باید ۸ تا ۴۰۰۰ نویسه داشته باشد.": "Enter a post between 8 and 4,000 characters.",
+  "معرفی کوتاه باید حداکثر ۵۰۰ نویسه داشته باشد.": "Keep your bio to 500 characters or fewer.",
+  "معرفی کوتاه باید ۵ تا ۱۶۰ نویسه داشته باشد.": "Enter a short description between 5 and 160 characters.",
+  "نام باید ۲ تا ۸۰ نویسه داشته باشد.": "Enter a name between 2 and 80 characters.",
+  "نام محصول باید ۲ تا ۸۰ نویسه داشته باشد.": "Enter a product name between 2 and 80 characters.",
+  "نام کاربری باید ۳ تا ۳۲ حرف لاتین، عدد، خط تیره یا زیرخط داشته باشد.": "Use 3 to 32 letters, digits, hyphens, or underscores for your username.",
+  "نام یا معرفی کوتاه را وارد کنید.": "Enter a name or bio.",
+  "نشانی ایمیل معتبر نیست.": "Enter a valid email address.",
+  "نشانی محصول باید با https:// یا http:// آغاز شود.": "The product link must start with https:// or http://.",
+  "نشانی محصول را وارد کنید.": "Enter the product link.",
+  "پاسخ باید ۲ تا ۲۰۰۰ نویسه داشته باشد.": "Enter a reply between 2 and 2,000 characters.",
+  "پایگاه داده در دسترس نیست.": "The database is temporarily unavailable.",
+  "گذرواژه باید دست‌کم ۸ نویسه باشد.": "Use at least 8 characters for your password.",
+};
+
+export function englishApiMessage(message: unknown, fallback: string) {
+  if (typeof message !== "string") return fallback;
+  if (Object.hasOwn(messages, message)) return messages[message];
+  return /\p{Script=Arabic}/u.test(message) ? fallback : message;
+}

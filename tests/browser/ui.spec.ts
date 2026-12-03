@@ -4,28 +4,28 @@ test("mobile profile tab and launch jump support keyboard navigation", async ({ 
   await page.setViewportSize({ width: 320, height: 800 });
   await page.goto("/");
   await page.keyboard.press("Tab");
-  await expect(page.getByRole("link", { name: "رفتن به محتوای اصلی" })).toBeFocused();
+  await expect(page.getByRole("link", { name: "Skip to main content" })).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(page.getByRole("main")).toBeFocused();
 
-  const tabs = page.getByRole("navigation", { name: "ناوبری پایین صفحه" });
+  const tabs = page.getByRole("navigation", { name: "Bottom navigation" });
   await expect(tabs).toBeInViewport();
-  await expect(tabs.getByRole("link", { name: "خانه" })).toHaveAttribute("aria-current", "page");
-  await page.getByRole("link", { name: "تازه‌های این هفته" }).focus();
+  await expect(tabs.getByRole("link", { name: "Home" })).toHaveAttribute("aria-current", "page");
+  await page.getByRole("link", { name: "This week's launches" }).focus();
   await page.keyboard.press("Enter");
-  await expect(page.getByRole("region", { name: "تازه‌های این هفته" })).toBeFocused();
+  await expect(page.getByRole("region", { name: "This week's launches" })).toBeFocused();
   await page.keyboard.press("Tab");
-  await expect(page.getByRole("link", { name: "همه پروژه‌ها" })).toBeFocused();
-  await tabs.getByRole("link", { name: "محصولات" }).click();
+  await expect(page.getByRole("link", { name: "All projects" })).toBeFocused();
+  await tabs.getByRole("link", { name: "Products" }).click();
   await expect(page).toHaveURL(/\/projects$/);
-  await expect(tabs.getByRole("link", { name: "محصولات" })).toHaveAttribute("aria-current", "page");
-  const profile = tabs.getByRole("link", { name: "پروفایل" });
+  await expect(tabs.getByRole("link", { name: "Products" })).toHaveAttribute("aria-current", "page");
+  const profile = tabs.getByRole("link", { name: "Profile" });
   await profile.focus();
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/\/profile$/);
   await expect(profile).toHaveAttribute("aria-current", "page");
-  await expect(page.getByRole("main").getByRole("link", { name: "ورود", exact: true })).toBeVisible();
-  await page.getByRole("navigation", { name: "بخش‌های دیگر" }).getByRole("link", { name: "منابع" }).click();
+  await expect(page.getByRole("main").getByRole("link", { name: "Sign in", exact: true })).toBeVisible();
+  await page.getByRole("navigation", { name: "More sections" }).getByRole("link", { name: "Resources" }).click();
   await expect(page).toHaveURL(/\/resources$/);
   await expect(profile).toHaveAttribute("aria-current", "location");
 });
@@ -36,7 +36,7 @@ test("command search recovers a failed source and restores focus on Escape", asy
   await page.route("**/api/posts?kind=discussion", (route) =>
     fail ? route.fulfill({ status: 503, json: {} }) : route.continue());
   await page.goto("/");
-  const trigger = page.getByRole("button", { name: "جست‌وجو", exact: true });
+  const trigger = page.getByRole("button", { name: "Search", exact: true });
   await trigger.focus();
   await page.keyboard.press("Enter");
 
@@ -45,15 +45,15 @@ test("command search recovers a failed source and restores focus on Escape", asy
   await expect(search).toBeFocused();
   await search.fill("همنوشت");
   await expect(dialog.getByRole("link", { name: "هم‌نوشت", exact: true })).toBeVisible();
-  await expect(dialog.getByRole("status")).toHaveText("بعضی از نتیجه‌ها بارگذاری نشدن.");
+  await expect(dialog.getByRole("status")).toHaveText("Some results could not be loaded.");
   fail = false;
-  await dialog.getByRole("button", { name: "دوباره امتحان کن" }).click();
+  await dialog.getByRole("button", { name: "Try again" }).click();
   await expect(search).toBeFocused();
   await expect(search).toHaveValue("همنوشت");
   await expect(dialog.getByRole("link", { name: "هم‌نوشت", exact: true })).toBeVisible();
   await expect(dialog.getByRole("status")).toHaveCount(0);
   await search.fill("zzxyx");
-  await expect(dialog.getByRole("status")).toHaveText("نتیجه‌ای پیدا نشد.");
+  await expect(dialog.getByRole("status")).toHaveText("No results found.");
   await page.keyboard.press("Escape");
   await expect(dialog).toBeHidden();
   await expect(trigger).toBeFocused();
@@ -64,30 +64,30 @@ test("weekly launches recover after a failed request and can be sorted", async (
   await page.route("**/api/projects", (route) =>
     fail ? route.fulfill({ status: 503, json: {} }) : route.continue());
   await page.goto("/#launches");
-  const launches = page.getByRole("region", { name: "تازه‌های این هفته" });
-  await expect(launches.getByRole("alert")).toContainText("پروژه‌ها بارگذاری نشدن");
+  const launches = page.getByRole("region", { name: "This week's launches" });
+  await expect(launches.getByRole("alert")).toContainText("Could not load projects");
   fail = false;
-  await launches.getByRole("button", { name: "دوباره امتحان کن" }).click();
-  await expect(launches.getByRole("button", { name: "همه", exact: true })).toBeFocused();
+  await launches.getByRole("button", { name: "Try again" }).click();
+  await expect(launches.getByRole("button", { name: "All", exact: true })).toBeFocused();
   await expect(launches.getByRole("heading", { name: "هم‌نوشت", exact: true })).toBeVisible();
 
-  const sort = launches.getByRole("combobox", { name: "مرتب‌سازی پروژه‌ها" });
+  const sort = launches.getByRole("combobox", { name: "Sort projects" });
   await sort.selectOption("new");
   await expect(sort).toHaveValue("new");
   await expect(launches.getByRole("heading", { name: "هم‌نوشت", exact: true })).toBeVisible();
 });
 
-test("dark RTL home fits supported widths and suppresses decorative motion", async ({ page }) => {
+test("dark English home fits supported widths and suppresses decorative motion", async ({ page }) => {
   await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
   await page.goto("/");
-  await expect(page.locator("html")).toHaveAttribute("lang", "fa");
-  await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
+  await expect(page.locator("html")).toHaveAttribute("lang", "en");
+  await expect(page.locator("html")).toHaveAttribute("dir", "ltr");
   await expect(page.locator("html")).toHaveCSS("color-scheme", "dark");
   await expect(page.getByRole("heading", { name: "هم‌نوشت", exact: true })).toBeVisible();
   for (const width of [320, 390, 768, 1440]) {
     await page.setViewportSize({ width, height: 844 });
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
-    await expect(page.locator("header").getByRole("link", { name: "معرفی محصول" })).toBeInViewport();
+    await expect(page.locator("header").getByRole("link", { name: "List a product" })).toBeInViewport();
   }
   const orbit = page.locator('[class*="orbitMesh"]');
   await orbit.hover({ position: { x: 30, y: 30 }, force: true });
@@ -109,91 +109,91 @@ test("rankings respond to votes while respecting reduced motion", async ({ page 
     stage: "live",
     website: "https://example.com/",
     tags: [],
-    maker: { handle: "maker", name: "سازنده" },
+    maker: { handle: "maker", name: "Maker" },
     art: "code",
     voted: false,
   };
   await page.route("**/api/projects", (route) => route.fulfill({ json: [
     { ...sample, slug: "newer", name: "تازه‌تر", tags: ["TypeScript"], votes: 89, createdAt: "2026-11-30T09:00:00Z" },
     { ...sample, slug: "older", name: "قدیمی‌تر", art: "pixel", category: "design", tags: ["Canvas"], votes: 89, createdAt: "2026-11-29T09:00:00Z" },
-    { ...sample, slug: "starting", name: "نوپا", votes: 4, createdAt: "2026-11-29T08:00:00Z" },
+    { ...sample, slug: "starting", name: "Newcomer", votes: 4, createdAt: "2026-11-29T08:00:00Z" },
     { ...sample, slug: "archive", name: "آرشیوی", votes: 125, createdAt: "2026-11-20T09:00:00Z" },
   ] }));
   await page.route("**/api/projects/older/vote", (route) => route.fulfill({ json: { votes: 90, voted: true } }));
   await page.goto("/#launches");
 
-  await expect(page.getByRole("region", { name: "داغ‌های هفته" })).toHaveCount(0);
+  await expect(page.getByRole("region", { name: "Trending this week" })).toHaveCount(0);
   const winner = page.locator("article[data-monthly-winner]");
   await expect(winner).toHaveCount(1);
   await expect(winner.getByRole("heading", { name: "تازه‌تر" })).toBeVisible();
   await expect(winner.getByText("#1", { exact: true })).toBeVisible();
   const card = page.getByRole("article").filter({ has: page.getByRole("heading", { name: "قدیمی‌تر" }) });
-  await expect(card.getByRole("group", { name: "فناوری‌های استفاده‌شده" })).toHaveText("Canvas");
-  await expect(card.getByRole("link", { name: "وب‌سایت قدیمی‌تر" })).toHaveAttribute("href", sample.website);
+  await expect(card.getByRole("group", { name: "Technologies used" })).toHaveText("Canvas");
+  await expect(card.getByRole("link", { name: "Website قدیمی‌تر" })).toHaveAttribute("href", sample.website);
   const pixels = card.locator('[data-art-category="design"] [class*="pixels"]');
-  await card.getByRole("link", { name: "دیدن قدیمی‌تر" }).hover();
+  await card.getByRole("link", { name: "View قدیمی‌تر" }).hover();
   await expect(pixels).not.toHaveCSS("animation-name", "none");
-  await card.getByRole("button", { name: /رأی به/ }).click();
+  await card.getByRole("button", { name: /Vote for/ }).click();
   await expect(winner).toHaveCount(1);
   await expect(winner.getByRole("heading", { name: "قدیمی‌تر" })).toBeVisible();
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await card.getByRole("link", { name: "دیدن قدیمی‌تر" }).hover();
+  await card.getByRole("link", { name: "View قدیمی‌تر" }).hover();
   await expect(pixels).toHaveCSS("animation-name", "none");
 
   await page.goto("/projects");
   const newer = page.getByRole("article").filter({ has: page.getByRole("heading", { name: "تازه‌تر" }) });
-  await expect(newer.getByText("رتبهٔ کل 2", { exact: true })).toBeVisible();
+  await expect(newer.getByText("Rank Overall 2", { exact: true })).toBeVisible();
   await expect(winner.getByRole("heading", { name: "تازه‌تر" })).toBeVisible();
-  await page.getByRole("searchbox", { name: "جست‌وجوی محصولات" }).fill("تازه‌تر");
+  await page.getByRole("searchbox", { name: "Search products" }).fill("تازه‌تر");
   await expect(page.getByRole("article")).toHaveCount(1);
-  await expect(newer.getByText("رتبهٔ کل 2", { exact: true })).toBeVisible();
+  await expect(newer.getByText("Rank Overall 2", { exact: true })).toBeVisible();
 
   await page.route("**/api/projects", (route) => route.fulfill({ json: [
     { ...sample, slug: "weekly", name: "تازهٔ هفته", votes: 50, createdAt: "2026-11-30T09:00:00Z" },
     { ...sample, slug: "earlier", name: "برگزیدهٔ ماه", votes: 120, createdAt: "2026-11-26T09:00:00Z" },
   ] }));
   await page.goto("/#launches");
-  await expect(page.getByRole("region", { name: "پروژهٔ برتر این ماه" }).getByText("#1", { exact: true })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Top project this month" }).getByText("#1", { exact: true })).toBeVisible();
   await expect(winner).toHaveCount(1);
 });
 
 test("project type and category filters show the matching screenshot cards", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/projects?kind=game");
-  const type = page.getByRole("combobox", { name: "نوع پروژه" });
-  await expect(type).toContainText("بازی");
+  const type = page.getByRole("combobox", { name: "Project type" });
+  await expect(type).toContainText("Game");
   const game = page.getByRole("article").filter({ has: page.getByRole("heading", { name: "مدارگرد" }) });
   await expect(game.locator('img[src="/previews/madar.webp"]')).toBeVisible();
   await expect(game.getByRole("link", { name: /نیما کدخدا/ })).toBeVisible();
-  await expect(game.getByRole("group", { name: "فناوری‌های استفاده‌شده" })).toContainText("Godot");
-  await expect(game.getByRole("button", { name: /رأی به.*106/ })).toBeVisible();
-  await expect(game.getByRole("img", { name: "ردهٔ درآمد آزمایشی ۴ از ۵" })).toBeVisible();
+  await expect(game.getByRole("group", { name: "Technologies used" })).toContainText("Godot");
+  await expect(game.getByRole("button", { name: /Vote for.*106/ })).toBeVisible();
+  await expect(game.getByRole("img", { name: "Sample revenue tier 4 of 5" })).toBeVisible();
   await expect(game.getByText("$800", { exact: true })).toBeVisible();
   await expect(page.getByRole("article")).toHaveCount(3);
 
   await type.press("ArrowDown");
-  await page.getByRole("option", { name: "اپ موبایل", exact: true }).click();
-  await page.getByRole("combobox", { name: "دسته‌بندی" }).click();
-  await page.getByRole("option", { name: "طراحی", exact: true }).click();
+  await page.getByRole("option", { name: "Mobile app", exact: true }).click();
+  await page.getByRole("combobox", { name: "Category" }).click();
+  await page.getByRole("option", { name: "Design", exact: true }).click();
   const mobile = page.getByRole("article").filter({ has: page.getByRole("heading", { name: "سفرک" }) });
   await expect(page.getByRole("article")).toHaveCount(1);
   await expect(mobile.locator('img[src="/previews/safar.webp"]')).toBeVisible();
   await mobile.getByRole("heading", { name: "سفرک" }).click();
-  const back = page.getByRole("link", { name: "همه پروژه‌ها" });
+  const back = page.getByRole("link", { name: "All projects" });
   await expect(back).toBeVisible();
   const headerPreceded = await back.evaluate((link) => Boolean(link.compareDocumentPosition(
     document.querySelector("main h1")!,
   ) & Node.DOCUMENT_POSITION_FOLLOWING));
   expect(headerPreceded).toBe(true);
-  await expect(page.getByRole("navigation", { name: "بخش‌های پروژه" })).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Project sections" })).toBeVisible();
   await expect(page.locator("[data-crest-apex]")).toBeVisible();
-  await expect(page.getByRole("img", { name: "برنامهٔ سفر و نقشهٔ مکان‌های ذخیره‌شده در سفرک" })).toBeVisible();
-  await page.getByRole("button", { name: "طبیعت و مسیرهای گردش" }).click();
-  const photo = page.getByRole("img", { name: "طبیعت و مسیرهای گردش" });
+  await expect(page.getByRole("img", { name: "Safar travel planner and saved places map" })).toBeVisible();
+  await page.getByRole("button", { name: "Nature and hiking trails" }).click();
+  const photo = page.getByRole("img", { name: "Nature and hiking trails" });
   await expect(photo).toBeVisible();
   await expect.poll(() => photo.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
-  await expect(page.getByRole("img", { name: /ماه ۶، \$400/ })).toBeVisible();
+  await expect(page.getByRole("img", { name: /Month 6, \$400/ })).toBeVisible();
   const thread = page.getByRole("article").filter({ has: page.getByRole("heading", { name: "بازخورد آزمایشی برای سفرک" }) });
-  await thread.getByText("۲ پاسخ").click();
-  await expect(thread.getByRole("list", { name: "پاسخ‌ها" }).getByRole("listitem")).toHaveCount(2);
+  await thread.getByText("2 replies").click();
+  await expect(thread.getByRole("list", { name: "Replies" }).getByRole("listitem")).toHaveCount(2);
 });

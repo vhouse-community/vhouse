@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, ArrowUpLeft, ChevronsUpDown } from "lucide-react";
+import { ArrowRight, ArrowUpRight, ChevronsUpDown } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { api } from "../../lib/api";
@@ -11,7 +11,7 @@ import { ProjectCard } from "../feature/shared";
 import styles from "./home.module.css";
 
 const categories = Object.entries(categoryLabels) as [Category, string][];
-const persianNumbers = new Intl.NumberFormat("fa-IR");
+const numberFormatter = new Intl.NumberFormat("en-US");
 
 type Sort = "top" | "new";
 type FeedState =
@@ -58,70 +58,70 @@ export function LaunchFeed() {
   return (
     <section className={`shell ${styles.launches}`} id="launches" aria-labelledby="launches-title" tabIndex={-1}>
       <div className={styles.sectionHeading}>
-        <h2 id="launches-title">تازه‌های این هفته</h2>
-        <Link className={styles.sectionLink} href="/projects">همه پروژه‌ها <ArrowUpLeft size={16} aria-hidden /></Link>
+        <h2 id="launches-title">This week's launches</h2>
+        <Link className={styles.sectionLink} href="/projects">All projects <ArrowUpRight size={16} aria-hidden /></Link>
       </div>
       <div className={styles.filterBar}>
-        <div className={styles.filters} role="group" aria-label="دسته‌بندی پروژه‌ها">
-          <button ref={allCategoriesButton} type="button" aria-pressed={category === "all"} onClick={() => setCategory("all")}>همه</button>
+        <div className={styles.filters} role="group" aria-label="Project categories">
+          <button ref={allCategoriesButton} type="button" aria-pressed={category === "all"} onClick={() => setCategory("all")}>All</button>
           {categories.map(([value, label]) => (
             <button key={value} type="button" aria-pressed={category === value} onClick={() => setCategory(value)}>{label}</button>
           ))}
         </div>
         <label className={styles.sort}>
-          <span className={styles.hidden}>نوع پروژه</span>
+          <span className={styles.hidden}>Project type</span>
           <select value={kind} onChange={(event) => setKind(event.target.value)}>
-            <option value="">همه نوع‌ها</option>
+            <option value="">All types</option>
             {Object.entries(projectKindLabels).map(([key, label]) => <option value={key} key={key}>{label}</option>)}
           </select>
           <ChevronsUpDown size={14} aria-hidden />
         </label>
         <label className={styles.sort}>
-          <span className={styles.hidden}>مرتب‌سازی پروژه‌ها</span>
+          <span className={styles.hidden}>Sort projects</span>
           <select value={sort} onChange={(event) => setSort(event.target.value as Sort)}>
-            <option value="top">بیشترین رأی</option>
-            <option value="new">تازه‌ترین</option>
+            <option value="top">Most votes</option>
+            <option value="new">Newest</option>
           </select>
           <ChevronsUpDown size={14} aria-hidden />
         </label>
       </div>
       {feed.status === "loading" && (
         <div role="status" className={styles.placeholder}>
-          <span className={styles.hidden}>در حال بارگذاری پروژه‌ها</span>
+          <span className={styles.hidden}>Loading projects</span>
           <div /><div /><div />
         </div>
       )}
       {feed.status === "error" && (
         <div className={styles.feedState} role="alert">
-          پروژه‌ها بارگذاری نشدن.
+          Could not load projects.
           <button type="button" className={styles.retry} onClick={() => {
             allCategoriesButton.current?.focus();
             setFeed({ status: "loading" });
             setRetry((value) => value + 1);
-          }}>دوباره امتحان کن</button>
+          }}>Try again</button>
         </div>
       )}
       {feed.status === "loaded" && filtered.length === 0 && (
         <div className={styles.feedState} role="status">
           {projects.length === 0 ? (
-            <>این هفته هنوز چیزی منتشر نشده. <Link className={styles.sectionLink} href="/submit">اولین نفر باش <ArrowLeft size={14} aria-hidden /></Link></>
+            <>Nothing has launched this week yet. <Link className={styles.sectionLink} href="/submit">Be the first to launch <ArrowRight size={14} aria-hidden /></Link></>
           ) : (
-            <>این هفته توی این دسته محصولی منتشر نشده. <button className={styles.retry} type="button" onClick={() => {
+            <>Nothing launched in this category this week. <button className={styles.retry} type="button" onClick={() => {
               allCategoriesButton.current?.focus();
               setCategory("all");
               setKind("");
-            }}>دیدن همه دسته‌ها</button></>
+            }}>View all categories</button></>
           )}
         </div>
       )}
       {earlierWinner && (
         <section className={styles.monthlyPick} aria-labelledby="earlier-winner-title">
-          <h3 id="earlier-winner-title">پروژهٔ برتر این ماه</h3>
+          <h3 id="earlier-winner-title">Top project this month</h3>
           <ProjectCard project={earlierWinner} monthlyWinner onVote={(result) => updateVote(earlierWinner.slug, result)} />
         </section>
       )}
       {filtered.length > 0 && (
-        <section aria-label="محصولات این هفته">
+        <section aria-label="This week's products">
           <div className={styles.launchGrid}>
             {filtered.map((project) => (
               <ProjectCard key={project.slug} project={project} rank={ranks.get(project.slug)}
@@ -131,7 +131,7 @@ export function LaunchFeed() {
         </section>
       )}
       {feed.status === "loaded" && filtered.length > 0 && (
-        <p role="status" className={styles.hidden}>{persianNumbers.format(filtered.length)} محصول</p>
+        <p role="status" className={styles.hidden}>{numberFormatter.format(filtered.length)} Product</p>
       )}
     </section>
   );

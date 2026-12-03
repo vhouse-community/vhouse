@@ -8,13 +8,13 @@ test("discover a launch and find its maker with command search", async ({ page }
   });
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
-  await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
-  await expect(page.getByRole("heading", { level: 1 })).toContainText("تنهایی نه.");
-  await expect(page.getByRole("heading", { name: "تازه‌های این هفته" })).toBeVisible();
+  await expect(page.locator("html")).toHaveAttribute("dir", "ltr");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Build together.");
+  await expect(page.getByRole("heading", { name: "This week's launches" })).toBeVisible();
   await expect(page.locator('a[href="/projects/hamnevesht"]').first()).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   expect(hydrationWarnings).toEqual([]);
-  await page.getByRole("button", { name: "طراحی", exact: true }).click();
+  await page.getByRole("button", { name: "Design", exact: true }).click();
   await expect(page.locator('a[href="/projects/pixelbaz"]').first()).toBeVisible();
   await expect(page.locator('a[href="/projects/hamnevesht"]')).toHaveCount(0);
 
@@ -31,50 +31,50 @@ test("discover a launch and find its maker with command search", async ({ page }
   await page.goto("/projects?q=Markdown");
   await expect(page.getByRole("heading", { name: "هم‌نوشت" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "کارگاه" })).toHaveCount(0);
-  await page.getByRole("combobox", { name: "دسته‌بندی" }).click();
-  await page.getByRole("option", { name: "طراحی", exact: true }).click();
-  await expect(page.getByRole("status")).toContainText("پروژه‌ای");
+  await page.getByRole("combobox", { name: "Category" }).click();
+  await page.getByRole("option", { name: "Design", exact: true }).click();
+  await expect(page.getByRole("status")).toContainText("No projects");
 });
 
 test("register, publish, vote, measure visits and edit a project", async ({ page }) => {
   await page.goto("/register?next=%2Fsubmit");
-  await page.getByLabel("نام", { exact: true }).fill("سازنده آزمایشی");
-  await page.getByLabel("نام کاربری").fill("browser-maker");
-  await page.getByLabel("ایمیل").fill("browser-maker@example.test");
-  await page.getByLabel("رمز عبور").fill("Example-password-2026");
-  await page.getByRole("button", { name: "ثبت‌نام", exact: true }).click();
+  await page.getByLabel("Name", { exact: true }).fill("سازنده آزمایشی");
+  await page.getByLabel("Username").fill("browser-maker");
+  await page.getByLabel("Email").fill("browser-maker@example.test");
+  await page.getByLabel("Password").fill("Example-password-2026");
+  await page.getByRole("button", { name: "Sign up", exact: true }).click();
 
   await expect(page).toHaveURL(/\/submit$/);
-  await page.getByLabel("نام محصول").fill("یادداشت آزمایشی");
-  await page.getByLabel("معرفی کوتاه").fill("یک ابزار آزمایشی برای یادداشت تیم");
-  await page.getByLabel("درباره محصول").fill("این محصول آزمایشی برای بررسی فرم انتشار شیپ‌آی‌آر است.");
-  await page.getByLabel("دسته‌بندی").selectOption("dev");
-  await page.getByLabel("مرحله توسعه").selectOption("beta");
-  await page.getByLabel("لینک محصول").fill("https://example.com/");
-  await page.getByLabel("فناوری‌ها").fill("TypeScript, SQLite");
+  await page.getByLabel("Product name").fill("یادداشت آزمایشی");
+  await page.getByLabel("Short description").fill("یک ابزار آزمایشی برای یادداشت تیم");
+  await page.getByLabel("About the product").fill("این محصول آزمایشی برای بررسی فرم انتشار شیپ‌آی‌آر است.");
+  await page.getByLabel("Category").selectOption("dev");
+  await page.getByLabel("Development stage").selectOption("beta");
+  await page.getByLabel("Product link").fill("https://example.com/");
+  await page.getByLabel("Technologies").fill("TypeScript, SQLite");
 
-  const uploads = page.getByLabel("افزودن تصاویر");
+  const uploads = page.getByLabel("Add images");
   await uploads.setInputFiles([
     resolve("apps/web/public/sections/projects.webp"),
     resolve("apps/web/public/sections/resources.webp"),
   ]);
-  await expect(page.getByRole("button", { name: "حذف تصویر ۲" })).toBeVisible();
-  await page.getByRole("button", { name: "انتخاب تصویر ۲ به عنوان کاور" }).click();
+  await expect(page.getByRole("button", { name: "Remove image 2" })).toBeVisible();
+  await page.getByRole("button", { name: "Select image 2 as cover" }).click();
 
   const viewResponse = page.waitForResponse((response) => response.url().endsWith("/event") && response.status() === 204);
-  await page.getByRole("button", { name: "انتشار محصول" }).click();
+  await page.getByRole("button", { name: "Publish product" }).click();
   await expect(page.getByRole("heading", { name: "یادداشت آزمایشی", level: 1 })).toBeVisible();
   await viewResponse;
-  const gallery = page.getByRole("region", { name: "تصاویر پروژه" });
-  const picker = gallery.getByRole("group", { name: "انتخاب تصویر" });
-  const coverUrl = await picker.getByRole("button", { name: "تصویر ۱" }).locator("img").getAttribute("src");
+  const gallery = page.getByRole("region", { name: "Project images" });
+  const picker = gallery.getByRole("group", { name: "Select an image" });
+  const coverUrl = await picker.getByRole("button", { name: "Image 1" }).locator("img").getAttribute("src");
   await expect(picker.getByRole("button")).toHaveCount(2);
-  await picker.getByRole("button", { name: "تصویر ۲" }).click();
-  const selectedImage = gallery.getByRole("img", { name: "تصویر ۲ از یادداشت آزمایشی" });
+  await picker.getByRole("button", { name: "Image 2" }).click();
+  const selectedImage = gallery.getByRole("img", { name: "Image 2 of یادداشت آزمایشی" });
   await expect(selectedImage).toBeVisible();
   await expect.poll(() => selectedImage.evaluate((element: HTMLImageElement) => element.naturalWidth)).toBeGreaterThan(0);
 
-  const vote = page.getByRole("button", { name: /رأی به/ });
+  const vote = page.getByRole("button", { name: /Vote for/ });
   await vote.click();
   await expect(vote).toHaveAttribute("aria-pressed", "true");
   await page.reload();
@@ -84,7 +84,7 @@ test("register, publish, vote, measure visits and edit a project", async ({ page
   await page.route("https://example.com/", (route) => route.fulfill({ body: "ShipIR test destination" }));
   const clickResponse = page.waitForResponse((response) =>
     response.url().endsWith("/event") && response.request().postDataJSON().kind === "click");
-  await page.getByRole("link", { name: "دیدن محصول", exact: true }).click();
+  await page.getByRole("link", { name: "Visit product", exact: true }).click();
   expect((await clickResponse).status()).toBe(204);
 
   await page.goto("/dashboard");
@@ -92,18 +92,18 @@ test("register, publish, vote, measure visits and edit a project", async ({ page
   const metrics = await (await page.request.get("/api/dashboard")).json();
   expect(metrics).toMatchObject([{ slug: projectPath.split("/").pop(), views: 1, clicks: 1, votes: 1 }]);
   await page.locator('a[href^="/submit?edit="]').click();
-  await page.getByLabel("نام محصول").fill("یادداشت تیمی آزمایشی");
-  await page.getByRole("button", { name: "حذف تصویر ۲" }).click();
-  await page.getByRole("button", { name: "ذخیره تغییرات" }).click();
+  await page.getByLabel("Product name").fill("یادداشت تیمی آزمایشی");
+  await page.getByRole("button", { name: "Remove image 2" }).click();
+  await page.getByRole("button", { name: "Save changes" }).click();
   await expect(page).toHaveURL(new RegExp(`${projectPath}$`));
   await expect(page.getByRole("heading", { name: "یادداشت تیمی آزمایشی", level: 1 })).toBeVisible();
   await expect(gallery.getByRole("img")).toHaveAttribute("src", coverUrl!);
   await expect(picker).toHaveCount(0);
-  await page.getByText("گزارش پیشرفت اضافه کن", { exact: true }).click();
+  await page.getByText("Add a build update", { exact: true }).click();
   const buildLog = page.locator("#build-log");
-  await buildLog.getByLabel("عنوان").fill("اولین گزارش این پروژه");
-  await buildLog.getByLabel("متن", { exact: true }).fill("نسخه آزمایشی حالا آماده بررسی و دریافت بازخورده.");
-  await buildLog.getByRole("button", { name: "ثبت پیشرفت" }).click();
+  await buildLog.getByLabel("Title").fill("اولین گزارش این پروژه");
+  await buildLog.getByLabel("Body", { exact: true }).fill("نسخه آزمایشی حالا آماده بررسی و دریافت بازخورده.");
+  await buildLog.getByRole("button", { name: "Post update" }).click();
   await expect(buildLog.getByRole("heading", { name: "اولین گزارش این پروژه" })).toBeVisible();
   await page.goto("/profile");
   await page.getByRole("link", { name: /سازنده آزمایشی/ }).click();
@@ -114,62 +114,67 @@ test("register, publish, vote, measure visits and edit a project", async ({ page
 
 test("sign in, post help and publish a project build update", async ({ page }) => {
   await page.goto("/login?next=%2Fhelp");
-  await page.getByLabel("ایمیل").fill("maker@shipir.local");
-  await page.getByLabel("رمز عبور").fill("ShipIR-demo-2026");
-  await page.locator("form").getByRole("button", { name: "ورود" }).click();
+  await page.getByLabel("Email").fill("maker@shipir.local");
+  await page.getByLabel("Password").fill("ShipIR-demo-2026");
+  await page.locator("form").getByRole("button", { name: "Sign in" }).click();
   await expect(page).toHaveURL(/\/help$/);
   const linkedRequest = page.locator("#post-demo-help-pixelbaz");
   await expect(linkedRequest.getByRole("link", { name: "GitHub", exact: true })).toHaveAttribute("href", "https://github.com/piskelapp/piskel");
-  await expect(linkedRequest.getByText("متن‌باز", { exact: true })).toBeVisible();
-  await expect(linkedRequest.getByRole("link", { name: "تصویر پیکسل‌باز" })).toHaveAttribute("href", "/projects/pixelbaz");
-  await page.getByRole("combobox", { name: "پروژه", exact: true }).selectOption("pixelbaz");
+  await expect(linkedRequest.getByText("Open source", { exact: true })).toBeVisible();
+  await expect(linkedRequest.getByRole("link", { name: "Image پیکسل‌باز" })).toHaveAttribute("href", "/projects/pixelbaz");
+  await page.getByRole("combobox", { name: "Project", exact: true }).selectOption("pixelbaz");
 
-  await page.getByLabel("عنوان").fill("برای آزمایش نسخه فارسی کمک می‌خوام");
-  await page.getByLabel("چه کمکی لازم داری؟").fill("لطفاً جست‌وجو و ورودی فارسی نسخه آزمایشی رو بررسی کن.");
-  await page.getByRole("button", { name: "ثبت درخواست" }).click();
+  await page.getByLabel("Title").fill("برای آزمایش نسخه فارسی کمک می‌خوام");
+  await page.getByLabel("What help do you need?").fill("لطفاً جست‌وجو و ورودی فارسی نسخه آزمایشی رو بررسی کن.");
+  await page.getByRole("button", { name: "Post request" }).click();
   const help = page.getByRole("article").filter({ has: page.getByRole("heading", { name: "برای آزمایش نسخه فارسی کمک می‌خوام" }) });
   await expect(help).toBeVisible();
   await expect(help.getByRole("link", { name: "GitHub", exact: true })).toBeVisible();
   await help.locator("summary").click();
-  await help.getByLabel("پاسخت").fill("می‌تونم نسخه فارسی رو روی موبایل امتحان کنم.");
-  await help.getByRole("button", { name: "ارسال پاسخ" }).click();
-  await expect(help.getByRole("status").filter({ hasText: "پاسخت منتشر شد." })).toBeVisible();
+  await help.getByLabel("Your reply").fill("می‌تونم نسخه فارسی رو روی موبایل امتحان کنم.");
+  await help.getByRole("button", { name: "Post reply" }).click();
+  await expect(help.getByRole("status").filter({ hasText: "Your reply is live." })).toBeVisible();
   await expect(help.getByText("می‌تونم نسخه فارسی رو روی موبایل امتحان کنم.")).toBeVisible();
 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/community");
-  await page.getByRole("button", { name: "کی هستی و چی می‌سازی؟" }).click();
-  await expect(page.getByLabel("عنوان")).toHaveValue("سلام، من تازه عضو شدم");
-  await page.getByRole("button", { name: "برای ایده‌ات چه بازخوردی می‌خوای؟" }).click();
-  await expect(page.getByLabel("متن", { exact: true })).toHaveValue(/ایده‌ام برای چه کسی/);
-  await page.getByLabel("عنوان").fill("تجربه عرضه ابزار توسعه");
-  await page.getByLabel("متن", { exact: true }).fill("برای نسخه آزمایشی از چه کانالی بازخورد گرفتین؟");
-  await page.getByRole("button", { name: "شروع گفتگو" }).click();
+  await page.getByRole("button", { name: "Who are you, and what are you building?" }).click();
+  await expect(page.getByLabel("Title")).toHaveValue("Hi, I'm new here");
+  await page.getByRole("button", { name: "What feedback would help your idea?" }).click();
+  await expect(page.getByLabel("Body", { exact: true })).toHaveValue(/Who is this for/);
+  await expect(page.getByLabel("Post type")).toHaveValue("feedback");
+  await page.getByLabel("Post type").selectOption("idea");
+  await page.getByLabel("Related project (optional)").selectOption("hamnevesht");
+  await page.getByLabel("Title").fill("تجربه عرضه ابزار توسعه");
+  await page.getByLabel("Body", { exact: true }).fill("برای نسخه آزمایشی از چه کانالی بازخورد گرفتین؟");
+  await page.getByRole("button", { name: "Start a discussion" }).click();
   await page.getByRole("link", { name: "تجربه عرضه ابزار توسعه", exact: true }).click();
   await expect(page).toHaveURL(/\/community\/posts\//);
   await expect(page.getByRole("heading", { name: "تجربه عرضه ابزار توسعه", level: 1 })).toBeVisible();
-  await page.getByLabel("پاسخت").fill("از سازنده‌های جامعه برای تست نسخهٔ اول دعوت کن.");
-  await page.getByRole("button", { name: "ارسال پاسخ" }).click();
+  await expect(page.getByText("Share an idea", { exact: true })).toBeVisible();
+  await expect(page.getByRole("group", { name: "Related project" }).getByRole("link", { name: "هم‌نوشت", exact: true })).toHaveAttribute("href", "/projects/hamnevesht");
+  await page.getByLabel("Your reply").fill("از سازنده‌های جامعه برای تست نسخهٔ اول دعوت کن.");
+  await page.getByRole("button", { name: "Post reply" }).click();
   await expect(page.getByText("از سازنده‌های جامعه برای تست نسخهٔ اول دعوت کن.")).toBeVisible();
   await page.reload();
   await expect(page.getByText("از سازنده‌های جامعه برای تست نسخهٔ اول دعوت کن.")).toBeVisible();
-  await page.getByRole("link", { name: "گفتگوهای جامعه" }).click();
+  await page.getByRole("link", { name: "Community discussions" }).click();
 
-  await page.getByRole("link", { name: "گزارش پیشرفت" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "از ایده تا انتشار" })).toBeVisible();
-  await page.getByRole("combobox", { name: "پروژه" }).selectOption("hamnevesht");
-  await page.getByLabel("عنوان").fill("جست‌وجوی یادداشت‌ها آماده شد");
-  await page.getByLabel("متن", { exact: true }).fill("نسخه جدید جست‌وجو با متن فارسی و انگلیسی آماده آزمایشه.");
-  await page.getByRole("button", { name: "ثبت پیشرفت" }).click();
+  await page.getByRole("link", { name: "Build updates" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Build log" })).toBeVisible();
+  await page.getByRole("combobox", { name: "Project" }).selectOption("hamnevesht");
+  await page.getByLabel("Title").fill("جست‌وجوی یادداشت‌ها آماده شد");
+  await page.getByLabel("Body", { exact: true }).fill("نسخه جدید جست‌وجو با متن فارسی و انگلیسی آماده آزمایشه.");
+  await page.getByRole("button", { name: "Post update" }).click();
   await expect(page.getByRole("heading", { name: "جست‌وجوی یادداشت‌ها آماده شد" })).toBeVisible();
   await page.goto("/projects/hamnevesht");
   await expect(page.getByRole("heading", { name: "جست‌وجوی یادداشت‌ها آماده شد" })).toBeVisible();
-  await page.getByText("بازخورد بنویس", { exact: true }).click();
+  await page.getByText("Leave feedback", { exact: true }).click();
   const feedback = page.locator("#feedback");
-  await feedback.getByLabel("عنوان").fill("بازخورد درباره پیش‌نمایش فارسی");
-  await feedback.getByLabel("متن", { exact: true }).fill("نمایش متن فارسی کنار کد خیلی واضح‌تر شده.");
-  await feedback.getByRole("button", { name: "ثبت بازخورد" }).click();
-  await expect(feedback.getByRole("status").filter({ hasText: "بازخوردت منتشر شد." })).toBeVisible();
+  await feedback.getByLabel("Title").fill("بازخورد درباره پیش‌نمایش فارسی");
+  await feedback.getByLabel("Body", { exact: true }).fill("نمایش متن فارسی کنار کد خیلی واضح‌تر شده.");
+  await feedback.getByRole("button", { name: "Post feedback" }).click();
+  await expect(feedback.getByRole("status").filter({ hasText: "Your feedback is live." })).toBeVisible();
   await page.reload();
   await expect(feedback.getByRole("heading", { name: "بازخورد درباره پیش‌نمایش فارسی" })).toBeVisible();
 });
@@ -191,7 +196,7 @@ test("long project text stays within a 320px viewport", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { name, exact: true })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
-  await page.getByRole("link", { name: `دیدن ${name}`, exact: true }).click();
+  await page.getByRole("link", { name: `View ${name}`, exact: true }).click();
   await expect(page).toHaveURL(new RegExp(`/projects/${slug}$`));
   await expect(page.getByText(tagline, { exact: true })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);

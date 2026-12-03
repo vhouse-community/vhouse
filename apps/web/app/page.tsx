@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowDown, ArrowLeft, ArrowUpLeft, HandHelping, MessageCircle, Users } from "lucide-react";
+import { ArrowDown, ArrowRight, ArrowUpRight, HandHelping, MessageCircle, Users } from "lucide-react";
 import { Orbit } from "../components/home/orbit";
 import { LaunchFeed } from "../components/home/launch-feed";
 import { StageWorld } from "../components/home/stage-world";
@@ -11,22 +11,22 @@ const worlds: Stage[] = ["idea", "building", "beta", "live", "growing", "open-so
 const gatheringPlaces = [
   {
     Icon: MessageCircle,
-    title: "بقیه چی می‌سازن؟",
-    label: "گفتگوها",
+    title: "What are makers building?",
+    label: "Discussions",
     href: "/community",
     accent: "violet",
   },
   {
     Icon: HandHelping,
-    title: "یه دست کمک",
-    label: "درخواست‌های کمک",
+    title: "Ask the community",
+    label: "Help requests",
     href: "/help",
     accent: "orange",
   },
   {
     Icon: Users,
-    title: "آدم‌های پشت محصول",
-    label: "دیدن سازنده‌ها",
+    title: "Meet the makers",
+    label: "Meet the makers",
     href: "/makers",
     accent: "blue",
   },
@@ -37,12 +37,12 @@ export default function Home() {
     <div className={styles.home}>
       <section className={`shell ${styles.hero}`} aria-labelledby="hero-title">
         <div className={styles.heroCopy}>
-          <p className={styles.eyebrow}><span aria-hidden /> جامعهٔ مستقل سازنده‌های ایران</p>
-          <h1 id="hero-title">بساز. منتشر کن.<br /><span>تنهایی نه.</span></h1>
-          <p className={styles.intro}>جایی برای آدم‌هایی که ایده‌هاشون رو به محصول تبدیل می‌کنن.</p>
+          <p className={styles.eyebrow}><span aria-hidden /> Iran's independent maker community</p>
+          <h1 id="hero-title">Build it. Ship it.<br /><span>Build together.</span></h1>
+          <p className={styles.intro}>A community for makers turning ideas into products.</p>
           <div className={styles.heroActions}>
-            <Link className={`button primary ${styles.heroButton}`} href="/submit">معرفی محصول <ArrowUpLeft size={19} aria-hidden /></Link>
-            <a className={styles.secondaryLink} href="#launches">تازه‌های این هفته <ArrowDown size={17} aria-hidden /></a>
+            <Link className={`button primary ${styles.heroButton}`} href="/submit">List a product <ArrowUpRight size={19} aria-hidden /></Link>
+            <a className={styles.secondaryLink} href="#launches">This week's launches <ArrowDown size={17} aria-hidden /></a>
           </div>
         </div>
         <div className={styles.heroArt}>
@@ -52,8 +52,8 @@ export default function Home() {
       <LaunchFeed />
       <section className={`shell ${styles.worlds}`} aria-labelledby="worlds-title">
         <div className={styles.sectionHeading}>
-          <h2 id="worlds-title">از ایده تا محصول</h2>
-          <Link className={styles.sectionLink} href="/community?tab=updates">ثبت پیشرفت <ArrowUpLeft size={16} aria-hidden /></Link>
+          <h2 id="worlds-title">From idea to launch</h2>
+          <Link className={styles.sectionLink} href="/community?tab=updates">Post update <ArrowUpRight size={16} aria-hidden /></Link>
         </div>
         <div className={styles.worldGrid}>
           {worlds.map((stage) => (
@@ -67,12 +67,12 @@ export default function Home() {
           ))}
         </div>
       </section>
-      <section className={`shell ${styles.gathering}`} aria-label="جامعه">
+      <section className={`shell ${styles.gathering}`} aria-label="Community">
         {gatheringPlaces.map(({ Icon, title, label, href, accent }) => (
           <article className={styles.gatheringItem} key={href} data-accent={accent}>
             <Icon aria-hidden className={styles.gatheringIcon} size={25} strokeWidth={1.6} />
             <h2>{title}</h2>
-            <Link className={styles.sectionLink} href={href}>{label} <ArrowLeft size={15} aria-hidden /></Link>
+            <Link className={styles.sectionLink} href={href}>{label} <ArrowRight size={15} aria-hidden /></Link>
           </article>
         ))}
       </section>

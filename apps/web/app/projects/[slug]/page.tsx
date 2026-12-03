@@ -10,7 +10,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title: project.name,
     description: project.tagline,
     openGraph: { title: project.name, description: project.tagline, locale: "fa_IR", type: "website" },
-  } : { title: "پروژه" };
+  } : { title: "Project" };
 }
 
 export default async function ProjectPage({ params }: Props) {

@@ -12,7 +12,7 @@ export function FilterSelect({ label, value, onChange, options }: {
   options: readonly (readonly [string, string])[];
 }) {
   return (
-    <Select.Root dir="rtl" value={value || "all"} onValueChange={(next) => onChange(next === "all" ? "" : next)}>
+    <Select.Root dir="ltr" value={value || "all"} onValueChange={(next) => onChange(next === "all" ? "" : next)}>
       <Select.Trigger className={styles.trigger} aria-label={label} data-slot="select-trigger">
         <span className={styles.label}>{label}</span>
         <Select.Value />

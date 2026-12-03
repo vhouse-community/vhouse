@@ -158,6 +158,18 @@ test("ShipIR API stores accounts, projects, votes, posts and browser-day totals"
   assert.equal(thread.status, 200);
   assert.deepEqual(await thread.json(), item);
   assert.equal((await request("/posts/missing")).status, 404);
+  const helpTopic = await request("/posts", "POST", {
+    kind: "discussion", topic: "help", title: "Need mobile testers",
+    body: "I'd like feedback from people who use the app on phones.", projectSlug: saved.slug,
+  }, ownerCookie);
+  assert.equal(helpTopic.status, 201);
+  const helpPost = await helpTopic.json();
+  assert.equal(helpPost.topic, "help");
+  assert.equal(helpPost.project.slug, saved.slug);
+  for (const kind of ["discussion", "help"]) {
+    const matchingPosts = await (await request(`/posts?kind=${kind}`)).json();
+    assert.ok(matchingPosts.some((post: { id: string }) => post.id === helpPost.id));
+  }
   assert.equal(item.projectSlug, saved.slug);
   assert.equal(item.project.githubUrl, repositoryUrl);
   assert.equal(item.project.openSource, false);

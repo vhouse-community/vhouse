@@ -1,24 +1,24 @@
 export const categoryLabels = {
-  dev: "ابزار توسعه",
-  productivity: "بهره‌وری",
-  design: "طراحی",
-  ai: "هوش مصنوعی",
-  other: "سایر",
+  dev: "Developer tools",
+  productivity: "Productivity",
+  design: "Design",
+  ai: "AI",
+  other: "Other",
 } as const;
 
 export const stageLabels = {
-  idea: "ایده",
-  building: "در حال ساخت",
-  beta: "نسخه آزمایشی",
-  live: "منتشر شده",
-  growing: "در حال رشد",
-  "open-source": "متن‌باز",
+  idea: "Idea",
+  building: "In development",
+  beta: "Beta",
+  live: "Live",
+  growing: "Growing",
+  "open-source": "Open source",
 } as const;
 
 export const projectKindLabels = {
-  web: "وب‌سایت",
-  mobile: "اپ موبایل",
-  game: "بازی",
+  web: "Website",
+  mobile: "Mobile app",
+  game: "Game",
 } as const;
 
 export type ProjectKind = keyof typeof projectKindLabels;
@@ -59,9 +59,18 @@ export interface Project {
 
 export type PostKind = "discussion" | "help" | "update";
 
+export const postTopicLabels = {
+  help: "Ask for help",
+  feedback: "Request feedback",
+  idea: "Share an idea",
+} as const;
+
+export type PostTopic = keyof typeof postTopicLabels;
+
 export interface Post {
   id: string;
   kind: PostKind;
+  topic?: PostTopic | null;
   title: string;
   body: string;
   createdAt: string;
@@ -88,4 +97,4 @@ export interface ReplyPage {
   nextCursor: string | null;
 }
 
-export const fa = new Intl.NumberFormat("fa-IR").format;
+export const formatNumber = new Intl.NumberFormat("en-US").format;

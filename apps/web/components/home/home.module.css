@@ -10,41 +10,31 @@
   align-items: center;
   min-height: 414px;
   border: 1px solid var(--line);
-  background-color: #0c0e10;
-  background-image: linear-gradient(90deg, transparent 51.6%, #262d20 51.7%, transparent 51.8%);
-}
-
-.hero::before,
-.hero::after {
-  position: absolute;
-  z-index: 2;
-  inset: -1px;
-  pointer-events: none;
-  content: "";
+  border-radius: clamp(20px, 3.2vw, 34px);
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse at 94% 8%, #373061 0%, transparent 57%),
+    radial-gradient(ellipse at 6% 93%, #202b28 0%, transparent 54%),
+    radial-gradient(ellipse at 85% 89%, #192d42 0%, transparent 54%),
+    #10141e;
+  box-shadow: inset 0 1px #ffffff18, 0 22px 72px #0005;
 }
 
 .hero::before {
-  background:
-    linear-gradient(var(--lime), var(--lime)) top right / 11px 1px no-repeat,
-    linear-gradient(var(--lime), var(--lime)) top right / 1px 11px no-repeat,
-    linear-gradient(var(--lime), var(--lime)) bottom left / 11px 1px no-repeat,
-    linear-gradient(var(--lime), var(--lime)) bottom left / 1px 11px no-repeat;
-  opacity: 0.65;
-}
-
-.hero::after {
-  background:
-    linear-gradient(#738056, #738056) top left / 11px 1px no-repeat,
-    linear-gradient(#738056, #738056) top left / 1px 11px no-repeat,
-    linear-gradient(#738056, #738056) bottom right / 11px 1px no-repeat,
-    linear-gradient(#738056, #738056) bottom right / 1px 11px no-repeat;
-  opacity: 0.55;
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  content: "";
+  background: var(--grain) repeat;
+  opacity: .15;
+  mix-blend-mode: soft-light;
 }
 
 .heroCopy {
   position: relative;
   z-index: 1;
-  padding: 44px clamp(28px, 4.25vw, 68px) 48px 0;
+  padding-block: 44px 48px;
+  padding-inline: clamp(28px, 4.25vw, 68px) 0;
 }
 
 .eyebrow {
@@ -437,7 +427,6 @@
 
   .hero {
     grid-template-columns: minmax(0, 1fr);
-    background-image: none;
     min-height: 0;
   }
 

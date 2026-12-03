@@ -13,7 +13,7 @@ The home page pairs a Persian headline on the right with a wireframe orbit on th
 | Cyan | #67C8FA | Technology |
 | Orange | #FF9566 | Requests |
 
-Vazirmatn covers Persian reading text. Geist supports the wordmark and English display text. Geist Mono handles technical labels. Font files are served by the app.
+Atkinson Hyperlegible Next is the interface and display typeface. Vazirmatn supports Persian member content, and Geist Mono handles technical labels. The app serves its fonts locally. Navigation and search use frosted surfaces with solid fallbacks for reduced transparency and higher contrast. The homepage pairs indigo and slate gradients with a fine grain texture.
 
 The original SVGs share fine strokes and geometric projections. Stage art represents idea, building, beta, live, growing and open source. Motion in art preserves card geometry, and reduced-motion preferences suppress animation. Native forms and dialogs provide keyboard controls. Supplement color with readable text or icons for important state changes.
 
