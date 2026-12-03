@@ -31,6 +31,28 @@
   overflow-wrap: anywhere;
 }
 
+.illustratedHeading {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(240px, 360px);
+  align-items: center;
+}
+.illustratedAction { margin-block-start: 16px; }
+.headingArtwork {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border: 1px solid #a78bfa3b;
+  border-radius: 18px;
+  background: #14132b;
+}
+@media (max-width: 600px) {
+  .illustratedHeading { grid-template-columns: minmax(0, 1fr); }
+  .illustratedAction { display: none; }
+  .headingArtwork { max-height: 210px; }
+}
+
 .toolbar {
   display: flex;
   align-items: center;
@@ -600,3 +622,47 @@
   .productActions { width: 100%; }
   .productNav { gap: 4px 13px; }
 }
+
+.projectEditor { max-inline-size: 700px; gap: 24px; }
+.editorSection {
+  display: grid;
+  gap: 16px;
+  min-inline-size: 0;
+  margin: 0;
+  padding: clamp(14px, 3vw, 22px);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface);
+}
+.editorSection legend { padding-inline: 7px; color: var(--ink); font-size: 1.02rem; font-weight: 750; }
+.editorSection small { font-weight: 450; }
+.projectEditor > button { min-height: 48px; border-radius: 13px; }
+.postExcerpt {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 480px) {
+  .projectEditor > button { width: 100%; }
+}
+
+.discussionPrompts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 175px), 1fr)); gap: 8px; }
+.discussionPrompts button {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  justify-self: stretch;
+  min-height: 48px;
+  padding: 8px 10px;
+  border: 1px solid #a78bfa59;
+  border-radius: 12px;
+  background: #a78bfa10;
+  color: var(--ink);
+  text-align: start;
+  font-size: .84rem;
+}
+.discussionPrompts button:hover { background: #a78bfa24; }
+.discussionPrompts svg { flex: none; color: var(--violet); }

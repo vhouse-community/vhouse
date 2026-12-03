@@ -1,7 +1,7 @@
 import { cache } from "react";
 import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
-import type { Maker, Project } from "./types";
+import type { MakerPageData, Post, Project } from "./types";
 
 const apiOrigin = process.env.API_ORIGIN || "http://127.0.0.1:4000";
 
@@ -26,4 +26,7 @@ export const getProjectPage = cache((slug: string) =>
   getPageData<Project>(`/projects/${encodeURIComponent(slug)}`));
 
 export const getMakerPage = cache((handle: string) =>
-  getPageData<Maker & { projects: Project[] }>(`/makers/${encodeURIComponent(handle)}`));
+  getPageData<MakerPageData>(`/makers/${encodeURIComponent(handle)}`));
+
+export const getPostPage = cache((id: string) =>
+  getPageData<Post>(`/posts/${encodeURIComponent(id)}`));

@@ -60,7 +60,7 @@ export function CommandSearch({ onClose, trigger }: {
         key: maker.handle, kind: "maker", title: maker.name, details: `@${maker.handle}`, href: `/makers/${maker.handle}`,
       }))),
       api<Post[]>("/posts?kind=discussion", options).then((posts) => posts.map((post): Result => ({
-        key: post.id, kind: "post", title: post.title, details: post.body, href: `/community#post-${post.id}`,
+        key: post.id, kind: "post", title: post.title, details: post.body, href: `/community/posts/${encodeURIComponent(post.id)}`,
       }))),
     ]).then((responses) => {
       if (controller.signal.aborted) return;
@@ -74,7 +74,7 @@ export function CommandSearch({ onClose, trigger }: {
     normalize(result.title).includes(normalized) || normalize(result.details).includes(normalized)) ?? [];
 
   return (
-    <dialog className="command-dialog" ref={dialogRef} aria-label="جست‌وجوی شیپ‌آی‌آر" onCancel={(event) => { event.preventDefault(); onClose(); }}
+    <dialog className="command-dialog glass-surface" ref={dialogRef} aria-label="جست‌وجوی شیپ‌آی‌آر" onCancel={(event) => { event.preventDefault(); onClose(); }}
       onKeyDown={(event) => {
         if (event.key !== "Escape" || event.nativeEvent.isComposing) return;
         event.preventDefault();

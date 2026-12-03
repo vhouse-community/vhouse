@@ -2,11 +2,13 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
+import { Lightbulb, UserRoundPlus } from "lucide-react";
 import { api } from "../../lib/api";
 import { categoryLabels, projectKindLabels, stageLabels, type Maker, type Post, type Project } from "../../lib/types";
 import { Back, Page, Status, useResource } from "./shared";
 import styles from "./feature.module.css";
+import { ProjectImages, type ImageDraft } from "./project-images";
 
 function formValues(event: FormEvent<HTMLFormElement>) {
   event.preventDefault();
@@ -85,9 +87,12 @@ function ProjectFields({ project }: { project?: Project }) {
   const router = useRouter();
   const [pending, setPending] = useState(false);
   const [failure, setFailure] = useState("");
+  const [images, setImages] = useState<ImageDraft[]>(() => (project?.images ?? []).map((image) => ({ ...image, key: image.id })));
+  const [processing, setProcessing] = useState(false);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     const { tags, ...payload } = Object.fromEntries(formValues(event));
+    if (pending || processing) return;
     const tagList = [...new Set(String(tags ?? "").split(/[,،]/).map((tag) => tag.trim()).filter(Boolean))];
     if (tagList.length > 8 || tagList.some((tag) => tag.length > 32)) {
       setFailure("حداکثر ۸ فناوری بنویس و نام هر کدوم رو تا ۳۲ کاراکتر نگه دار.");
@@ -98,7 +103,8 @@ function ProjectFields({ project }: { project?: Project }) {
     try {
       const saved = await api<Project>(project ? `/projects/${encodeURIComponent(project.slug)}` : "/projects", {
         method: project ? "PATCH" : "POST",
-        body: JSON.stringify({ ...payload, kind: payload.kind || null, repositoryUrl: payload.repositoryUrl || null, tags: tagList }),
+        body: JSON.stringify({ ...payload, kind: payload.kind || null, repositoryUrl: payload.repositoryUrl || null, tags: tagList,
+          images: images.map((image) => "id" in image ? { id: image.id } : { data: image.data }) }),
       });
       router.push(`/projects/${encodeURIComponent(saved.slug)}`);
     } catch (error) {
@@ -109,48 +115,58 @@ function ProjectFields({ project }: { project?: Project }) {
   }
 
   return (
-    <form method="post" onSubmit={submit} className={styles.form}>
-      <label>نام محصول
-        <input name="name" dir="auto" minLength={2} maxLength={80} defaultValue={project?.name} required />
-      </label>
-      <label>معرفی کوتاه
-        <input name="tagline" dir="auto" minLength={5} maxLength={160} defaultValue={project?.tagline} required />
-      </label>
-      <label>درباره محصول
-        <textarea name="description" dir="auto" minLength={10} maxLength={4000} defaultValue={project?.description} required />
-      </label>
-      <div className={styles.pair}>
-        <label>دسته‌بندی
-          <select name="category" defaultValue={project?.category ?? ""} required>
-            <option value="" disabled>انتخاب دسته</option>
-            {Object.entries(categoryLabels).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+    <form method="post" onSubmit={submit} className={`${styles.form} ${styles.projectEditor}`}>
+      <fieldset className={styles.editorSection}>
+        <legend>معرفی محصول</legend>
+        <label>نام محصول
+          <input name="name" dir="auto" minLength={2} maxLength={80} defaultValue={project?.name} required />
+        </label>
+        <label>معرفی کوتاه
+          <input name="tagline" dir="auto" minLength={5} maxLength={160} defaultValue={project?.tagline} required />
+        </label>
+        <label>درباره محصول
+          <textarea name="description" dir="auto" minLength={10} maxLength={4000} defaultValue={project?.description} required />
+        </label>
+      </fieldset>
+      <ProjectImages images={images} onChange={setImages} processing={processing} onProcessing={setProcessing} disabled={pending} />
+      <fieldset className={styles.editorSection}>
+        <legend>دسته‌بندی و فناوری</legend>
+        <div className={styles.pair}>
+          <label>دسته‌بندی
+            <select name="category" defaultValue={project?.category ?? ""} required>
+              <option value="" disabled>انتخاب دسته</option>
+              {Object.entries(categoryLabels).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+            </select>
+          </label>
+          <label>مرحله توسعه
+            <select name="stage" defaultValue={project?.stage ?? "idea"} required>
+              {Object.entries(stageLabels).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+            </select>
+          </label>
+        </div>
+        <label>نوع پروژه
+          <select name="kind" defaultValue={project?.kind ?? ""}>
+            <option value="">مشخص نشده</option>
+            {Object.entries(projectKindLabels).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
           </select>
         </label>
-        <label>مرحله توسعه
-          <select name="stage" defaultValue={project?.stage ?? "idea"} required>
-            {Object.entries(stageLabels).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
-          </select>
+        <label>فناوری‌ها
+          <input name="tags" dir="auto" placeholder="React, TypeScript" defaultValue={project?.tags.join(", ")} aria-describedby="tags-hint" />
+          <small id="tags-hint">تا ۸ فناوری بنویس و با ویرگول از هم جدا کن.</small>
         </label>
-      </div>
-      <label>نوع پروژه
-        <select name="kind" defaultValue={project?.kind ?? ""}>
-          <option value="">مشخص نشده</option>
-          {Object.entries(projectKindLabels).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
-        </select>
-      </label>
-      <label>لینک محصول
-        <input name="website" type="url" dir="ltr" placeholder="https://example.com" defaultValue={project?.website} required />
-      </label>
-      <label>مخزن GitHub <small>اختیاری</small>
-        <input name="repositoryUrl" type="url" dir="ltr" placeholder="https://github.com/owner/repository"
-          defaultValue={project?.repositoryUrl ?? ""} />
-      </label>
-      <label>فناوری‌ها
-        <input name="tags" dir="auto" placeholder="React, TypeScript" defaultValue={project?.tags.join(", ")} aria-describedby="tags-hint" />
-        <small id="tags-hint">تا ۸ فناوری بنویس و با ویرگول از هم جدا کن.</small>
-      </label>
+      </fieldset>
+      <fieldset className={styles.editorSection}>
+        <legend>پیوندهای محصول</legend>
+        <label>لینک محصول
+          <input name="website" type="url" dir="ltr" placeholder="https://example.com" defaultValue={project?.website} required />
+        </label>
+        <label>مخزن GitHub <small>اختیاری</small>
+          <input name="repositoryUrl" type="url" dir="ltr" placeholder="https://github.com/owner/repository"
+            defaultValue={project?.repositoryUrl ?? ""} />
+        </label>
+      </fieldset>
       {failure && <Status error>{failure}</Status>}
-      <button className="button primary" type="submit" disabled={pending}>{pending ? "در حال ذخیره…" : project ? "ذخیره تغییرات" : "انتشار محصول"}</button>
+      <button className="button primary" type="submit" disabled={pending || processing}>{pending ? "در حال ذخیره…" : project ? "ذخیره تغییرات" : "انتشار محصول"}</button>
     </form>
   );
 }
@@ -179,16 +195,38 @@ export function Submit({ edit }: { edit: string }) {
   );
 }
 
-export function PostEditor({ kind, projectSlug, onPublish }: {
+const prompts = [
+  { icon: UserRoundPlus, question: "کی هستی و چی می‌سازی؟", title: "سلام، من تازه عضو شدم", body: "من کی‌ام و روی چی کار می‌کنم؟\nدنبال آشنایی با چه آدم‌هایی هستم؟" },
+  { icon: Lightbulb, question: "برای ایده‌ات چه بازخوردی می‌خوای؟", title: "برای ایده‌ام بازخورد می‌خوام", body: "ایده‌ام برای چه کسی چه مشکلی رو حل می‌کنه؟\nدوست دارم درباره کدوم بخش نظر بگیرم؟" },
+] as const;
+
+export function PostEditor({ kind, projectSlug, fixedProject = false, showPrompts = false, onPublish }: {
   kind: "discussion" | "help" | "update";
   projectSlug?: string;
+  fixedProject?: boolean;
+  showPrompts?: boolean;
   onPublish: (post: Post) => void;
 }) {
+  const titleField = useRef<HTMLInputElement>(null);
+  const bodyField = useRef<HTMLTextAreaElement>(null);
+  const lastPrompt = useRef<(typeof prompts)[number]>(undefined);
+
+  function applyPrompt(prompt: (typeof prompts)[number]) {
+    const title = titleField.current;
+    const body = bodyField.current;
+    if (!title || !body) return;
+    if (!title.value.trim() || title.value === lastPrompt.current?.title) title.value = prompt.title;
+    if (!body.value.trim() || body.value === lastPrompt.current?.body) body.value = prompt.body;
+    lastPrompt.current = prompt;
+    body.focus();
+    body.setSelectionRange(body.value.length, body.value.length);
+  }
+
   const [pending, setPending] = useState(false);
   const [failure, setFailure] = useState("");
   const [notice, setNotice] = useState("");
-  const chooseProject = kind === "update" || !projectSlug;
-  const dashboard = useResource<Project[]>(kind === "update" ? "/dashboard" : chooseProject ? "/projects" : null);
+  const chooseProject = !fixedProject && (kind === "update" || !projectSlug);
+  const dashboard = useResource<Project[]>(chooseProject ? (kind === "update" ? "/dashboard" : "/projects") : null);
   const [selected, setSelected] = useState(projectSlug ?? "");
   const selectedProject = dashboard.data?.some((project) => project.slug === selected) ? selected : "";
   const heading = kind === "help" ? "ثبت درخواست" : kind === "update" ? "ثبت پیشرفت" : projectSlug ? "ثبت بازخورد" : "شروع گفتگو";
@@ -203,7 +241,7 @@ export function PostEditor({ kind, projectSlug, onPublish }: {
     try {
       const post = await api<Post>("/posts", {
         method: "POST",
-        body: JSON.stringify({ kind, ...payload, ...(kind === "discussion" && projectSlug ? { projectSlug } : {}) }),
+        body: JSON.stringify({ kind, ...payload, ...(projectSlug && (fixedProject || kind === "discussion") ? { projectSlug } : {}) }),
       });
       form.reset();
       setSelected(projectSlug ?? "");
@@ -219,6 +257,11 @@ export function PostEditor({ kind, projectSlug, onPublish }: {
   return (
     <form method="post" onSubmit={submit} className={`${styles.panel} ${styles.form}`}>
       <h2>{heading}</h2>
+      {showPrompts && <div className={styles.discussionPrompts} role="group" aria-label="پیشنهاد برای شروع گفتگو">
+        {prompts.map((prompt) => <button key={prompt.question} type="button" onClick={() => applyPrompt(prompt)}>
+          <prompt.icon size={20} aria-hidden /><span>{prompt.question}</span>
+        </button>)}
+      </div>}
       {chooseProject && (
         <label>پروژه
           <select name="projectSlug" value={selectedProject} onChange={(event) => setSelected(event.target.value)} required={kind === "update"}>
@@ -229,14 +272,14 @@ export function PostEditor({ kind, projectSlug, onPublish }: {
         </label>
       )}
       <label>عنوان
-        <input name="title" dir="auto" minLength={4} maxLength={140} required />
+        <input ref={titleField} name="title" dir="auto" minLength={4} maxLength={140} required />
       </label>
       <label>{kind === "help" ? "چه کمکی لازم داری؟" : "متن"}
-        <textarea name="body" dir="auto" minLength={8} maxLength={4000} required />
+        <textarea ref={bodyField} name="body" dir="auto" minLength={8} maxLength={4000} required />
       </label>
       {failure && <Status error>{failure}</Status>}
       {notice && <p className={styles.success} role="status">{notice}</p>}
-      <button type="submit" className="button primary" disabled={pending || (kind === "update" && !dashboard.data?.length)}>{pending ? "در حال انتشار…" : heading}</button>
+      <button type="submit" className="button primary" disabled={pending || (kind === "update" && chooseProject && !dashboard.data?.length)}>{pending ? "در حال انتشار…" : heading}</button>
     </form>
   );
 }

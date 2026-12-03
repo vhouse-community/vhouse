@@ -1,0 +1,37 @@
+"use client";
+
+import { Compass, House, MessagesSquare, UserRound, Users } from "lucide-react";
+import Link from "next/link";
+import type { CSSProperties } from "react";
+
+const destinations = [
+  { href: "/", label: "خانه", icon: House },
+  { href: "/projects", label: "محصولات", icon: Compass },
+  { href: "/community", label: "جامعه", icon: MessagesSquare },
+  { href: "/makers", label: "سازنده‌ها", icon: Users },
+  { href: "/profile", label: "پروفایل", icon: UserRound },
+];
+const profileSections = ["/dashboard", "/login", "/register", "/resources", "/help", "/submit"];
+
+function isWithin(path: string, href: string) {
+  return path === href || (href !== "/" && path.startsWith(`${href}/`));
+}
+
+export function MobileNavigation({ path }: { path: string }) {
+  const activeIndex = destinations.findIndex(({ href }) => isWithin(path, href)
+    || (href === "/profile" && profileSections.some((section) => isWithin(path, section))));
+
+  return (
+    <nav className="mobile-tab-bar glass-surface" aria-label="ناوبری پایین صفحه"
+      style={{ "--active-tab": Math.max(activeIndex, 0) } as CSSProperties}>
+      <span className="mobile-tab-indicator" data-visible={activeIndex >= 0} aria-hidden />
+      {destinations.map(({ href, label, icon: Icon }, index) => (
+        <Link key={href} href={href} className="mobile-tab"
+          aria-current={activeIndex === index ? (path === href ? "page" : "location") : undefined}>
+          <Icon aria-hidden size={21} />
+          <span>{label}</span>
+        </Link>
+      ))}
+    </nav>
+  );
+}

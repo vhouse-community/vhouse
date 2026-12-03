@@ -4,9 +4,17 @@
 
 ShipIR is a Persian-first community for independent makers. Discover this week’s launches, browse projects and makers, share progress, give feedback, and find people to test or build with.
 
+The project is **vhouse** in T3 Code. Its source is on [GitHub](https://github.com/nullxxnerd/build-community). See [AGENTS.md](AGENTS.md) for a guide to working in the repository.
+
+The [standalone API repository](https://github.com/nullxxnerd/shipir-backend) can run independently. To use it with the web app, set the API's `APP_ORIGIN` to the web app's exact origin and set the web app's `API_ORIGIN` to the API address.
+
+## What ShipIR is for
+
+Independent Iranian developers, designers, and small teams can introduce a web app, mobile app, or game to other makers. Readers can explore the project gallery, vote during the Saturday-to-Friday Tehran launch week, or visit a maker’s profile to see their other work. After launch, the project page gives makers a place to post build updates and readers a place to leave feedback. Community discussions and help requests let makers find testers and collaborators.
+
 ## Run locally
 
-Use Node.js 22.12 or later and npm.
+Use Node.js 22.12 or later and npm. From the repository root, run the following for a fresh local checkout. If `apps/api/.env` already exists, keep it and skip the copy.
 
 ```sh
 npm ci
@@ -19,6 +27,8 @@ npm run dev
 Open [localhost:3000](http://localhost:3000). The NestJS API listens on [localhost:4000](http://localhost:4000) and the Next.js app proxies browser requests under `/api`.
 
 To try publishing, voting, feedback, profile editing and analytics, register a new account or use the local seed account `maker@shipir.local` with password `ShipIR-demo-2026`. The seed is for local development. It includes fictional makers, projects, activity and vote counts.
+
+For a first walkthrough, browse this week’s launches and open a project page. Sign in, submit a project, and use the maker dashboard to edit it. Visit the community to see how discussions, build updates, and requests for help fit into the experience.
 
 For a server deployment, use [the Docker Compose deployment guide](docs/DEPLOYMENT.md). It covers PostgreSQL migrations, Caddy, HTTPS and backups.
 

@@ -11,6 +11,7 @@
 - Launch weeks run Saturday through Friday in Tehran.
 - Sessions use opaque tokens in HTTP-only cookies. The database stores token hashes and expires sessions. Passwords use salted scrypt.
 - Authenticated makers can publish products and edit their own projects. Votes are unique per maker and project. Build updates are tied to a project that the author owns.
+- Project images are stored with their product in the database. The editor compresses each image and submits the gallery with the product, so changes save together. Apply the project image migration before deploying this API against an existing PostgreSQL database.
 - Makers can edit their public display name and bio. Public profiles and project detail pages render on the server, include page metadata, and return HTTP 404 for unknown IDs.
 - Signed-in makers can post project feedback or reply to a discussion, help request, or build update. Reply lists fetch 30 at a time and can load older replies.
 - The API limits authentication attempts and other writes by trusted client IP. Its in-memory limit applies to one API process, so multiple replicas need a shared limiter. The readiness endpoint checks connectivity to the database.

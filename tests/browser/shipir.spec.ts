@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { resolve } from "node:path";
 
 test("discover a launch and find its maker with command search", async ({ page }) => {
   const hydrationWarnings: string[] = [];
@@ -52,10 +53,26 @@ test("register, publish, vote, measure visits and edit a project", async ({ page
   await page.getByLabel("لینک محصول").fill("https://example.com/");
   await page.getByLabel("فناوری‌ها").fill("TypeScript, SQLite");
 
+  const uploads = page.getByLabel("افزودن تصاویر");
+  await uploads.setInputFiles([
+    resolve("apps/web/public/sections/projects.webp"),
+    resolve("apps/web/public/sections/resources.webp"),
+  ]);
+  await expect(page.getByRole("button", { name: "حذف تصویر ۲" })).toBeVisible();
+  await page.getByRole("button", { name: "انتخاب تصویر ۲ به عنوان کاور" }).click();
+
   const viewResponse = page.waitForResponse((response) => response.url().endsWith("/event") && response.status() === 204);
   await page.getByRole("button", { name: "انتشار محصول" }).click();
   await expect(page.getByRole("heading", { name: "یادداشت آزمایشی", level: 1 })).toBeVisible();
   await viewResponse;
+  const gallery = page.getByRole("region", { name: "تصاویر پروژه" });
+  const picker = gallery.getByRole("group", { name: "انتخاب تصویر" });
+  const coverUrl = await picker.getByRole("button", { name: "تصویر ۱" }).locator("img").getAttribute("src");
+  await expect(picker.getByRole("button")).toHaveCount(2);
+  await picker.getByRole("button", { name: "تصویر ۲" }).click();
+  const selectedImage = gallery.getByRole("img", { name: "تصویر ۲ از یادداشت آزمایشی" });
+  await expect(selectedImage).toBeVisible();
+  await expect.poll(() => selectedImage.evaluate((element: HTMLImageElement) => element.naturalWidth)).toBeGreaterThan(0);
 
   const vote = page.getByRole("button", { name: /رأی به/ });
   await vote.click();
@@ -76,9 +93,23 @@ test("register, publish, vote, measure visits and edit a project", async ({ page
   expect(metrics).toMatchObject([{ slug: projectPath.split("/").pop(), views: 1, clicks: 1, votes: 1 }]);
   await page.locator('a[href^="/submit?edit="]').click();
   await page.getByLabel("نام محصول").fill("یادداشت تیمی آزمایشی");
+  await page.getByRole("button", { name: "حذف تصویر ۲" }).click();
   await page.getByRole("button", { name: "ذخیره تغییرات" }).click();
   await expect(page).toHaveURL(new RegExp(`${projectPath}$`));
   await expect(page.getByRole("heading", { name: "یادداشت تیمی آزمایشی", level: 1 })).toBeVisible();
+  await expect(gallery.getByRole("img")).toHaveAttribute("src", coverUrl!);
+  await expect(picker).toHaveCount(0);
+  await page.getByText("گزارش پیشرفت اضافه کن", { exact: true }).click();
+  const buildLog = page.locator("#build-log");
+  await buildLog.getByLabel("عنوان").fill("اولین گزارش این پروژه");
+  await buildLog.getByLabel("متن", { exact: true }).fill("نسخه آزمایشی حالا آماده بررسی و دریافت بازخورده.");
+  await buildLog.getByRole("button", { name: "ثبت پیشرفت" }).click();
+  await expect(buildLog.getByRole("heading", { name: "اولین گزارش این پروژه" })).toBeVisible();
+  await page.goto("/profile");
+  await page.getByRole("link", { name: /سازنده آزمایشی/ }).click();
+  await expect(page).toHaveURL(/\/makers\/browser-maker$/);
+  await expect(page.getByRole("heading", { name: "یادداشت تیمی آزمایشی" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "اولین گزارش این پروژه" })).toHaveAttribute("href", /^\/community\/posts\//);
 });
 
 test("sign in, post help and publish a project build update", async ({ page }) => {
@@ -105,11 +136,24 @@ test("sign in, post help and publish a project build update", async ({ page }) =
   await expect(help.getByRole("status").filter({ hasText: "پاسخت منتشر شد." })).toBeVisible();
   await expect(help.getByText("می‌تونم نسخه فارسی رو روی موبایل امتحان کنم.")).toBeVisible();
 
+  await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/community");
+  await page.getByRole("button", { name: "کی هستی و چی می‌سازی؟" }).click();
+  await expect(page.getByLabel("عنوان")).toHaveValue("سلام، من تازه عضو شدم");
+  await page.getByRole("button", { name: "برای ایده‌ات چه بازخوردی می‌خوای؟" }).click();
+  await expect(page.getByLabel("متن", { exact: true })).toHaveValue(/ایده‌ام برای چه کسی/);
   await page.getByLabel("عنوان").fill("تجربه عرضه ابزار توسعه");
   await page.getByLabel("متن", { exact: true }).fill("برای نسخه آزمایشی از چه کانالی بازخورد گرفتین؟");
   await page.getByRole("button", { name: "شروع گفتگو" }).click();
-  await expect(page.getByRole("heading", { name: "تجربه عرضه ابزار توسعه" })).toBeVisible();
+  await page.getByRole("link", { name: "تجربه عرضه ابزار توسعه", exact: true }).click();
+  await expect(page).toHaveURL(/\/community\/posts\//);
+  await expect(page.getByRole("heading", { name: "تجربه عرضه ابزار توسعه", level: 1 })).toBeVisible();
+  await page.getByLabel("پاسخت").fill("از سازنده‌های جامعه برای تست نسخهٔ اول دعوت کن.");
+  await page.getByRole("button", { name: "ارسال پاسخ" }).click();
+  await expect(page.getByText("از سازنده‌های جامعه برای تست نسخهٔ اول دعوت کن.")).toBeVisible();
+  await page.reload();
+  await expect(page.getByText("از سازنده‌های جامعه برای تست نسخهٔ اول دعوت کن.")).toBeVisible();
+  await page.getByRole("link", { name: "گفتگوهای جامعه" }).click();
 
   await page.getByRole("link", { name: "گزارش پیشرفت" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "از ایده تا انتشار" })).toBeVisible();

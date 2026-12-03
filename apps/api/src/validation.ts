@@ -54,6 +54,23 @@ export function projectRepository(repositoryUrl: string | null, website: string)
   return repositoryUrl ?? (isGitHubRepository(website) ? website : null);
 }
 
+const maxProjectImageBytes = 512 * 1024;
+const imageError = "تصویر باید WebP یا JPEG معتبر و حداکثر ۵۱۲ کیلوبایت باشد.";
+const uploadedImage = z.object({
+  data: z.base64({ error: imageError }).max(Math.ceil(maxProjectImageBytes / 3) * 4, imageError),
+}).transform(({ data }, context) => {
+  const bytes = Buffer.from(data, "base64");
+  const webp = bytes.length >= 20 && bytes.toString("latin1", 0, 4) === "RIFF"
+    && bytes.toString("latin1", 8, 12) === "WEBP" && bytes.readUInt32LE(4) === bytes.length - 8;
+  const jpeg = bytes.length >= 4 && bytes[0] === 0xff && bytes[1] === 0xd8
+    && bytes[2] === 0xff && bytes.at(-2) === 0xff && bytes.at(-1) === 0xd9;
+  if (bytes.length > maxProjectImageBytes || (!webp && !jpeg)) {
+    context.addIssue({ code: "custom", message: imageError });
+    return z.NEVER;
+  }
+  return { data: bytes, mimeType: webp ? "image/webp" : "image/jpeg" };
+});
+
 export const projectInput = z.object({
   name: text(2, 80, "نام محصول باید ۲ تا ۸۰ نویسه داشته باشد."),
   tagline: text(5, 160, "معرفی کوتاه باید ۵ تا ۱۶۰ نویسه داشته باشد."),
@@ -63,6 +80,7 @@ export const projectInput = z.object({
   stage,
   website,
   repositoryUrl: z.string().trim().max(2048).refine(isGitHubRepository, { error: "لینک کامل مخزن GitHub رو وارد کن." }).nullish(),
+  images: z.array(z.union([z.object({ id: z.cuid() }).strict(), uploadedImage])).max(5, "حداکثر ۵ تصویر اضافه کن.").optional(),
   tags: z.array(text(1, 32, "طول هر برچسب باید ۱ تا ۳۲ نویسه باشد.")).max(8)
     .transform((items) => [...new Set(items)]),
 });

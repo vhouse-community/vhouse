@@ -22,7 +22,7 @@ const directories = [
 
 export default function ResourcesPage() {
   return (
-    <Page title="منابع" description="جاهایی برای کشف پروژه‌ها، گرفتن بازخورد و پیدا کردن آدم‌های هم‌مسیر.">
+    <Page artwork="/sections/resources.webp" title="منابع" description="جاهایی برای کشف پروژه‌ها، گرفتن بازخورد و پیدا کردن آدم‌های هم‌مسیر.">
       {directories.map((directory) => (
         <section key={directory.title} className={styles.resources}>
           <h2 className={styles.subheading}>{directory.title}</h2>

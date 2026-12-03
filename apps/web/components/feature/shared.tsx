@@ -16,25 +16,29 @@ import { ProjectRank } from "../ranking/project-rank";
 import rankStyles from "../ranking/ranking.module.css";
 import styles from "./feature.module.css";
 
-export function Page({ title, description, action, label, beforeHeading, wide, children }: {
+export function Page({ title, description, action, label, beforeHeading, artwork, wide, children }: {
   title: string;
   description?: ReactNode;
   action?: ReactNode;
   label?: ReactNode;
   beforeHeading?: ReactNode;
+  artwork?: string;
   wide?: boolean;
   children: ReactNode;
 }) {
   return (
     <div className={`shell ${styles.page} ${wide ? styles.widePage : ""}`}>
       {beforeHeading}
-      <header className={styles.heading}>
+      <header className={artwork ? `${styles.heading} ${styles.illustratedHeading}` : styles.heading}>
         <div>
           {label && <div className={styles.headingLabel}>{label}</div>}
           <h1 dir="auto">{title}</h1>
           {description && <p>{description}</p>}
+          {artwork && action && <div className={styles.illustratedAction}>{action}</div>}
         </div>
-        {action}
+        {artwork ? (
+          <Image className={styles.headingArtwork} src={artwork} alt="" width={900} height={600} unoptimized />
+        ) : action}
       </header>
       {children}
     </div>

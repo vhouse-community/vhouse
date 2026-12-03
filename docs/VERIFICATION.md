@@ -7,7 +7,7 @@ ShipIR exercises the local SQLite setup and the PostgreSQL deployment separately
 | `npm ci` and `npm audit` | Reproducible dependency install and registry advisory scan |
 | `npm test` | Tehran launch weeks, authentication and sessions, ownership, votes, posts and replies, and browser-day analytics |
 | `npm run build` | Production NestJS and Next.js builds, TypeScript and route generation |
-| `npm run test:e2e` | 12 Chromium tests covering RTL navigation, keyboard and command search, reduced motion, failed-request recovery, launch and gallery filters, screenshot cards, weekly spotlight, vote rankings and tiers, registration, publishing and editing, analytics, profile editing, help requests, feedback, and build logs |
+| `npm run test:e2e` | 11 Chromium tests covering RTL navigation, keyboard and command search, reduced motion, failed-request recovery, launch and gallery filters, screenshot cards, vote rankings and tiers, registration, publishing and editing, analytics, profile editing, help requests, feedback, and build logs |
 
 The Chromium suite starts its own services on ports 4300 and 4400 and uses a temporary SQLite database. The mobile checks include keyboard navigation and long project text at 320px. On Ubuntu 26.04, install Chromium using the Ubuntu 24.04 Playwright build if the native platform is unrecognized.
 
@@ -27,6 +27,6 @@ The catalog revision built and started in an isolated Docker Compose deployment.
 
 The rendered homepage and navigation scored 92/100 in the Chromium review. The review covered the dark RTL layout at 320, 390, 768 and 1440px, keyboard focus and Escape behavior, reduced motion, Persian search, and recovery from failed search and feed requests. The 320px homepage was also checked at 200% root text size. The signed-in dashboard and the public project page have separate 320px long-text regression checks.
 
-The catalog checks exercise the project type and category dropdowns, game and mobile screenshots, maker links, and technology labels. Ranking tests cover changes after voting, spotlight controls, and reduced motion. Screen-reader and cross-browser testing remain outstanding.
+The catalog checks exercise the project type and category dropdowns, game and mobile screenshots, maker links, and technology labels. Ranking tests cover changes after voting and reduced motion. Screen-reader and cross-browser testing remain outstanding.
 
 The ten seeded projects include seven original mock screenshot previews across web, mobile, and games. Their outbound product links are placeholders. Production project listings need real makers, descriptions, media, and destinations.

@@ -14,7 +14,7 @@ ShipIR serves independent Iranian developers, designers, makers and small teams.
 
 ## Positioning
 
-The brief draws on Vibe Coding Gallery for visual project discovery, Peerlist for weekly launches, Indie Hackers for discussions and founder stories, and Product Hunt for launches and voting. Launchino, LaunchCube, Ravaaj and StartupNetwork frame the Iranian context. ShipIR ties each launch to a maker profile and gives feedback and build updates a permanent place on the project page. Readers can reply to both, as well as to help requests and general discussions.
+The brief draws on Vibe Coding Gallery for visual project discovery, Peerlist for weekly launches, Indie Hackers for discussions and founder stories, and Product Hunt for launches and voting. Launchino, LaunchCube, Ravaaj and StartupNetwork frame the Iranian context. ShipIR ties each launch to a maker profile and gives feedback and build updates a permanent place on the project page. Readers can open a discussion to read and post replies. Makers can publish up to five images per project and choose the image used as its cover.
 
 ## First three months
 
@@ -25,4 +25,4 @@ The brief draws on Vibe Coding Gallery for visual project discovery, Peerlist fo
 
 Use Telegram for launch digests and requests, Instagram for visual product introductions, LinkedIn for maker interviews, X for build updates, and GitHub for open-source contributor opportunities. Track repeat visits and weekly numbers of active makers, project updates and requests receiving useful responses.
 
-Screenshot uploads, nested replies, follows, moderation tooling, referral analytics, daily analytics charts and interactive 3D worlds are future work. Public launch also needs an operator to own account recovery, moderation and incident response.
+Nested replies, follows, moderation tooling, referral analytics, daily analytics charts and interactive 3D worlds are future work. Public launch also needs an operator to own account recovery, moderation and incident response.

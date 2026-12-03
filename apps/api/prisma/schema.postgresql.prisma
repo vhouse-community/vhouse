@@ -83,9 +83,21 @@ model Project {
   votes       Vote[]
   posts       Post[]
   events      Event[]
+  images      ProjectImage[]
 
   @@index([createdAt])
   @@index([makerId])
+}
+
+model ProjectImage {
+  id        String  @id @default(cuid())
+  projectId String
+  position  Int
+  mimeType  String
+  data      Bytes
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([projectId, position])
 }
 
 model Vote {

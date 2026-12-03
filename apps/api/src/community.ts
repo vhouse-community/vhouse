@@ -36,10 +36,11 @@ export class MakersController {
       select: {
         ...makerSelect,
         projects: { include: projectInclude(user?.id), orderBy: { createdAt: "desc" } },
+        posts: { include: postInclude, orderBy: [{ createdAt: "desc" }, { id: "desc" }] },
       },
     });
     if (!maker) throw new NotFoundException("این سازنده پیدا نشد.");
-    return { ...maker, projects: maker.projects.map(formatProject) };
+    return { ...maker, projects: maker.projects.map(formatProject), posts: maker.posts.map(formatPost) };
   }
 }
 
@@ -92,6 +93,13 @@ export class PostsController {
       orderBy: { createdAt: "desc" },
     });
     return posts.map(formatPost);
+  }
+
+  @Get(":id")
+  async one(@Param("id") id: string) {
+    const post = await this.database.post.findUnique({ where: { id }, include: postInclude });
+    if (!post) throw new NotFoundException("این نوشته پیدا نشد.");
+    return formatPost(post);
   }
 
   @Post()

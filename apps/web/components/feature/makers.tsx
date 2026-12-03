@@ -2,8 +2,8 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import type { Maker, Project } from "../../lib/types";
-import { Back, isApiStatus, normalizeSearch, MakerAvatar, Page, ProjectCard, Status, useResource } from "./shared";
+import { type Maker, type MakerPageData, type PostKind } from "../../lib/types";
+import { Back, formatDate, isApiStatus, normalizeSearch, MakerAvatar, Page, ProjectCard, Status, useResource } from "./shared";
 import styles from "./feature.module.css";
 
 function MakerName({ maker }: { maker: Maker }) {
@@ -41,19 +41,42 @@ export function Makers() {
   );
 }
 
-type MakerProfile = Maker & { projects: Project[] };
+const postLabels: Record<PostKind, string> = {
+  discussion: "گفتگو و بازخورد",
+  help: "درخواست کمک",
+  update: "گزارش پیشرفت",
+};
 
-export function MakerDetail({ handle, initialMaker }: { handle: string; initialMaker?: MakerProfile | null }) {
-  const { data, error } = useResource<MakerProfile>(initialMaker ? null : `/makers/${encodeURIComponent(handle)}`);
+export function MakerDetail({ handle, initialMaker }: { handle: string; initialMaker?: MakerPageData | null }) {
+  const { data, error } = useResource<MakerPageData>(initialMaker ? null : `/makers/${encodeURIComponent(handle)}`);
   const maker = data ?? initialMaker;
+  const session = useResource<Maker | null>("/auth/me");
+  const ownProfile = session.data?.handle === handle;
+  const posts = maker?.posts ?? [];
   return (
     <Page title={maker?.name ?? "سازنده"} description={maker && <span className={styles.makerName}><MakerAvatar maker={maker} className={styles.avatar} /><span className={styles.handle}>@{maker.handle}</span></span>}>
       <Back href="/makers">همه سازنده‌ها</Back>
       {error ? <Status error>{isApiStatus(error, 404) ? "این سازنده پیدا نشد." : "دریافت اطلاعات سازنده ممکن نبود."}</Status> : !maker ? <Status>در حال بارگیری پروفایل…</Status> : (
         <>
           {maker.bio && <p className={styles.longText} dir="auto">{maker.bio}</p>}
+          {ownProfile && <div className={styles.actions}>
+            <Link className="button primary" href="/submit">معرفی محصول</Link>
+            <Link className="button" href="/community#compose">شروع گفتگو</Link>
+            <Link className="button" href="/dashboard/profile">ویرایش پروفایل</Link>
+          </div>}
           <h2 className={styles.subheading}>پروژه‌ها</h2>
           {maker.projects.length ? <div className={styles.cards}>{maker.projects.map((project) => <ProjectCard key={project.slug} project={project} />)}</div> : <Status>این سازنده هنوز پروژه‌ای منتشر نکرده.</Status>}
+          <section className={styles.projectHistory} aria-labelledby="maker-content-title">
+            <h2 id="maker-content-title" className={styles.subheading}>نوشته‌ها</h2>
+            {posts.length ? <div className={styles.stack}>{posts.map((post) => (
+                <article key={post.id} className={styles.row}>
+                  <div className={styles.meta}>{postLabels[post.kind]} · <time dateTime={post.createdAt}>{formatDate(post.createdAt)}</time></div>
+                  <h3><Link className={styles.textLink} href={`/community/posts/${encodeURIComponent(post.id)}`} dir="auto">{post.title}</Link></h3>
+                  {post.project && <p dir="auto">{post.project.name}</p>}
+                  <p className={styles.postExcerpt} dir="auto">{post.body}</p>
+                </article>
+            ))}</div> : <Status>این سازنده هنوز نوشته‌ای منتشر نکرده.</Status>}
+          </section>
         </>
       )}
     </Page>

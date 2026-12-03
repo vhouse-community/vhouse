@@ -1,7 +1,7 @@
 import { randomBytes } from "node:crypto";
 import {
-  Body, Controller, ForbiddenException, Get, HttpCode, Inject, NotFoundException, Param,
-  Patch, Post, Req, Res,
+  BadRequestException, Body, Controller, ForbiddenException, Get, HttpCode, Inject, NotFoundException, Param,
+  Patch, Post, Req, Res, StreamableFile,
 } from "@nestjs/common";
 import type { Prisma } from "./generated/prisma/client";
 import type { Request, Response } from "express";
@@ -15,6 +15,7 @@ import { eventInput, projectInput, projectRepository, read, voteInput } from "./
 export function projectInclude(userId: string | undefined) {
   return {
     maker: { select: makerSelect },
+    images: { select: { id: true }, orderBy: [{ position: "asc" }, { id: "asc" }] },
     _count: { select: { votes: true } },
     votes: { where: { userId: userId ?? "" }, select: { userId: true } },
   } satisfies Prisma.ProjectInclude;
@@ -33,6 +34,7 @@ export function formatProject(project: Prisma.ProjectGetPayload<{ include: Retur
     repositoryUrl: project.repositoryUrl,
     githubUrl: projectRepository(project.repositoryUrl, project.website),
     tags: project.tags as string[],
+    images: project.images.map(({ id }) => ({ id, url: `/api/projects/${encodeURIComponent(project.slug)}/images/${id}` })),
     art: project.art,
     createdAt: project.createdAt,
     maker: project.maker,
@@ -41,7 +43,9 @@ export function formatProject(project: Prisma.ProjectGetPayload<{ include: Retur
   };
 }
 
-function projectFields(input: z.infer<typeof projectInput>, kind: string | null | undefined = input.kind) {
+type ProjectInput = z.infer<typeof projectInput>;
+
+function projectFields(input: Omit<ProjectInput, "images">, kind: string | null | undefined = input.kind) {
   return {
     ...input,
     stage: input.stage === "open-source" ? ("open_source" as const) : input.stage,
@@ -83,12 +87,27 @@ export class ProjectsController {
     return formatProject(project);
   }
 
+  @Get(":slug/images/:id")
+  async image(@Param("slug") slug: string, @Param("id") id: string, @Res({ passthrough: true }) response: Response) {
+    const image = await this.database.projectImage.findFirst({
+      where: { id, project: { slug } }, select: { data: true, mimeType: true },
+    });
+    if (!image) throw new NotFoundException("این تصویر پیدا نشد.");
+    response.setHeader("Cache-Control", "public, max-age=300");
+    return new StreamableFile(Buffer.from(image.data), { type: image.mimeType });
+  }
+
   @Post()
   async create(@Body() body: unknown, @Req() request: Request) {
     const user = await this.auth.require(request);
-    const fields = projectFields(read(projectInput, body));
+    const { images = [], ...input } = read(projectInput, body);
+    const create = images.map((image, position) => {
+      if ("id" in image) throw new BadRequestException("برای محصول تازه باید تصویر جدید اضافه کنی.");
+      return { ...image, position };
+    });
+    const fields = projectFields(input);
     const project = await this.database.project.create({
-      data: { ...fields, slug: newSlug(fields.name), makerId: user.id },
+      data: { ...fields, slug: newSlug(fields.name), makerId: user.id, images: { create } },
       include: projectInclude(user.id),
     });
     return formatProject(project);
@@ -97,18 +116,35 @@ export class ProjectsController {
   @Patch(":slug")
   async update(@Param("slug") slug: string, @Body() body: unknown, @Req() request: Request) {
     const user = await this.auth.require(request);
-    const input = read(projectInput, body);
+    const { images, ...input } = read(projectInput, body);
     const existing = await this.database.project.findUnique({
       where: { slug },
-      select: { id: true, makerId: true, kind: true },
+      select: { id: true, makerId: true, kind: true, images: { select: { id: true } } },
     });
     if (!existing) throw new NotFoundException("این محصول پیدا نشد.");
     if (existing.makerId !== user.id) throw new ForbiddenException("تنها سازنده می‌تواند محصول را ویرایش کند.");
 
+    const keep = images?.flatMap((image) => "id" in image ? [image.id] : []) ?? [];
+    if (new Set(keep).size !== keep.length || keep.some((id) => !existing.images.some((image) => image.id === id))) {
+      throw new BadRequestException("تصویر انتخاب‌شده متعلق به این محصول نیست یا تکراری است.");
+    }
+
     const project = await this.database.project.update({
       where: { id: existing.id },
-      data: projectFields(input, input.kind === undefined ? existing.kind : input.kind),
+      data: {
+        ...projectFields(input, input.kind === undefined ? existing.kind : input.kind),
+        images: images && {
+          deleteMany: { id: { notIn: keep } },
+          update: images.flatMap((image, position) => "id" in image ? [{ where: { id: image.id }, data: { position } }] : []),
+          create: images.flatMap((image, position) => "id" in image ? [] : [{ ...image, position }]),
+        },
+      },
       include: projectInclude(user.id),
+    }).catch((error: unknown) => {
+      if (error && typeof error === "object" && "code" in error && error.code === "P2025") {
+        throw new BadRequestException("تصاویر محصول تغییر کرده‌اند. صفحه را تازه کن.");
+      }
+      throw error;
     });
     return formatProject(project);
   }

@@ -41,7 +41,7 @@ export function Projects({ initialQuery, initialStage, initialKind }: { initialQ
   }, [rankedProjects, query, category, kind, sort, stage]);
 
   return (
-    <Page wide title="کشف محصولات" description="پروژه‌های سازنده‌های ایرانی رو پیدا کن و بهشون بازخورد بده." action={<Link href="/submit" className="button primary">معرفی محصول</Link>}>
+    <Page wide artwork="/sections/projects.webp" title="کشف محصولات" description="پروژه‌های سازنده‌های ایرانی رو پیدا کن و بهشون بازخورد بده." action={<Link href="/submit" className="button primary">معرفی محصول</Link>}>
       <div className={styles.toolbar}>
         <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="نام محصول، سازنده یا فناوری" aria-label="جست‌وجوی محصولات" />
         <FilterSelect label="دسته‌بندی" value={category} onChange={setCategory}
@@ -68,6 +68,7 @@ export function Projects({ initialQuery, initialStage, initialKind }: { initialQ
 
 export function ProjectDetail({ slug, initialProject }: { slug: string; initialProject?: Project | null }) {
   const segment = encodeURIComponent(slug);
+  const session = useResource<Maker | null>("/auth/me");
   const state = useResource<Project>(initialProject ? null : `/projects/${segment}`);
   const project = state.data ?? initialProject;
   const [vote, setVote] = useState<{ slug: string; votes: number; voted: boolean }>();
@@ -90,6 +91,7 @@ export function ProjectDetail({ slug, initialProject }: { slug: string; initialP
     );
   }
 
+  const owned = session.data?.handle === project.maker.handle;
   const currentProject = vote?.slug === project.slug ? { ...project, ...vote } : project;
   const { level } = getProjectLevel(currentProject.votes);
 
@@ -107,6 +109,7 @@ export function ProjectDetail({ slug, initialProject }: { slug: string; initialP
         }}>
           دیدن محصول <ArrowUpLeft aria-hidden size={17} />
         </a>
+        {owned && <Link className="button" href={`/submit?edit=${segment}`}>ویرایش محصول</Link>}
         {project.githubUrl && <a className="button" href={project.githubUrl} target="_blank" rel="noopener noreferrer">
           <Github size={15} aria-hidden /><span dir="ltr">GitHub</span>
         </a>}
@@ -141,21 +144,24 @@ export function ProjectDetail({ slug, initialProject }: { slug: string; initialP
           </div>
         </aside>
       </div>
-      <ProjectConversation key={slug} slug={slug} />
+      <ProjectConversation key={slug} slug={slug} session={session.data} owned={owned} />
     </Page>
   );
 }
 
-function ProjectConversation({ slug }: { slug: string }) {
+function ProjectConversation({ slug, session, owned }: { slug: string; session?: Maker | null; owned: boolean }) {
   const segment = encodeURIComponent(slug);
   const returnTo = `/projects/${segment}`;
   const posts = useResource<Post[]>(`/posts?projectSlug=${segment}`);
-  const session = useResource<Maker | null>("/auth/me");
   const [published, setPublished] = useState<Post[]>([]);
-  const requests = posts.data?.filter((post) => post.kind === "help");
-  const history = posts.data?.filter((post) => post.kind === "update");
-  const feedback = [...published, ...(posts.data ?? []).filter((post) =>
-    post.kind === "discussion" && !published.some((item) => item.id === post.id))];
+  const feed = [...published, ...(posts.data ?? []).filter((post) => !published.some((item) => item.id === post.id))];
+  const requests = feed.filter((post) => post.kind === "help");
+  const history = feed.filter((post) => post.kind === "update");
+  const feedback = feed.filter((post) => post.kind === "discussion");
+
+  function addPost(post: Post) {
+    setPublished((current) => [post, ...current]);
+  }
 
   useEffect(() => {
     if (posts.data) openLinkedPost();
@@ -163,7 +169,7 @@ function ProjectConversation({ slug }: { slug: string }) {
 
   function cards(items: Post[]) {
     return <div className={styles.stack}>{items.map((post) => (
-      <PostCard key={post.id} post={post} session={session.data} returnTo={returnTo} projectPage />
+      <PostCard key={post.id} post={post} session={session} returnTo={returnTo} projectPage />
     ))}</div>;
   }
 
@@ -174,21 +180,29 @@ function ProjectConversation({ slug }: { slug: string }) {
         {feedback.length > 0 && cards(feedback)}
         {posts.error ? <Status error>دریافت بازخوردها ممکن نبود.</Status> : !posts.data ? <Status>در حال بارگیری بازخوردها…</Status> :
           !feedback.length && <Status>هنوز بازخوردی ثبت نشده.</Status>}
-        {session.data ? <details className={styles.replyDetails}>
+        {session ? <details className={styles.replyDetails}>
           <summary>بازخورد بنویس</summary>
           <div className={styles.feedbackEditor}>
-            <PostEditor kind="discussion" projectSlug={slug} onPublish={(post) => setPublished((current) => [post, ...current])} />
+            <PostEditor kind="discussion" projectSlug={slug} onPublish={addPost} />
           </div>
-        </details> : session.data === null && <Link className="button" href={`/login?next=${encodeURIComponent(`${returnTo}#feedback`)}`}>برای ثبت بازخورد وارد شو</Link>}
+        </details> : session === null && <Link className="button" href={`/login?next=${encodeURIComponent(`${returnTo}#feedback`)}`}>برای ثبت بازخورد وارد شو</Link>}
       </section>
-      {requests && requests.length > 0 && <section className={styles.projectHistory} aria-labelledby="project-help-title">
+      {(owned || requests.length > 0) && <section className={styles.projectHistory} aria-labelledby="project-help-title">
         <h2 className={styles.subheading} id="project-help-title">درخواست‌های همکاری <small className={styles.sectionCount}>{fa(requests.length)}</small></h2>
-        {cards(requests)}
+        {requests.length > 0 && cards(requests)}
+        {owned && <details className={styles.replyDetails}>
+          <summary>درخواست کمک اضافه کن</summary>
+          <div className={styles.feedbackEditor}><PostEditor kind="help" projectSlug={slug} fixedProject onPublish={addPost} /></div>
+        </details>}
       </section>}
       <section className={styles.projectHistory} aria-labelledby="build-log-title" id="build-log">
-        <h2 className={styles.subheading} id="build-log-title">از ایده تا انتشار {history && <small className={styles.sectionCount}>{fa(history.length)}</small>}</h2>
-        {posts.error ? <Status error>دریافت گزارش‌ها ممکن نبود.</Status> : !history ? <Status>در حال بارگیری گزارش‌ها…</Status> :
+        <h2 className={styles.subheading} id="build-log-title">از ایده تا انتشار {posts.data && <small className={styles.sectionCount}>{fa(history.length)}</small>}</h2>
+        {posts.error ? <Status error>دریافت گزارش‌ها ممکن نبود.</Status> : !posts.data ? <Status>در حال بارگیری گزارش‌ها…</Status> :
           history.length ? cards(history) : <Status>هنوز گزارشی برای این پروژه منتشر نشده.</Status>}
+        {owned && <details className={styles.replyDetails}>
+          <summary>گزارش پیشرفت اضافه کن</summary>
+          <div className={styles.feedbackEditor}><PostEditor kind="update" projectSlug={slug} fixedProject onPublish={addPost} /></div>
+        </details>}
       </section>
     </>
   );

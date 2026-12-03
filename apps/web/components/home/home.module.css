@@ -600,7 +600,6 @@
 .monthlyPick { max-width: 390px; margin-block: 28px 36px; }
 .monthlyPick h3 { margin: 0 0 12px; font-size: 1rem; }
 
-.weeklyGridHeading { margin: 0 0 16px; font-size: 1.15rem; }
 
 @media (prefers-reduced-motion: no-preference) {
   .filters button { transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease, scale 140ms ease; }

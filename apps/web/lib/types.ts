@@ -32,6 +32,11 @@ export interface Maker {
   projects?: Project[];
 }
 
+export interface ProjectImage {
+  id: string;
+  url: string;
+}
+
 export interface Project {
   slug: string;
   name: string;
@@ -42,6 +47,7 @@ export interface Project {
   stage: Stage;
   website: string;
   repositoryUrl?: string | null;
+  images?: ProjectImage[];
   githubUrl?: string | null;
   tags: string[];
   createdAt: string;
@@ -63,6 +69,11 @@ export interface Post {
   projectSlug?: string | null;
   project?: (Pick<Project, "slug" | "name" | "category" | "art"> & { openSource: boolean; githubUrl: string | null }) | null;
   replyCount: number;
+}
+
+export interface MakerPageData extends Maker {
+  projects: Project[];
+  posts: Post[];
 }
 
 export interface Reply {

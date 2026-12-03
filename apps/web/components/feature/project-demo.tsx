@@ -23,7 +23,10 @@ export function ProjectGallery({ project }: { project: Project }) {
   const demo = getDemoProject(project);
   const [selected, setSelected] = useState(0);
   const reduced = useReducedMotion();
-  const photo = demo?.photos[selected - 1];
+  const uploaded = project.images ?? [];
+  const photo = uploaded.length
+    ? { url: uploaded[selected]?.url, alt: `تصویر ${fa(selected + 1)} از ${project.name}` }
+    : demo?.photos[selected - 1] && { url: `/demo/${demo.photos[selected - 1]}.webp`, alt: photoLabels[demo.photos[selected - 1]] };
 
   return (
     <section aria-label="تصاویر پروژه" className={styles.gallery}>
@@ -32,12 +35,20 @@ export function ProjectGallery({ project }: { project: Project }) {
           <motion.div key={selected} initial={reduced ? false : { opacity: 0, scale: .99 }}
             animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }}
             transition={{ duration: reduced ? 0 : .16 }}>
-            {photo ? <Image src={`/demo/${photo}.webp`} alt={photoLabels[photo]} width={900} height={506}
-              className={styles.galleryPhoto} unoptimized /> : <ProjectPreview project={project} describe />}
+            {photo && photo.url ? <Image src={photo.url} alt={photo.alt} width={900} height={506}
+              className={styles.galleryPhoto} loading="eager" unoptimized /> : <ProjectPreview project={project} describe />}
           </motion.div>
         </AnimatePresence>
       </div>
-      {demo && <div className={styles.thumbnails} role="group" aria-label="انتخاب تصویر">
+      {uploaded.length > 1 && <div className={styles.thumbnails} role="group" aria-label="انتخاب تصویر">
+        {uploaded.map((image, index) => (
+          <button type="button" key={image.id} aria-pressed={selected === index} aria-label={`تصویر ${fa(index + 1)}`}
+            onClick={() => setSelected(index)}>
+            <Image src={image.url} width={112} height={64} alt="" unoptimized />
+          </button>
+        ))}
+      </div>}
+      {!uploaded.length && demo && <div className={styles.thumbnails} role="group" aria-label="انتخاب تصویر">
         <button type="button" aria-pressed={selected === 0} aria-label="پیش‌نمایش پروژه" onClick={() => setSelected(0)}>
           <ProjectPreview project={project} cover />
         </button>

@@ -82,6 +82,8 @@ test("ShipIR API stores accounts, projects, votes, posts and browser-day totals"
 
   const invalid = await request("/projects", "POST", { ...project, website: "javascript:alert(1)" }, ownerCookie);
   assert.equal(invalid.status, 400);
+  const badImage = Buffer.from("<svg/>").toString("base64");
+  assert.equal((await request("/projects", "POST", { ...project, images: [{ data: badImage }] }, ownerCookie)).status, 400);
   const repositoryUrl = "https://github.com/example/shipir-test";
   assert.equal((await request("/projects", "POST", { ...project, repositoryUrl: "https://github.com.evil.test/example/shipir" }, ownerCookie)).status, 400);
   const published = await request("/projects", "POST", { ...project, repositoryUrl }, ownerCookie);
@@ -152,6 +154,10 @@ test("ShipIR API stores accounts, projects, votes, posts and browser-day totals"
   assert.equal((await request("/posts", "POST", update, ownerCookie)).status, 201);
   const updates = await request(`/posts?kind=update&projectSlug=${saved.slug}`);
   const [item] = await updates.json();
+  const thread = await request(`/posts/${item.id}`);
+  assert.equal(thread.status, 200);
+  assert.deepEqual(await thread.json(), item);
+  assert.equal((await request("/posts/missing")).status, 404);
   assert.equal(item.projectSlug, saved.slug);
   assert.equal(item.project.githubUrl, repositoryUrl);
   assert.equal(item.project.openSource, false);
@@ -174,7 +180,11 @@ test("ShipIR API stores accounts, projects, votes, posts and browser-day totals"
   assert.equal(new Set([...newest.items, ...oldest.items].map((reply) => reply.id)).size, 31);
   assert.equal((await (await request(`/posts?kind=update&projectSlug=${saved.slug}`)).json())[0].replyCount, 31);
   const maker = await request(`/makers/${owner.handle}`);
-  assert.equal((await maker.json()).projects[0].slug, saved.slug);
+  const profile = await maker.json();
+  assert.equal(profile.projects[0].slug, saved.slug);
+  assert.equal(profile.posts.find((post: { id: string }) => post.id === item.id)?.projectSlug, saved.slug);
+  assert.ok(profile.posts.every((post: { maker: { handle: string } }) => post.maker.handle === owner.handle));
+  assert.equal(Object.hasOwn(profile, "email"), false);
 
   assert.equal((await request("/auth/logout", "POST", undefined, ownerCookie)).status, 204);
   assert.equal(await (await request("/auth/me", "GET", undefined, ownerCookie)).json(), null);

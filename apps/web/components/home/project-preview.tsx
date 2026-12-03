@@ -14,10 +14,14 @@ const mockScreens: Record<string, string> = {
 };
 
 export function ProjectPreview({ project, cover, describe = false }: {
-  project: Pick<Project, "slug" | "art" | "category">;
+  project: Pick<Project, "slug" | "art" | "category" | "images">;
   cover?: boolean;
   describe?: boolean;
 }) {
+  const screenshot = project.images?.[0];
+  if (screenshot) return <Image className={styles.screenshot} data-cover={cover || undefined} width={720} height={420}
+    unoptimized src={screenshot.url} alt={describe ? "کاور محصول" : ""} />;
+
   const alt = Object.hasOwn(mockScreens, project.slug) ? mockScreens[project.slug] : undefined;
   if (!alt) return <ProjectArt art={project.art} category={project.category} cover={cover} />;
 

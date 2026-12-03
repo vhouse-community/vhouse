@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowUpLeft, MessageCircle, Plus, TrendingUp } from "lucide-react";
+import { ArrowUpLeft, ChartNoAxesCombined, HandHelping, MessagesSquare, PenLine } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { Maker, Post } from "../../lib/types";
 import { PostEditor } from "./forms";
@@ -17,7 +17,7 @@ const boards = {
   help: { title: "یه دست کمک", description: "برای پیدا کردن تستر، گرفتن بازخورد یا همکاری درخواست بذار.", empty: "فعلاً درخواستی اینجا نیست." },
 } as const;
 
-function JoinBanner({ signedIn, returnTo }: { signedIn: boolean; returnTo: string }) {
+function JoinBanner({ signedIn, returnTo, artwork }: { signedIn: boolean; returnTo: string; artwork: string }) {
   return (
     <aside className={forum.joinBanner} aria-labelledby="board-invitation">
       <div>
@@ -28,7 +28,7 @@ function JoinBanner({ signedIn, returnTo }: { signedIn: boolean; returnTo: strin
           <Link className={signedIn ? `button primary ${forum.joinButton}` : "button"} href="/submit">معرفی پروژه <ArrowUpLeft size={15} aria-hidden /></Link>
         </div>
       </div>
-      <Image src="/auth/community-studio.webp" alt="" width={420} height={280} unoptimized />
+      <Image src={artwork} alt="" width={420} height={280} unoptimized />
     </aside>
   );
 }
@@ -59,11 +59,11 @@ export function Community({ kind, projectSlug }: { kind: keyof typeof boards; pr
         </div>
         <Link href={`/login?next=${encodeURIComponent(`${destination}#compose`)}`} className="button primary">ورود</Link>
       </div>
-    ) : <PostEditor kind={kind} projectSlug={projectSlug} onPublish={(post) => setPublished((previous) => [post, ...previous])} />;
+    ) : <PostEditor kind={kind} projectSlug={projectSlug} showPrompts={kind === "discussion" && !projectSlug} onPublish={(post) => setPublished((previous) => [post, ...previous])} />;
 
   const createRow = <div className={forum.createRow}>
     <strong>{kind === "help" ? "درخواست‌ها" : kind === "update" ? "گزارش‌ها" : "گفتگوها"}</strong>
-    <a className="button" href="#compose"><Plus size={15} aria-hidden />{composeLabel}</a>
+    <a className="button" href="#compose"><PenLine size={16} aria-hidden />{composeLabel}</a>
   </div>;
 
   const feed = (
@@ -83,14 +83,15 @@ export function Community({ kind, projectSlug }: { kind: keyof typeof boards; pr
           </div>
 
         </header>
-        <JoinBanner signedIn={Boolean(session.data)} returnTo={destination} />
+        <JoinBanner signedIn={Boolean(session.data)} returnTo={destination} artwork="/sections/community.webp" />
         <nav className={forum.tabs} aria-label="بخش‌های جامعه">
           <Link href="/community" aria-current={kind === "discussion" ? "page" : undefined}>
-            <MessageCircle size={16} aria-hidden />گفتگوها
+            <MessagesSquare size={18} aria-hidden />گفتگوها
           </Link>
           <Link href="/community?tab=updates" aria-current={kind === "update" ? "page" : undefined}>
-            <TrendingUp size={16} aria-hidden />گزارش پیشرفت
+            <ChartNoAxesCombined size={18} aria-hidden />گزارش پیشرفت
           </Link>
+          <Link href="/help"><HandHelping size={18} aria-hidden />درخواست کمک</Link>
         </nav>
         {createRow}
         <div id="compose" tabIndex={-1} className={forum.composer}>
@@ -106,7 +107,7 @@ export function Community({ kind, projectSlug }: { kind: keyof typeof boards; pr
 
   return (
     <Page title={board.title} description={board.description}>
-      <JoinBanner signedIn={Boolean(session.data)} returnTo={destination} />
+      <JoinBanner signedIn={Boolean(session.data)} returnTo={destination} artwork="/auth/community-studio.webp" />
       <div className={styles.columns}>
         <section className={styles.stack} aria-label="درخواست‌ها">{createRow}{feed}</section>
         <div id="compose" tabIndex={-1}>{composer}</div>

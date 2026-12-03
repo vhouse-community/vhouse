@@ -1,6 +1,6 @@
 import { Controller, Get, Inject, Module, ServiceUnavailableException } from "@nestjs/common";
 import { NestFactory } from "@nestjs/core";
-import type { Application, NextFunction, Request, Response } from "express";
+import { json, type Application, type NextFunction, type Request, type Response } from "express";
 import cookieParser from "cookie-parser";
 import helmet from "helmet";
 import { Auth, AuthController } from "./auth";
@@ -61,6 +61,13 @@ export async function createApp(logger: boolean = true) {
     next();
   });
   app.use(limitWrites());
+  const projectBody = json({ limit: "4mb" });
+  app.use((request: Request, response: Response, next: NextFunction) => {
+    const uploads = (request.method === "POST" && /^\/projects\/?$/i.test(request.path))
+      || (request.method === "PATCH" && /^\/projects\/[^/]+\/?$/i.test(request.path));
+    if (uploads) projectBody(request, response, next);
+    else next();
+  });
 
   return app;
 }

@@ -8,18 +8,10 @@ import { isCurrentLaunchWeek } from "../../lib/launch-week";
 import { compareProjectRank, hotProjects, monthlyLeader, rankProjects } from "../../lib/project-ranking";
 import { categoryLabels, projectKindLabels, type Category, type Project } from "../../lib/types";
 import { ProjectCard } from "../feature/shared";
-import { WeeklySpotlight } from "../ranking/weekly-spotlight";
 import styles from "./home.module.css";
 
 const categories = Object.entries(categoryLabels) as [Category, string][];
 const persianNumbers = new Intl.NumberFormat("fa-IR");
-// Pause the spotlight during the December 1 Tehran calendar day.
-const spotlightPauseStart = Date.parse("2026-12-01T00:00:00+03:30");
-const spotlightResume = Date.parse("2026-12-02T00:00:00+03:30");
-
-function spotlightPaused(now = Date.now()) {
-  return now >= spotlightPauseStart && now < spotlightResume;
-}
 
 type Sort = "top" | "new";
 type FeedState =
@@ -28,18 +20,11 @@ type FeedState =
 
 export function LaunchFeed() {
   const [feed, setFeed] = useState<FeedState>({ status: "loading" });
-  const [pauseSpotlight, setPauseSpotlight] = useState(spotlightPaused);
   const [retry, setRetry] = useState(0);
   const [category, setCategory] = useState<Category | "all">("all");
   const [kind, setKind] = useState("");
   const [sort, setSort] = useState<Sort>("top");
   const allCategoriesButton = useRef<HTMLButtonElement>(null);
-
-  useEffect(() => {
-    if (!pauseSpotlight) return;
-    const timer = window.setTimeout(() => setPauseSpotlight(false), Math.max(0, spotlightResume - Date.now()));
-    return () => window.clearTimeout(timer);
-  }, [pauseSpotlight]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -57,8 +42,7 @@ export function LaunchFeed() {
   const winner = monthlyLeader(allProjects);
   const earlierWinner = category === "all" && !kind && winner && !projects.some((project) => project.slug === winner.slug)
     ? winner : undefined;
-  const leaders = pauseSpotlight ? [] : hotProjects(projects);
-  const hotSlugs = new Set(leaders.map(({ slug }) => slug));
+  const hotSlugs = new Set(hotProjects(projects).map(({ slug }) => slug));
   const ranks = rankProjects(projects);
   const filtered = projects
     .filter((project) => (category === "all" || project.category === category) && (!kind || project.kind === kind))
@@ -130,7 +114,6 @@ export function LaunchFeed() {
           )}
         </div>
       )}
-      {category === "all" && !kind && leaders.length > 0 && <WeeklySpotlight projects={leaders} />}
       {earlierWinner && (
         <section className={styles.monthlyPick} aria-labelledby="earlier-winner-title">
           <h3 id="earlier-winner-title">پروژهٔ برتر این ماه</h3>
@@ -139,7 +122,6 @@ export function LaunchFeed() {
       )}
       {filtered.length > 0 && (
         <section aria-label="محصولات این هفته">
-          {category === "all" && !kind && leaders.length > 0 && <h3 className={styles.weeklyGridHeading}>همهٔ تازه‌های هفته</h3>}
           <div className={styles.launchGrid}>
             {filtered.map((project) => (
               <ProjectCard key={project.slug} project={project} rank={ranks.get(project.slug)}

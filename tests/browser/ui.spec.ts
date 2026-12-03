@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-test("mobile navigation and launch jump follow the keyboard reading order", async ({ page }) => {
+test("mobile profile tab and launch jump support keyboard navigation", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 800 });
   await page.goto("/");
   await page.keyboard.press("Tab");
@@ -8,21 +8,26 @@ test("mobile navigation and launch jump follow the keyboard reading order", asyn
   await page.keyboard.press("Enter");
   await expect(page.getByRole("main")).toBeFocused();
 
-  const openMenu = page.getByRole("button", { name: "باز کردن منو" });
-  await openMenu.focus();
-  await page.keyboard.press("Enter");
-  const menu = page.getByRole("navigation", { name: "منوی اصلی" });
-  await page.keyboard.press("Tab");
-  await expect(menu.getByRole("link", { name: "تازه‌ها" })).toBeFocused();
-  await page.keyboard.press("Escape");
-  await expect(menu).toBeHidden();
-  await expect(openMenu).toBeFocused();
-
+  const tabs = page.getByRole("navigation", { name: "ناوبری پایین صفحه" });
+  await expect(tabs).toBeInViewport();
+  await expect(tabs.getByRole("link", { name: "خانه" })).toHaveAttribute("aria-current", "page");
   await page.getByRole("link", { name: "تازه‌های این هفته" }).focus();
   await page.keyboard.press("Enter");
   await expect(page.getByRole("region", { name: "تازه‌های این هفته" })).toBeFocused();
   await page.keyboard.press("Tab");
   await expect(page.getByRole("link", { name: "همه پروژه‌ها" })).toBeFocused();
+  await tabs.getByRole("link", { name: "محصولات" }).click();
+  await expect(page).toHaveURL(/\/projects$/);
+  await expect(tabs.getByRole("link", { name: "محصولات" })).toHaveAttribute("aria-current", "page");
+  const profile = tabs.getByRole("link", { name: "پروفایل" });
+  await profile.focus();
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/\/profile$/);
+  await expect(profile).toHaveAttribute("aria-current", "page");
+  await expect(page.getByRole("main").getByRole("link", { name: "ورود", exact: true })).toBeVisible();
+  await page.getByRole("navigation", { name: "بخش‌های دیگر" }).getByRole("link", { name: "منابع" }).click();
+  await expect(page).toHaveURL(/\/resources$/);
+  await expect(profile).toHaveAttribute("aria-current", "location");
 });
 
 test("command search recovers a failed source and restores focus on Escape", async ({ page }) => {
@@ -95,24 +100,7 @@ test("dark RTL home fits supported widths and suppresses decorative motion", asy
   }
 });
 
-test("the weekly hot carousel is paused for the December 1 Tehran day", async ({ page }) => {
-  await page.route("**/api/projects", (route) => route.fulfill({ json: [{
-    slug: "week-project", name: "پروژهٔ هفته", tagline: "نمونه برای توقف اسلایدر",
-    description: "", category: "dev", stage: "live", website: "https://example.com/",
-    tags: [], maker: { handle: "maker", name: "سازنده", bio: "" }, art: "code",
-    votes: 35, voted: false, createdAt: "2026-11-30T09:00:00Z",
-  }] }));
-  await page.clock.setFixedTime(new Date("2026-12-01T20:29:59Z"));
-  await page.goto("/#launches");
-  await expect(page.getByRole("heading", { name: "پروژهٔ هفته" })).toBeVisible();
-  const spotlight = page.getByRole("region", { name: "داغ‌های هفته" });
-  await expect(spotlight).toHaveCount(0);
-  await page.clock.setFixedTime(new Date("2026-12-01T20:30:00Z"));
-  await page.reload();
-  await expect(spotlight).toBeVisible();
-});
-
-test("weekly spotlight and global rank respond to votes while respecting reduced motion", async ({ page }) => {
+test("rankings respond to votes while respecting reduced motion", async ({ page }) => {
   await page.clock.setFixedTime(new Date("2026-11-30T10:00:00Z"));
   const sample = {
     tagline: "پروژهٔ آزمایشی",
@@ -134,33 +122,11 @@ test("weekly spotlight and global rank respond to votes while respecting reduced
   await page.route("**/api/projects/older/vote", (route) => route.fulfill({ json: { votes: 90, voted: true } }));
   await page.goto("/#launches");
 
+  await expect(page.getByRole("region", { name: "داغ‌های هفته" })).toHaveCount(0);
   const winner = page.locator("article[data-monthly-winner]");
   await expect(winner).toHaveCount(1);
   await expect(winner.getByRole("heading", { name: "تازه‌تر" })).toBeVisible();
   await expect(winner.getByText("#1", { exact: true })).toBeVisible();
-  const spotlight = page.getByRole("region", { name: "داغ‌های هفته" });
-  const contenders = spotlight.getByRole("group", { name: "انتخاب پروژهٔ داغ" });
-  await expect(contenders.getByRole("button")).toHaveCount(2);
-  await expect(contenders.getByRole("button", { name: /تازه‌تر/ })).toHaveAttribute("aria-pressed", "true");
-  await expect(contenders.locator("svg")).toHaveCount(2);
-  await expect(spotlight.getByRole("img", { name: "تصویر پروژهٔ تازه‌تر" })).toBeVisible();
-  await expect(spotlight.getByRole("group", { name: "فناوری‌های استفاده‌شده" })).toHaveText("TypeScript");
-  const crest = spotlight.locator("[data-crest-level]");
-  const plates = crest.locator("[data-crest-plate]");
-  await crest.scrollIntoViewIfNeeded();
-  await expect(crest).toHaveAttribute("data-category", "dev");
-  await expect(plates).toHaveCount(3);
-  await expect(plates.first()).not.toHaveCSS("animation-name", "none");
-
-  const contender = contenders.getByRole("button", { name: /قدیمی‌تر/ });
-  await spotlight.getByRole("button", { name: "پروژهٔ بعدی" }).click();
-  await expect(spotlight.getByRole("img", { name: "تصویر پروژهٔ قدیمی‌تر" })).toBeVisible();
-  await spotlight.getByRole("button", { name: "پروژهٔ قبلی" }).click();
-  await contender.focus();
-  await page.keyboard.press("Enter");
-  await expect(contender).toHaveAttribute("aria-pressed", "true");
-  await expect(spotlight.getByRole("link", { name: "دیدن پروژه" })).toHaveAttribute("href", "/projects/older");
-  await expect(crest).toHaveAttribute("data-category", "design");
   const card = page.getByRole("article").filter({ has: page.getByRole("heading", { name: "قدیمی‌تر" }) });
   await expect(card.getByRole("group", { name: "فناوری‌های استفاده‌شده" })).toHaveText("Canvas");
   await expect(card.getByRole("link", { name: "وب‌سایت قدیمی‌تر" })).toHaveAttribute("href", sample.website);
@@ -170,14 +136,7 @@ test("weekly spotlight and global rank respond to votes while respecting reduced
   await card.getByRole("button", { name: /رأی به/ }).click();
   await expect(winner).toHaveCount(1);
   await expect(winner.getByRole("heading", { name: "قدیمی‌تر" })).toBeVisible();
-  await expect(spotlight.getByText("رتبهٔ هفته 1", { exact: true })).toBeVisible();
-  await expect(spotlight.getByText("درخشان", { exact: true })).toBeVisible();
-  await expect(spotlight.getByText("35 رأی تا سطح ۵", { exact: true })).toBeVisible();
-  await expect(plates).toHaveCount(4);
-
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await expect(spotlight.locator("[data-hot-fire] canvas")).toHaveCount(0);
-  await expect(plates.first()).toHaveCSS("animation-name", "none");
   await card.getByRole("link", { name: "دیدن قدیمی‌تر" }).hover();
   await expect(pixels).toHaveCSS("animation-name", "none");
 

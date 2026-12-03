@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowUpLeft, Github, MessageCircle } from "lucide-react";
+import { ArrowUpLeft, Github, MessagesSquare } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { api, ApiError } from "../../lib/api";
 import { fa, type Maker, type Post, type Reply, type ReplyPage } from "../../lib/types";
@@ -10,11 +10,12 @@ import styles from "./feature.module.css";
 import { ProjectPreview } from "../home/project-preview";
 import forum from "./forum.module.css";
 
-function Replies({ post, session, returnTo, onReply }: {
+function Replies({ post, session, returnTo, onReply, composerFirst = false }: {
   post: Post;
   session?: Maker | null;
   returnTo: string;
   onReply: () => void;
+  composerFirst?: boolean;
 }) {
   const path = `/posts/${encodeURIComponent(post.id)}/replies`;
   const [attempt, setAttempt] = useState(0);
@@ -71,9 +72,23 @@ function Replies({ post, session, returnTo, onReply }: {
     }
   }
 
-  const login = `/login?next=${encodeURIComponent(`${returnTo}#post-${post.id}`)}`;
+  const replyDestination = returnTo.startsWith("/community/posts/") ? `${returnTo}#replies` : `${returnTo}#post-${post.id}`;
+  const login = `/login?next=${encodeURIComponent(replyDestination)}`;
+  const composer = session ? (
+    <form method="post" className={styles.form} onSubmit={submit}>
+      <label>پاسخت
+        <textarea name="body" dir="auto" rows={3} minLength={2} maxLength={2000} required />
+      </label>
+      {sendError && <Status error>{sendError}</Status>}
+      {notice && <p className={styles.success} role="status">{notice}</p>}
+      <button className="button primary" type="submit" disabled={sending}>{sending ? "در حال ارسال…" : "ارسال پاسخ"}</button>
+    </form>
+  ) : session === null ? (
+    <Link className={styles.textLink} href={login}>برای پاسخ وارد شو</Link>
+  ) : null;
   return (
     <div className={styles.replies}>
+      {composerFirst && composer}
       {firstPage.error ? (
         <div className={styles.actions}>
           <Status error>دریافت پاسخ‌ها ممکن نبود.</Status>
@@ -96,33 +111,27 @@ function Replies({ post, session, returnTo, onReply }: {
           </li>
         ))}
       </ul>}
-      {session && (
-        <form method="post" className={styles.form} onSubmit={submit}>
-          <label>پاسخت
-            <textarea name="body" dir="auto" rows={3} minLength={2} maxLength={2000} required />
-          </label>
-          {sendError && <Status error>{sendError}</Status>}
-          {notice && <p className={styles.success} role="status">{notice}</p>}
-          <button className="button primary" type="submit" disabled={sending}>{sending ? "در حال ارسال…" : "ارسال پاسخ"}</button>
-        </form>
-      )}
-      {session === null && <Link className={styles.textLink} href={login}>برای پاسخ وارد شو</Link>}
+      {!composerFirst && composer}
     </div>
   );
 }
 
-export function PostCard({ post, session, returnTo, projectPage = false, timeline = false }: {
+export function PostCard({ post, session, returnTo, projectPage = false, timeline = false, detail = false }: {
   post: Post;
   session?: Maker | null;
   returnTo: string;
   projectPage?: boolean;
   timeline?: boolean;
+  detail?: boolean;
 }) {
   const [hasOpened, setHasOpened] = useState(false);
   const [newReplies, setNewReplies] = useState(0);
   const replyCount = (post.replyCount ?? 0) + newReplies;
-  const Heading = projectPage ? "h3" : "h2";
-  const title = <Heading className={timeline ? forum.title : undefined} dir="auto">{post.title}</Heading>;
+  const threadHref = `/community/posts/${encodeURIComponent(post.id)}`;
+  const Heading = detail ? "h1" : projectPage ? "h3" : "h2";
+  const title = <Heading className={timeline ? forum.title : undefined} dir="auto">
+    {detail ? post.title : <Link className={timeline ? forum.threadLink : styles.textLink} href={threadHref}>{post.title}</Link>}
+  </Heading>;
   const linked = post.project;
   const href = post.projectSlug ? `/projects/${encodeURIComponent(post.projectSlug)}` : undefined;
   const project = (!projectPage && href) || linked?.githubUrl || linked?.openSource ? (
@@ -143,12 +152,12 @@ export function PostCard({ post, session, returnTo, projectPage = false, timelin
   ) : null;
 
   return (
-    <article className={timeline ? forum.post : styles.row} id={`post-${post.id}`}>
-      {timeline && <MakerAvatar maker={post.maker} className={forum.avatar} />}
+    <article className={timeline ? forum.post : styles.row} data-thread-card={timeline && !detail || undefined} id={`post-${post.id}`}>
+      {timeline && !detail && <MakerAvatar maker={post.maker} className={forum.avatar} />}
       <div className={timeline ? forum.postContent : undefined}>
         {!timeline && title}
         <div className={timeline ? forum.byline : styles.meta}>
-          {!timeline && <MakerAvatar maker={post.maker} className={styles.commentAvatar} />}
+          {(!timeline || detail) && <MakerAvatar maker={post.maker} className={detail ? forum.avatar : styles.commentAvatar} />}
           <MakerLink maker={post.maker} />
           {timeline && <bdi>@{post.maker.handle}</bdi>}
           <time dateTime={post.createdAt}>{formatDate(post.createdAt)}</time>
@@ -156,12 +165,23 @@ export function PostCard({ post, session, returnTo, projectPage = false, timelin
         {timeline && title}
         <p className={timeline ? forum.body : styles.longText} dir="auto">{post.body}</p>
         {project}
-        <details className={timeline ? `${styles.replyDetails} ${forum.replyDetails}` : styles.replyDetails} onToggle={(event) => {
-          if (event.currentTarget.open) setHasOpened(true);
-        }}>
-          <summary><MessageCircle aria-hidden size={17} />{replyCount ? `${fa(replyCount)} پاسخ` : "پاسخ‌ها"}</summary>
-          {hasOpened && <Replies post={post} session={session} returnTo={returnTo} onReply={() => setNewReplies((value) => value + 1)} />}
-        </details>
+        {detail ? (
+          <section id="replies" className={forum.threadReplies} aria-labelledby="replies-title">
+            <h2 id="replies-title"><MessagesSquare size={19} aria-hidden /> پاسخ‌ها{replyCount ? ` (${fa(replyCount)})` : ""}</h2>
+            <Replies post={post} session={session} returnTo={returnTo} composerFirst onReply={() => setNewReplies((value) => value + 1)} />
+          </section>
+        ) : timeline ? (
+          <Link href={`${threadHref}#replies`} className={forum.threadAction} aria-label={`پاسخ‌های ${post.title}`}>
+            <MessagesSquare aria-hidden size={18} />{replyCount ? `${fa(replyCount)} پاسخ` : "پاسخ‌ها"}
+          </Link>
+        ) : (
+          <details className={styles.replyDetails} onToggle={(event) => {
+            if (event.currentTarget.open) setHasOpened(true);
+          }}>
+            <summary><MessagesSquare aria-hidden size={17} />{replyCount ? `${fa(replyCount)} پاسخ` : "پاسخ‌ها"}</summary>
+            {hasOpened && <Replies post={post} session={session} returnTo={returnTo} onReply={() => setNewReplies((value) => value + 1)} />}
+          </details>
+        )}
       </div>
     </article>
   );
