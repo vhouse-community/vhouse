@@ -1,11 +1,14 @@
+FROM oven/bun:1.3.14 AS bun
+
 FROM node:24-bookworm AS workspace
+COPY --from=bun /usr/local/bin/bun /usr/local/bin/bun
 WORKDIR /app
-COPY package.json package-lock.json ./
+COPY package.json bun.lock ./
 COPY apps/api/package.json apps/api/package.json
 COPY apps/web/package.json apps/web/package.json
 
 FROM workspace AS dependencies
-RUN npm ci --include=dev
+RUN bun install --frozen-lockfile
 
 FROM dependencies AS migrate
 COPY --chown=node:node package.json ./
@@ -19,18 +22,18 @@ CMD ["npm", "run", "db:migrate", "-w", "@shipir/api"]
 
 FROM dependencies AS api-build
 COPY apps/api apps/api
-RUN DATABASE_URL=postgresql://localhost:5432/shipir npm run build -w @shipir/api
+RUN DATABASE_URL=postgresql://localhost:5432/shipir bun run --cwd apps/api build
 
 FROM dependencies AS web-build
 COPY apps/web apps/web
 ENV API_ORIGIN=http://api:4000 NEXT_TELEMETRY_DISABLED=1
-RUN npm run build -w @shipir/web
+RUN bun run --cwd apps/web build
 
 FROM workspace AS api-dependencies
-RUN npm ci --omit=dev --workspace=@shipir/api
+RUN bun install --frozen-lockfile --production --filter @shipir/api
 
 FROM workspace AS web-dependencies
-RUN npm ci --omit=dev --workspace=@shipir/web
+RUN bun install --frozen-lockfile --production --filter @shipir/web
 
 FROM node:24-bookworm-slim AS api
 WORKDIR /app/apps/api
