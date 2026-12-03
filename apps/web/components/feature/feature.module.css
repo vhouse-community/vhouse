@@ -69,9 +69,32 @@
 
 .cards {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 285px), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+  grid-auto-rows: 1fr;
   align-items: stretch;
-  gap: clamp(24px, 3.1vw, 42px) clamp(16px, 2vw, 27px);
+  max-inline-size: 1240px;
+  margin-inline: auto;
+  gap: clamp(18px, 2.4vw, 28px);
+}
+
+.pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px 14px;
+  margin-block-start: 22px;
+  color: var(--muted);
+  font-size: .85rem;
+}
+
+.pagination button:disabled {
+  cursor: default;
+}
+
+@media (max-width: 480px) {
+  .pagination { column-gap: 6px; font-size: .78rem; }
+  .pagination button { gap: 4px; padding-inline: 8px; font-size: inherit; }
 }
 
 .card, .panel, .row {
@@ -94,7 +117,9 @@
 .cardContent {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  min-inline-size: 0;
+  padding: clamp(12px, 1.4vw, 18px);
+  gap: 12px;
 }
 
 .card h2, .card h3, .row h2 {
@@ -114,11 +139,18 @@
 
 .cardHeading { display: flex; justify-content: space-between; align-items: start; gap: 10px; }
 .cardHeading > div:first-child { min-width: 0; }
+.cardHeading :is(h2, h3, p) {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
 .cardHeading .vote { min-height: 42px; }
 
 .cover { position: relative; }
-.cover > a { display: block; }
-.cover > a:focus-visible { outline-offset: -4px; position: relative; z-index: 1; }
+.cover > a { display: block; position: relative; aspect-ratio: 16 / 9; }
+.cover > a:focus-visible { outline-offset: -4px; z-index: 1; }
+.cover .art { position: absolute; inset: 0; }
 
 .cardMetadata { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 9px; }
 .cardMetadata .projectKind { padding: 0; border: 0; background: transparent; }
@@ -129,22 +161,33 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  flex-wrap: wrap;
-  gap: 4px 12px;
+  gap: 8px;
   border-block-start: 1px solid var(--line);
   padding-block-start: 6px;
   color: var(--muted);
   font-size: .79rem;
 }
 
-.cardFooter a:last-child {
+.cardFooter .projectMaker { flex: 1; min-inline-size: 0; }
+.cardFooter .projectMaker :is(strong, small) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cardAction {
   display: inline-flex;
   gap: 5px;
   align-items: center;
-  min-height: 32px;
+  justify-content: center;
+  flex: none;
+  min-block-size: 44px;
+  padding-inline: 8px;
+  border: 1px solid var(--control-line);
+  border-radius: 6px;
   color: var(--ink);
+  white-space: nowrap;
 }
-.cardFooter a:last-child:hover { color: var(--lime); }
+.cardAction:hover { color: var(--lime); border-color: var(--lime); }
 
 .art {
   overflow: hidden;
@@ -486,7 +529,6 @@
 .card[data-kind="game"] { --project-accent: #ffc387; }
 
 .card h2, .card h3 { font-size: clamp(1.1rem, 2vw, 1.34rem); line-height: 1.35; }
-.card .cover .art { aspect-ratio: 360 / 195; }
 .card .cover img { height: 100%; object-fit: cover; }
 .card .cover svg { height: 100%; }
 

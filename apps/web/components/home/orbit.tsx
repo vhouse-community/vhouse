@@ -237,10 +237,9 @@ export function Orbit() {
             <path d="M32-5v-11m-4 4 4-4 4 4" stroke="#b4f1f4" />
           </g>
 
-          {/* Idea sparks */}
+          {/* Idea trail and sparkles */}
           <g transform="translate(414 99)" stroke="#ffe2a2">
             <path d="M-12 17l-17 19-23 3" strokeDasharray="3 5" opacity=".7" />
-            <path d="M0-22Q2-3 19 0 2 3 0 22-2 3-19 0-2-3 0-22Z" fill="#ffe2a2" stroke="none" />
             <path d="M31-16v13m-6.5-6.5h13M21 13v9m-4.5-4.5h9M-23-22v9m-4.5-4.5h9" strokeWidth="1.5" />
             <circle cx="33" cy="11" r="1.5" fill="#ffe2a2" stroke="none" />
           </g>

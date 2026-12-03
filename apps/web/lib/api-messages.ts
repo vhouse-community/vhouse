@@ -1,9 +1,11 @@
+import { translator, type Locale } from "./locale";
+
 const messages: Record<string, string> = {
   "اطلاعات واردشده درست نیست.": "Check the information you entered.",
   "ایمیل یا گذرواژه درست نیست.": "The email or password is incorrect.",
   "این ایمیل یا نام کاربری قبلاً ثبت شده است.": "This email or username is already registered.",
   "این تصویر پیدا نشد.": "Image not found.",
-  "این سازنده پیدا نشد.": "Maker not found.",
+  "این سازنده پیدا نشد.": "Builder not found.",
   "این محصول پیدا نشد.": "Product not found.",
   "این نوشته پیدا نشد.": "Post not found.",
   "این پاسخ پیدا نشد.": "Reply not found.",
@@ -37,8 +39,11 @@ const messages: Record<string, string> = {
   "گذرواژه باید دست‌کم ۸ نویسه باشد.": "Use at least 8 characters for your password.",
 };
 
-export function englishApiMessage(message: unknown, fallback: string) {
+const persianMessages = new Map(Object.entries(messages).map(([fa, en]) => [en, fa]));
+
+export function apiMessage(message: unknown, fallback: string, locale: Locale) {
   if (typeof message !== "string") return fallback;
+  if (locale === "fa") return persianMessages.get(message) ?? translator("fa")(message);
   if (Object.hasOwn(messages, message)) return messages[message];
   return /\p{Script=Arabic}/u.test(message) ? fallback : message;
 }

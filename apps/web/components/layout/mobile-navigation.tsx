@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslator } from "../ui/locale-provider";
 import { Compass, House, MessagesSquare, UserRound, Users } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -9,7 +10,7 @@ const destinations = [
   { href: "/", label: "Home", icon: House },
   { href: "/projects", label: "Products", icon: Compass },
   { href: "/community", label: "Community", icon: MessagesSquare },
-  { href: "/makers", label: "Makers", icon: Users },
+  { href: "/makers", label: "Builders", icon: Users },
   { href: "/profile", label: "Profile", icon: UserRound },
 ];
 const profileSections = ["/dashboard", "/login", "/register", "/resources", "/help", "/submit"];
@@ -19,6 +20,7 @@ function isWithin(path: string, href: string) {
 }
 
 export function MobileNavigation({ path }: { path: string }) {
+  const t = useTranslator();
   const router = useRouter();
   const activeIndex = destinations.findIndex(({ href }) => isWithin(path, href)
     || (href === "/community" && isWithin(path, "/setups"))
@@ -26,13 +28,14 @@ export function MobileNavigation({ path }: { path: string }) {
   const [selectedIndex, selectTab] = useOptimistic(activeIndex);
 
   return (
-    <nav className="mobile-tab-bar glass-surface" aria-label="Bottom navigation"
+    <nav className="mobile-tab-bar glass-surface" aria-label={t("Bottom navigation")}
       style={{ "--active-tab": Math.max(selectedIndex, 0) } as CSSProperties}>
       <span className="mobile-tab-indicator" data-visible={selectedIndex >= 0} aria-hidden />
       {destinations.map(({ href, label, icon: Icon }, index) => (
         <Link key={href} href={href} className="mobile-tab"
           data-selected={selectedIndex === index ? "" : undefined}
           onNavigate={(event) => {
+            if (path === href && window.location.search === "") return;
             event.preventDefault();
             startTransition(() => {
               selectTab(index);
@@ -41,7 +44,7 @@ export function MobileNavigation({ path }: { path: string }) {
           }}
           aria-current={activeIndex === index ? (path === href ? "page" : "location") : undefined}>
           <Icon aria-hidden size={21} />
-          <span>{href === "/community" ? "Discuss" : label}</span>
+          <span>{href === "/community" ? t("Discuss") : t(label)}</span>
         </Link>
       ))}
     </nav>

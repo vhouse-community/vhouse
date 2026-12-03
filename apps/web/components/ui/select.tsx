@@ -1,5 +1,7 @@
 "use client";
 
+import { useLocale, useTranslator } from "./locale-provider";
+import { direction } from "../../lib/locale";
 import { useEffect, useId, useRef, useState } from "react";
 import { Select } from "radix-ui";
 import { Check, ChevronDown, ChevronUp } from "lucide-react";
@@ -21,6 +23,8 @@ type SelectProps = {
 };
 
 export function FilterSelect({ label, value, onChange, options, name, required, disabled, variant = "filter" }: SelectProps) {
+  const t = useTranslator();
+  const dir = direction(useLocale());
   const trigger = useRef<HTMLButtonElement>(null);
   const errorId = useId();
   const [attempted, setAttempted] = useState(false);
@@ -38,9 +42,9 @@ export function FilterSelect({ label, value, onChange, options, name, required, 
     form.addEventListener("invalid", handleInvalid, true);
     return () => form.removeEventListener("invalid", handleInvalid, true);
   }, [name, required]);
-  const placeholder = options.find(([key]) => key === "")?.[1] ?? "Select an option";
+  const placeholder = options.find(([key]) => key === "")?.[1] ?? t("Select an option");
   return (
-    <Select.Root dir="ltr" name={name} value={value || (!name ? emptyOption : "")} required={required} disabled={disabled}
+    <Select.Root dir={dir} name={name} value={value || (!name ? emptyOption : "")} required={required} disabled={disabled}
       onValueChange={(next) => onChange(next === emptyOption ? "" : next)}>
       <Select.Trigger ref={trigger} type="button" className={`${styles.trigger} ${variant === "field" ? styles.field : ""}`}
         aria-label={label} aria-required={required || undefined} aria-invalid={invalid || undefined} aria-describedby={invalid ? errorId : undefined} data-slot="select-trigger">
@@ -62,7 +66,7 @@ export function FilterSelect({ label, value, onChange, options, name, required, 
           <Select.ScrollDownButton className={styles.scroll}><ChevronDown size={16} aria-hidden /></Select.ScrollDownButton>
         </Select.Content>
       </Select.Portal>
-      {invalid && <span className={styles.error} id={errorId} role="alert">Choose {label.toLowerCase()}.</span>}
+      {invalid && <span className={styles.error} id={errorId} role="alert">{t("Select an option")}</span>}
     </Select.Root>
   );
 }

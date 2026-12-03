@@ -1,3 +1,6 @@
+"use client";
+
+import { useTranslator } from "../ui/locale-provider";
 import Image from "next/image";
 import type { Project } from "../../lib/types";
 import { ProjectArt } from "./project-art";
@@ -18,13 +21,14 @@ export function ProjectPreview({ project, cover, describe = false }: {
   cover?: boolean;
   describe?: boolean;
 }) {
+  const t = useTranslator();
   const screenshot = project.images?.[0];
   if (screenshot) return <Image className={styles.screenshot} data-cover={cover || undefined} width={720} height={420}
-    unoptimized src={screenshot.url} alt={describe ? "Product cover" : ""} />;
+    unoptimized src={screenshot.url} alt={describe ? t("Product cover") : ""} />;
 
   const alt = Object.hasOwn(mockScreens, project.slug) ? mockScreens[project.slug] : undefined;
   if (!alt) return <ProjectArt art={project.art} category={project.category} cover={cover} />;
 
   return <Image className={styles.screenshot} data-cover={cover || undefined} width={720} height={420}
-    unoptimized src={`/previews/${project.slug}.webp`} alt={describe ? alt : ""} />;
+    unoptimized src={`/previews/${project.slug}.webp`} alt={describe ? t(alt) : ""} />;
 }

@@ -1,9 +1,10 @@
 "use client";
 
+import { useFormats, useTranslator } from "../ui/locale-provider";
 import { ImagePlus, Star, X } from "lucide-react";
 import Image from "next/image";
 import { useId, useState } from "react";
-import { formatNumber, type ProjectImage } from "../../lib/types";
+import { type ProjectImage } from "../../lib/types";
 import { Status } from "./shared";
 import styles from "./project-editor.module.css";
 
@@ -55,6 +56,8 @@ export function ProjectImages({ images, onChange, processing, onProcessing, disa
   onProcessing: (processing: boolean) => void;
   disabled: boolean;
 }) {
+  const { formatNumber } = useFormats();
+  const t = useTranslator();
   const id = useId();
   const [notice, setNotice] = useState("");
 
@@ -64,14 +67,14 @@ export function ProjectImages({ images, onChange, processing, onProcessing, disa
     const available = limit - images.length;
     const added: ImageDraft[] = [];
     const warnings: string[] = [];
-    if (files.length > available) warnings.push("You can add up to five images.");
+    if (files.length > available) warnings.push(t("You can add up to five images."));
     onProcessing(true);
     try {
       for (const file of files.slice(0, available)) {
         try {
           added.push(await prepareImage(file));
         } catch (error) {
-          warnings.push(error instanceof ImagePreparationError ? error.message : "Could not open one of the images.");
+          warnings.push(error instanceof ImagePreparationError ? t(error.message) : t("Could not open one of the images."));
         }
       }
       onChange([...images, ...added]);
@@ -83,18 +86,18 @@ export function ProjectImages({ images, onChange, processing, onProcessing, disa
 
   return (
     <fieldset className={styles.media} disabled={disabled || processing}>
-      <legend>Product images <span dir="ltr">({formatNumber(images.length)} of {formatNumber(limit)})</span></legend>
-      <p id={`${id}-hint`}>Add up to five images. The first appears on your product card.</p>
+      <legend>{t("Product images")} <bdi>({t("{count} of {limit}", { count: formatNumber(images.length), limit: formatNumber(limit) })})</bdi></legend>
+      <p id={`${id}-hint`}>{t("Add up to five images. The first appears on your product card.")}</p>
       <ol className={styles.imageList}>
         {images.map((image, index) => (
           <li key={image.key} className={styles.thumbnail}>
-            <Image src={image.url} alt={`Image ${formatNumber(index + 1)}`} width={240} height={150} unoptimized />
+            <Image src={image.url} alt={t("Image {index}", { index: formatNumber(index + 1) })} width={240} height={150} unoptimized />
             <div className={styles.imageActions}>
-              {index === 0 ? <span><Star size={14} aria-hidden /> Cover</span> :
+              {index === 0 ? <span><Star size={14} aria-hidden /> {t("Cover")}</span> :
                 <button type="button" onClick={() => onChange([image, ...images.filter((item) => item.key !== image.key)])}
-                  aria-label={`Select image ${formatNumber(index + 1)} as cover`}><Star size={17} aria-hidden /></button>}
+                  aria-label={t("Select image {index} as cover", { index: formatNumber(index + 1) })}><Star size={17} aria-hidden /></button>}
               <button type="button" onClick={() => onChange(images.filter((item) => item.key !== image.key))}
-                aria-label={`Remove image ${formatNumber(index + 1)}`}><X size={18} aria-hidden /></button>
+                aria-label={t("Remove image {index}", { index: formatNumber(index + 1) })}><X size={18} aria-hidden /></button>
             </div>
           </li>
         ))}
@@ -107,10 +110,10 @@ export function ProjectImages({ images, onChange, processing, onProcessing, disa
               event.currentTarget.value = "";
               void add(files);
             }} />
-          <label htmlFor={id}><ImagePlus size={23} aria-hidden /><strong>Add images</strong><small>PNG, JPEG or WebP</small></label>
+          <label htmlFor={id}><ImagePlus size={23} aria-hidden /><strong>{t("Add images")}</strong><small>{t("PNG, JPEG or WebP")}</small></label>
         </div>
       )}
-      {processing && <p role="status">Preparing images…</p>}
+      {processing && <p role="status">{t("Preparing images…")}</p>}
       {notice && <Status error>{notice}</Status>}
     </fieldset>
   );

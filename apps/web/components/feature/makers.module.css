@@ -79,7 +79,7 @@
 
 .cardIdentity h2,
 .profileIdentity h1 {
-  text-align: left;
+  text-align: start;
 }
 
 .cardIdentity h2 {
@@ -188,10 +188,6 @@
   margin: 0 0 14px;
   font-size: clamp(1.3rem, 2vw, 1.65rem);
   line-height: 1.2;
-}
-
-.projectGrid.projectGrid {
-  gap: 16px;
 }
 
 .posts {

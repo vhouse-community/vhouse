@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslator } from "../ui/locale-provider";
 import { ArrowUpRight, Box, MessageSquare, Search, UserRound, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -9,7 +10,7 @@ import type { Maker, Post, Project } from "../../lib/types";
 
 const sources = [
   { kind: "project", label: "Products", icon: Box },
-  { kind: "maker", label: "Makers", icon: UserRound },
+  { kind: "maker", label: "Builders", icon: UserRound },
   { kind: "post", label: "Discussions", icon: MessageSquare },
 ] as const;
 
@@ -29,6 +30,7 @@ export function CommandSearch({ onClose, trigger }: {
   onClose: () => void;
   trigger: RefObject<HTMLButtonElement | null>;
 }) {
+  const t = useTranslator();
   const path = usePathname();
   const openedAt = useRef(path);
   useEffect(() => { if (path !== openedAt.current) onClose(); }, [path, onClose]);
@@ -78,7 +80,7 @@ export function CommandSearch({ onClose, trigger }: {
     normalize(result.title).includes(normalized) || normalize(result.details).includes(normalized)) ?? [];
 
   return (
-    <dialog className="command-dialog glass-surface" ref={dialogRef} aria-label="Search vhouse" onCancel={(event) => { event.preventDefault(); onClose(); }}
+    <dialog className="command-dialog glass-surface" ref={dialogRef} aria-label={t("Search vhouse")} onCancel={(event) => { event.preventDefault(); onClose(); }}
       onKeyDown={(event) => {
         if (event.key !== "Escape" || event.nativeEvent.isComposing) return;
         event.preventDefault();
@@ -90,30 +92,30 @@ export function CommandSearch({ onClose, trigger }: {
         <div className="command-field">
           <Search size={20} aria-hidden="true" />
           <input ref={inputRef} dir="auto" value={query} onChange={(event) => setQuery(event.target.value)} type="search"
-            aria-label="Search products, makers, and discussions" placeholder="Product, maker, or discussion…" />
-          <button type="button" className="icon-button" aria-label="Close search" onClick={onClose}><X size={18} aria-hidden /></button>
+            aria-label={t("Search products, builders, and discussions")} placeholder={t("Product, builder, or discussion…")} />
+          <button type="button" className="icon-button" aria-label={t("Close search")} onClick={onClose}><X size={18} aria-hidden /></button>
         </div>
         <div className="command-results">
-          {!results && <p role="status">Loading results…</p>}
+          {!results && <p role="status">{t("Loading results…")}</p>}
           {failed && (
             <div className="command-warning">
-              <span role="status">{matches.length ? "Some results could not be loaded." : "Could not search across all sections."}</span>
+              <span role="status">{matches.length ? t("Some results could not be loaded.") : t("Could not search across all sections.")}</span>
               <button className="button" type="button" onClick={() => {
                 inputRef.current?.focus();
                 setFailed(false);
                 setResults(null);
                 setAttempt((value) => value + 1);
-              }}>Try again</button>
+              }}>{t("Try again")}</button>
             </div>
           )}
-          {results && !failed && !matches.length && <p role="status">No results found.</p>}
+          {results && !failed && !matches.length && <p role="status">{t("No results found.")}</p>}
           {sources.map(({ kind, label, icon: Icon }) => {
             const matchesInGroup = matches.filter((item) => item.kind === kind);
             const group = normalized ? matchesInGroup : matchesInGroup.slice(0, 4);
             if (!group.length) return null;
             return (
               <section key={kind}>
-                <h2>{label}</h2>
+                <h2>{t(label)}</h2>
                 {group.map((item) => (
                   <Link key={item.key} href={item.href} onNavigate={() => { if (item.href === path) onClose(); }}>
                     <Icon size={17} aria-hidden /><span dir="auto">{item.title}</span><ArrowUpRight size={14} aria-hidden />

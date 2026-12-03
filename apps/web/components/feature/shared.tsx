@@ -1,5 +1,6 @@
 "use client";
 
+import { useFormats, useTranslator } from "../ui/locale-provider";
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
@@ -8,7 +9,7 @@ import { demoAvatar } from "../../lib/demo-projects";
 import { DemoCardStats } from "./project-demo";
 import { PiArrowFatUp, PiArrowFatUpFill } from "react-icons/pi";
 import { api } from "../../lib/api";
-import { getProjectLevel, voteNumber } from "../../lib/project-ranking";
+import { getProjectLevel } from "../../lib/project-ranking";
 import { categoryLabels, projectKindLabels, stageLabels, type Project } from "../../lib/types";
 import { ProjectPreview } from "../home/project-preview";
 import { TechIcon } from "./tech-icon";
@@ -50,8 +51,9 @@ export function Status({ error, children }: { error?: boolean; children: ReactNo
 }
 
 export function LoadError({ children, onRetry }: { children: ReactNode; onRetry: () => void }) {
+  const t = useTranslator();
   return <div className={styles.recovery} role="alert">
-    <p>{children}</p><button className="button" type="button" onClick={onRetry}>Try again</button>
+    <p>{children}</p><button className="button" type="button" onClick={onRetry}>{t("Try again")}</button>
   </div>;
 }
 
@@ -81,25 +83,17 @@ export function isApiStatus(error: unknown, status: number) {
   return typeof error === "object" && error !== null && "status" in error && error.status === status;
 }
 
-export function formatDate(value: string) {
-  return new Intl.DateTimeFormat("en-US", {
-    year: "numeric",
-    month: "long",
-    day: "numeric",
-    timeZone: "Asia/Tehran",
-  }).format(new Date(value));
-}
-
 export function normalizeSearch(value: string) {
   return value.toLowerCase().replaceAll("ي", "ی").replaceAll("ك", "ک").replace(/[\u200c\s]+/g, " ").trim();
 }
 
 export function Tags({ tags }: { tags: string[] }) {
-  return <div className={styles.tags} role="group" aria-label="Technologies used">{tags.map((tag, index) => <span key={`${tag}-${index}`}><TechIcon name={tag} /><bdi>{tag}</bdi></span>)}</div>;
+  const t = useTranslator();
+  return <div className={styles.tags} role="group" aria-label={t("Technologies used")}>{tags.map((tag, index) => <span key={`${tag}-${index}`}><TechIcon name={tag} /><bdi>{tag}</bdi></span>)}</div>;
 }
 
 export function MakerLink({ maker }: { maker: Project["maker"] }) {
-  return <Link className={styles.byline} href={`/makers/${maker.handle}`}>{maker.name}</Link>;
+  return <Link className={styles.byline} href={`/makers/${maker.handle}`}><bdi>{maker.name}</bdi></Link>;
 }
 
 export function MakerAvatar({ maker, className }: { maker: Project["maker"]; className: string }) {
@@ -123,13 +117,15 @@ export function MakerProfile({ maker, showBio = false }: { maker: Project["maker
 }
 
 export function OpenSourceBadge() {
-  return <span className={styles.openSource}><Code2 size={14} aria-hidden />Open source</span>;
+  const t = useTranslator();
+  return <span className={styles.openSource}><Code2 size={14} aria-hidden />{t("Open source")}</span>;
 }
 
 export function ProjectKindLabel({ project }: { project: Project }) {
+  const t = useTranslator();
   const Icon = project.kind === "game" ? Gamepad2 : project.kind === "mobile" ? Smartphone : Globe;
   return <span className={styles.projectKind} data-kind={project.kind ?? undefined}>
-    <Icon size={14} aria-hidden="true" /> {project.kind ? projectKindLabels[project.kind] : categoryLabels[project.category]}
+    <Icon size={14} aria-hidden="true" /> {t(project.kind ? projectKindLabels[project.kind] : categoryLabels[project.category])}
   </span>;
 }
 
@@ -142,6 +138,8 @@ export function Vote({ project, className, onVote }: {
   className?: string;
   onVote?: (result: { votes: number; voted: boolean }) => void;
 }) {
+  const { formatNumber } = useFormats();
+  const t = useTranslator();
   const [savedVote, setResult] = useState<{ votes: number; voted: boolean }>();
   const result = savedVote ?? { votes: project.votes, voted: project.voted };
   const [pending, setPending] = useState(false);
@@ -170,11 +168,11 @@ export function Vote({ project, className, onVote }: {
 
   return (
     <div>
-      <button className={`${styles.vote} ${className ?? ""}`} type="button" aria-label={`Vote for ${project.name}, ${voteNumber(result.votes)} votes`} aria-pressed={result.voted} disabled={pending} onClick={toggle}>
+      <button className={`${styles.vote} ${className ?? ""}`} type="button" aria-label={t("Vote for {name}, {count} votes", { name: project.name, count: formatNumber(result.votes) })} aria-pressed={result.voted} disabled={pending} onClick={toggle}>
         {result.voted ? <PiArrowFatUpFill aria-hidden size={18} /> : <PiArrowFatUp aria-hidden size={18} />}
-        <span><strong aria-live="polite">{voteNumber(result.votes)}</strong><small>votes</small></span>
+        <span><strong aria-live="polite">{formatNumber(result.votes)}</strong><small>{t("votes")}</small></span>
       </button>
-      {failed && <Status error>Could not record your vote. Try again.</Status>}
+      {failed && <Status error>{t("Could not record your vote. Try again.")}</Status>}
     </div>
   );
 }
@@ -188,6 +186,7 @@ export function ProjectCard({ project, rank, hot, weekly, monthlyWinner, heading
   headingLevel?: 2 | 3;
   onVote?: (result: { votes: number; voted: boolean }) => void;
 }) {
+  const t = useTranslator();
   const [localVote, setLocalVote] = useState<{ votes: number; voted: boolean }>();
   const current = localVote ? { ...project, ...localVote } : project;
   const href = `/projects/${project.slug}`;
@@ -198,16 +197,16 @@ export function ProjectCard({ project, rank, hot, weekly, monthlyWinner, heading
       data-level={getProjectLevel(current.votes).level} data-hot={hot || undefined} data-kind={project.kind ?? undefined}
       data-monthly-winner={monthlyWinner || undefined}>
       <div className={styles.cover}>
-        <Link href={href} aria-label={weekly ? `View ${project.name}` : project.name}>
+        <Link href={href} aria-label={weekly ? t("View {name}", { name: project.name }) : project.name}>
           <ProjectArt project={project} />
         </Link>
       </div>
       <div className={styles.cardContent}>
         <div className={styles.cardMetadata}>
           <ProjectKindLabel project={project} />
-          {project.stage === "open-source" ? <OpenSourceBadge /> : <span className={styles.stage}>{stageLabels[project.stage]}</span>}
-          {monthlyWinner && <span className={rankStyles.monthlyMark} title="Most votes among projects launched this month">
-            <bdi dir="ltr">#1</bdi><small>Top this month</small>
+          {project.stage === "open-source" ? <OpenSourceBadge /> : <span className={styles.stage}>{t(stageLabels[project.stage])}</span>}
+          {monthlyWinner && <span className={rankStyles.monthlyMark} title={t("Most votes among projects launched this month")}>
+            <bdi dir="ltr">#1</bdi><small>{t("Top this month")}</small>
           </span>}
         </div>
         <ProjectRank votes={current.votes} rank={rank} hot={hot} weekly={weekly} />
@@ -222,10 +221,10 @@ export function ProjectCard({ project, rank, hot, weekly, monthlyWinner, heading
         <DemoCardStats project={project} />
         <div className={styles.cardFooter}>
           <MakerProfile maker={project.maker} />
-          {project.website ? <a href={project.website} target="_blank" rel="noopener noreferrer"
-            aria-label={`Website ${project.name}`}>
-            <Globe size={15} aria-hidden /> Website <ArrowUpRight size={13} aria-hidden />
-          </a> : <Link href={`${href}#feedback`}>Give feedback <ArrowUpRight size={13} aria-hidden /></Link>}
+          {project.website ? <a className={styles.cardAction} href={project.website} target="_blank" rel="noopener noreferrer"
+            aria-label={t("Visit {name} website", { name: project.name })}>
+            {t("Visit website")} <ArrowUpRight size={14} aria-hidden />
+          </a> : <Link className={styles.cardAction} href={`${href}#feedback`}>{t("Give feedback")} <ArrowUpRight size={14} aria-hidden /></Link>}
         </div>
       </div>
     </article>
