@@ -1,3 +1,4 @@
+import { getTranslator } from "../lib/locale-server";
 import Link from "next/link";
 import { ArrowDown, ArrowRight, ArrowUpRight, HandHelping, MessageCircle, Users } from "lucide-react";
 import { Orbit } from "../components/home/orbit";
@@ -11,7 +12,7 @@ const worlds: Stage[] = ["idea", "building", "beta", "live", "growing", "open-so
 const gatheringPlaces = [
   {
     Icon: MessageCircle,
-    title: "What are makers building?",
+    title: "What are builders building?",
     label: "Discussions",
     href: "/community",
     accent: "violet",
@@ -25,26 +26,27 @@ const gatheringPlaces = [
   },
   {
     Icon: Users,
-    title: "Meet the makers",
+    title: "Meet the builders",
     label: "Browse profiles",
     href: "/makers",
     accent: "blue",
   },
 ] as const;
 
-export default function Home() {
+export default async function Home() {
+  const t = await getTranslator();
   return (
     <div className={styles.home}>
       <section className={`shell ${styles.hero}`} aria-labelledby="hero-title">
         <div className={styles.heroCopy}>
           <h1 id="hero-title">
-            Build it. Ship it.
-            <span className={styles.heroTyping}><span>Build together.</span></span>
+            {t("Build it. Ship it.")}
+            <span className={styles.heroTyping}><span>{t("Build together.")}</span></span>
           </h1>
-          <p className={styles.intro}>A community for independent makers in Iran.</p>
+          <p className={styles.intro}>{t("A community for independent builders in Iran.")}</p>
           <div className={styles.heroActions}>
-            <Link className={`button primary ${styles.heroButton}`} href="/submit">List a product <ArrowUpRight size={19} aria-hidden /></Link>
-            <a className={styles.secondaryLink} href="#launches">This week's launches <ArrowDown size={17} aria-hidden /></a>
+            <Link className={`button primary ${styles.heroButton}`} href="/submit">{t("List a product")} <ArrowUpRight size={19} aria-hidden /></Link>
+            <a className={styles.secondaryLink} href="#launches">{t("This week's launches")} <ArrowDown size={17} aria-hidden /></a>
           </div>
         </div>
         <div className={styles.heroArt}>
@@ -54,26 +56,26 @@ export default function Home() {
       <LaunchFeed />
       <section className={`shell ${styles.worlds}`} aria-labelledby="worlds-title">
         <div className={styles.sectionHeading}>
-          <h2 id="worlds-title">From idea to launch</h2>
-          <Link className={styles.sectionLink} href="/community?tab=updates">Post update <ArrowUpRight size={16} aria-hidden /></Link>
+          <h2 id="worlds-title">{t("From idea to launch")}</h2>
+          <Link className={styles.sectionLink} href="/community?tab=updates">{t("Post update")} <ArrowUpRight size={16} aria-hidden /></Link>
         </div>
         <div className={styles.worldGrid}>
           {worlds.map((stage) => (
             <Link href={`/projects?stage=${stage}`} key={stage} data-stage={stage} className={styles.world}>
               <StageWorld stage={stage} />
               <div className={styles.worldCaption}>
-                <strong>{stageLabels[stage]}</strong>
+                <strong>{t(stageLabels[stage])}</strong>
               </div>
             </Link>
           ))}
         </div>
       </section>
-      <section className={`shell ${styles.gathering}`} aria-label="Community">
+      <section className={`shell ${styles.gathering}`} aria-label={t("Community")}>
         {gatheringPlaces.map(({ Icon, title, label, href, accent }) => (
           <article className={styles.gatheringItem} key={href} data-accent={accent}>
             <Icon aria-hidden className={styles.gatheringIcon} size={25} strokeWidth={1.6} />
-            <h2>{title}</h2>
-            <Link className={styles.sectionLink} href={href}>{label} <ArrowRight size={15} aria-hidden /></Link>
+            <h2>{t(title)}</h2>
+            <Link className={styles.sectionLink} href={href}>{t(label)} <ArrowRight size={15} aria-hidden /></Link>
           </article>
         ))}
       </section>

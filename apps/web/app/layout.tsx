@@ -6,23 +6,33 @@ import "./globals.css";
 import { themeBootScript } from "../lib/theme";
 import { SiteFooter } from "../components/layout/site-footer";
 import { SiteHeader } from "../components/layout/site-header";
+import { LocaleProvider } from "../components/ui/locale-provider";
+import { direction, translator } from "../lib/locale";
+import { getLocale } from "../lib/locale-server";
 
-export const metadata: Metadata = {
-  title: { default: "vhouse | Build it. Ship it.", template: "%s | vhouse" },
-  description: "A community for makers turning ideas into products.",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = translator(await getLocale());
+  return {
+    title: { default: t("vhouse | Build it. Ship it."), template: "%s | vhouse" },
+    description: t("A community for builders turning ideas into products."),
+  };
+}
 
 export const viewport: Viewport = { viewportFit: "cover", themeColor: "#090a0c" };
 
-export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+  const locale = await getLocale();
+  const t = translator(locale);
   return (
-    <html lang="en" dir="ltr" className={GeistMono.variable} suppressHydrationWarning>
+    <html lang={locale} dir={direction(locale)} className={GeistMono.variable} suppressHydrationWarning>
       <head><script dangerouslySetInnerHTML={{ __html: themeBootScript }} /></head>
       <body>
-        <a href="#main" className="skip-link">Skip to main content</a>
-        <SiteHeader />
-        <main id="main" tabIndex={-1}>{children}</main>
-        <SiteFooter />
+        <LocaleProvider locale={locale}>
+          <a href="#main" className="skip-link">{t("Skip to main content")}</a>
+          <SiteHeader />
+          <main id="main" tabIndex={-1}>{children}</main>
+          <SiteFooter />
+        </LocaleProvider>
       </body>
     </html>
   );

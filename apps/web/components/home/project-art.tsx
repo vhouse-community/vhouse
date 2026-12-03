@@ -76,7 +76,7 @@ function WorkspaceArt({ orbit }: { orbit: boolean }) {
         <circle cx="63" cy="39" r="1.8" fill="#78A16D" /><circle cx="70" cy="39" r="1.8" fill="#78A16D" /><circle cx="77" cy="39" r="1.8" fill="#78A16D" />
         <path d="M91 50v102" stroke="#AAC38F" />
         <path d="M61 63h20m-20 9h15m-15 9h19m-19 9h12m-12 9h21" stroke="#79906D" strokeWidth="1.8" />
-        <text x="102" y="68" fill="#213E2B" fontSize="11" fontWeight="bold" fontFamily="sans-serif">Maker workspace</text>
+        <text x="102" y="68" fill="#213E2B" fontSize="11" fontWeight="bold" fontFamily="sans-serif">Builder workspace</text>
         <g className={styles.documents}>
           <g fill="#E3EED4">
             <rect x="102" y="78" width="59" height="61" rx="3" />

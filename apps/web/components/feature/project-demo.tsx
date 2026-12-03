@@ -1,11 +1,12 @@
 "use client";
 
+import { useFormats, useTranslator } from "../ui/locale-provider";
 import Image from "next/image";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { PiFlagCheckered, PiUsersThree } from "react-icons/pi";
 import { useId, useState } from "react";
 import { getDemoProject } from "../../lib/demo-projects";
-import { formatNumber, type Project } from "../../lib/types";
+import { type Project } from "../../lib/types";
 import { ProjectPreview } from "../home/project-preview";
 import styles from "./project-demo.module.css";
 
@@ -20,36 +21,38 @@ const photoLabels: Record<string, string> = {
 };
 
 export function ProjectGallery({ project }: { project: Project }) {
+  const { formatNumber } = useFormats();
+  const t = useTranslator();
   const demo = getDemoProject(project);
   const [selected, setSelected] = useState(0);
   const reduced = useReducedMotion();
   const uploaded = project.images ?? [];
   const photo = uploaded.length
-    ? { url: uploaded[selected]?.url, alt: `Image ${formatNumber(selected + 1)} of ${project.name}` }
+    ? { url: uploaded[selected]?.url, alt: t("Image {index} of {name}", { index: formatNumber(selected + 1), name: project.name }) }
     : demo?.photos[selected - 1] && { url: `/demo/${demo.photos[selected - 1]}.webp`, alt: photoLabels[demo.photos[selected - 1]] };
 
   return (
-    <section aria-label="Project images" className={styles.gallery}>
+    <section aria-label={t("Project images")} className={styles.gallery}>
       <div className={styles.galleryFrame}>
         <AnimatePresence initial={false} mode="wait">
           <motion.div key={selected} initial={reduced ? false : { opacity: 0, scale: .99 }}
             animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }}
             transition={{ duration: reduced ? 0 : .16 }}>
-            {photo && photo.url ? <Image src={photo.url} alt={photo.alt} width={900} height={506}
+            {photo && photo.url ? <Image src={photo.url} alt={t(photo.alt)} width={900} height={506}
               className={styles.galleryPhoto} loading="eager" unoptimized /> : <ProjectPreview project={project} describe />}
           </motion.div>
         </AnimatePresence>
       </div>
-      {uploaded.length > 1 && <div className={styles.thumbnails} role="group" aria-label="Select an image">
+      {uploaded.length > 1 && <div className={styles.thumbnails} role="group" aria-label={t("Select an image")}>
         {uploaded.map((image, index) => (
-          <button type="button" key={image.id} aria-pressed={selected === index} aria-label={`Image ${formatNumber(index + 1)}`}
+          <button type="button" key={image.id} aria-pressed={selected === index} aria-label={t("Image {index}", { index: formatNumber(index + 1) })}
             onClick={() => setSelected(index)}>
             <Image src={image.url} width={112} height={64} alt="" unoptimized />
           </button>
         ))}
       </div>}
-      {!uploaded.length && demo && <div className={styles.thumbnails} role="group" aria-label="Select an image">
-        <button type="button" aria-pressed={selected === 0} aria-label="Project preview" onClick={() => setSelected(0)}>
+      {!uploaded.length && demo && <div className={styles.thumbnails} role="group" aria-label={t("Select an image")}>
+        <button type="button" aria-pressed={selected === 0} aria-label={t("Project preview")} onClick={() => setSelected(0)}>
           <ProjectPreview project={project} cover />
         </button>
         {demo.photos.map((image, index) => (
@@ -58,7 +61,7 @@ export function ProjectGallery({ project }: { project: Project }) {
             <Image src={`/demo/${image}.webp`} width={112} height={64} alt="" unoptimized />
           </button>
         ))}
-        <span>Sample preview and inspiration photos</span>
+        <span>{t("Sample preview and inspiration photos")}</span>
       </div>}
     </section>
   );
@@ -68,11 +71,13 @@ const dollars = new Intl.NumberFormat("en-US", { style: "currency", currency: "U
 const revenueSteps = [0, 300, 500, 800, 1100] as const;
 
 function RevenueMark({ value }: { value: number }) {
+  const t = useTranslator();
+  const { formatNumber } = useFormats();
   const tier = revenueSteps.findLastIndex((minimum) => value >= minimum) + 1;
   const id = useId();
   return (
     <span className={styles.revenueMark} data-money-tier={tier}
-      role="img" aria-label={`Sample revenue tier ${formatNumber(tier)} of 5`}>
+      role="img" aria-label={t("Sample revenue tier {index} of 5", { index: formatNumber(tier) })}>
       <svg viewBox="0 0 44 44" aria-hidden="true">
         <defs>
           <linearGradient id={`${id}-metal`} x2="1" y2="1">
@@ -95,20 +100,24 @@ function RevenueMark({ value }: { value: number }) {
 }
 
 export function DemoCardStats({ project }: { project: Project }) {
+  const { formatNumber } = useFormats();
+  const t = useTranslator();
   const demo = getDemoProject(project);
   if (!demo) return null;
   return (
-    <dl className={styles.cardStats} aria-label="Sample stats">
+    <dl className={styles.cardStats} aria-label={t("Sample stats")}>
       <div className={styles.revenueStat}>
-        <dt>Sample monthly revenue</dt>
+        <dt>{t("Sample monthly revenue")}</dt>
         <dd><bdi dir="ltr">{dollars.format(demo.monthlyRevenueUSD[5])}</bdi><RevenueMark value={demo.monthlyRevenueUSD[5]} /></dd>
       </div>
-      <div><dt><PiUsersThree aria-hidden /> Sample testers</dt><dd>{formatNumber(demo.testers)} people</dd></div>
+      <div><dt><PiUsersThree aria-hidden /> {t("Sample testers")}</dt><dd>{t("{count} people", { count: formatNumber(demo.testers) })}</dd></div>
     </dl>
   );
 }
 
 export function ProjectDemo({ project }: { project: Project }) {
+  const { formatNumber } = useFormats();
+  const t = useTranslator();
   const demo = getDemoProject(project);
   const id = useId();
   if (!demo) return null;
@@ -118,18 +127,18 @@ export function ProjectDemo({ project }: { project: Project }) {
   const ticks = [max, step * 2, step, 0];
   const points = monthlyRevenueUSD.map((value, index) => [56 + index * 67, 112 - value / max * 96]);
   const line = points.map((point) => point.join(",")).join(" ");
-  const summary = monthlyRevenueUSD.map((value, index) => `Month ${formatNumber(index + 1)}, ${dollars.format(value)}`).join("; ");
+  const summary = monthlyRevenueUSD.map((value, index) => t("Month {index}, {amount}", { index: formatNumber(index + 1), amount: dollars.format(value) })).join("; ");
 
   return (
     <section className={styles.report} aria-labelledby={id}>
-      <header><h2 id={id}>Project growth</h2><span>Illustrative data</span></header>
+      <header><h2 id={id}>{t("Project growth")}</h2><span>{t("Illustrative data")}</span></header>
       <div className={styles.aspiration}>
         <PiFlagCheckered size={23} aria-hidden />
-        <div><h3>Next milestone</h3><p>{demo.aspiration}</p></div>
+        <div><h3>{t("Next milestone")}</h3><p>{t(demo.aspiration)}</p></div>
       </div>
       <DemoCardStats project={project} />
       <figure className={styles.chart}>
-        <figcaption>Six-month revenue estimate <small>USD</small></figcaption>
+        <figcaption>{t("Six-month revenue estimate")} <small>USD</small></figcaption>
         <svg viewBox="0 0 418 128" role="img" aria-label={summary}>
           {ticks.map((value, index) => {
             const y = 16 + index * 32;
@@ -143,7 +152,7 @@ export function ProjectDemo({ project }: { project: Project }) {
           {points.map(([x, y]) => <circle key={x} cx={x} cy={y} r="4" className={styles.point} />)}
         </svg>
         <div className={styles.months} aria-hidden="true">
-          {monthlyRevenueUSD.map((value, index) => <span key={index}>Month {formatNumber(index + 1)} <strong dir="ltr">{dollars.format(value)}</strong></span>)}
+          {monthlyRevenueUSD.map((value, index) => <span key={index}>{t("Month")} {formatNumber(index + 1)} <strong dir="ltr">{dollars.format(value)}</strong></span>)}
         </div>
       </figure>
     </section>

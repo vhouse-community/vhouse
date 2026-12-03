@@ -1,0 +1,68 @@
+.loading {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 12px;
+  min-block-size: 11rem;
+  padding: 24px;
+  text-align: center;
+  color: var(--muted);
+  font: .85rem/1.5 var(--mono);
+}
+
+.orbit {
+  direction: ltr;
+  position: relative;
+  display: grid;
+  place-items: center;
+  inline-size: 72px;
+  block-size: 72px;
+  color: var(--lime);
+  background: radial-gradient(circle, color-mix(in srgb, currentColor 14%, transparent), transparent 70%);
+}
+
+.core {
+  inline-size: 32px;
+  aspect-ratio: 1;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  background:
+    radial-gradient(ellipse at center, transparent 38%, currentColor 41%, transparent 46%) center / 100% 100%,
+    linear-gradient(transparent 48%, currentColor 49% 51%, transparent 52%);
+  transform: rotate(-24deg);
+}
+
+.track {
+  position: absolute;
+  inset: 9px;
+  border: 1px solid color-mix(in srgb, currentColor 40%, transparent);
+  border-radius: 50%;
+  transform: rotate(-40deg);
+}
+
+.satellite {
+  position: absolute;
+  inset: -1px;
+  animation: orbit 1.65s linear infinite;
+}
+
+.satellite::before {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-end: 0;
+  inline-size: 7px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: currentColor;
+  box-shadow: 0 0 10px currentColor;
+  transform: translate(50%, -50%);
+  content: "";
+}
+
+@keyframes orbit {
+  to { transform: rotate(1turn); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .satellite { animation: none; }
+}

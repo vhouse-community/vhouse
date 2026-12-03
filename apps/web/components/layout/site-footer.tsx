@@ -1,16 +1,18 @@
+import { getTranslator } from "../../lib/locale-server";
 import Link from "next/link";
 import { Brand } from "./brand";
 
-export function SiteFooter() {
+export async function SiteFooter() {
+  const t = await getTranslator();
   return (
     <footer className="site-footer">
       <div className="shell footer-inner">
-        <div><Brand /><p>A community for independent makers.</p></div>
-        <nav aria-label="Footer links">
-          <Link href="/projects">Explore products</Link>
-          <Link href="/community">Community</Link>
-          <Link href="/help">Help requests</Link>
-          <Link href="/resources">Resources</Link>
+        <div><Brand /><p>{t("A community for independent builders.")}</p></div>
+        <nav aria-label={t("Footer links")}>
+          <Link href="/projects">{t("Products")}</Link>
+          <Link href="/community">{t("Community")}</Link>
+          <Link href="/help">{t("Help requests")}</Link>
+          <Link href="/resources">{t("Resources")}</Link>
         </nav>
       </div>
     </footer>

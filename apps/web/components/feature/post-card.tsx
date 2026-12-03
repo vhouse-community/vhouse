@@ -1,11 +1,12 @@
 "use client";
 
+import { useFormats, useTranslator } from "../ui/locale-provider";
 import Link from "next/link";
 import { ArrowUpRight, ChartNoAxesCombined, Github, HandHelping, Lightbulb, Link2, MessagesSquare } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { api, ApiError } from "../../lib/api";
-import { formatNumber, postTopicLabels, type Maker, type Post, type Reply, type ReplyPage } from "../../lib/types";
-import { formatDate, MakerAvatar, MakerLink, OpenSourceBadge, Status, useResource } from "./shared";
+import { postTopicLabels, type Maker, type Post, type Reply, type ReplyPage } from "../../lib/types";
+import { MakerAvatar, MakerLink, OpenSourceBadge, Status, useResource } from "./shared";
 import styles from "./feature.module.css";
 import { ProjectPreview } from "../home/project-preview";
 import forum from "./forum.module.css";
@@ -17,6 +18,8 @@ function Replies({ post, session, returnTo, onReply, composerFirst = false }: {
   onReply: () => void;
   composerFirst?: boolean;
 }) {
+  const { formatDate } = useFormats();
+  const t = useTranslator();
   const path = `/posts/${encodeURIComponent(post.id)}/replies`;
   const [attempt, setAttempt] = useState(0);
   const firstPage = useResource<ReplyPage>(path, attempt);
@@ -60,12 +63,12 @@ function Replies({ post, session, returnTo, onReply, composerFirst = false }: {
       setPublished((current) => [...current, item]);
       onReply();
       form.reset();
-      setNotice("Your reply is live.");
+      setNotice(t("Your reply is live."));
     } catch (error) {
       if (error instanceof ApiError && error.status === 401) {
-        setSendError("Sign in again to publish.");
+        setSendError(t("Sign in again to publish."));
       } else {
-        setSendError(error instanceof ApiError ? error.message : "Could not post your reply. Try again.");
+        setSendError(error instanceof ApiError ? error.message : t("Could not post your reply. Try again."));
       }
     } finally {
       setSending(false);
@@ -76,30 +79,30 @@ function Replies({ post, session, returnTo, onReply, composerFirst = false }: {
   const login = `/login?next=${encodeURIComponent(replyDestination)}`;
   const composer = session ? (
     <form method="post" className={styles.form} onSubmit={submit}>
-      <label>Your reply
+      <label>{t("Your reply")}
         <textarea name="body" dir="auto" rows={3} minLength={2} maxLength={2000} required />
       </label>
       {sendError && <Status error>{sendError}</Status>}
       {notice && <p className={styles.success} role="status">{notice}</p>}
-      <button className="button primary" type="submit" disabled={sending}>{sending ? "Sending…" : "Post reply"}</button>
+      <button className="button primary" type="submit" disabled={sending}>{sending ? t("Sending…") : t("Post reply")}</button>
     </form>
   ) : session === null ? (
-    <Link className={styles.textLink} href={login}>Sign in to reply</Link>
+    <Link className={styles.textLink} href={login}>{t("Sign in to reply")}</Link>
   ) : null;
   return (
     <div className={styles.replies}>
       {composerFirst && composer}
       {firstPage.error ? (
         <div className={styles.actions}>
-          <Status error>Could not load replies.</Status>
-          <button className="button" type="button" onClick={() => setAttempt((value) => value + 1)}>Try again</button>
+          <Status error>{t("Could not load replies.")}</Status>
+          <button className="button" type="button" onClick={() => setAttempt((value) => value + 1)}>{t("Try again")}</button>
         </div>
-      ) : !firstPage.data ? <Status>Loading replies…</Status> : !replies.size ? <Status>No replies yet.</Status> : null}
+      ) : !firstPage.data ? <Status>{t("Loading replies…")}</Status> : !replies.size ? <Status>{t("No replies yet.")}</Status> : null}
       {cursor && <button className="button" type="button" disabled={loadingOlder} onClick={() => void loadOlder(cursor)}>
-        {loadingOlder ? "Loading…" : "Older replies"}
+        {loadingOlder ? t("Loading…") : t("Older replies")}
       </button>}
-      {olderError && <Status error>Could not load older replies.</Status>}
-      {replies.size > 0 && <ul className={styles.replyList} aria-label="Replies">
+      {olderError && <Status error>{t("Could not load older replies.")}</Status>}
+      {replies.size > 0 && <ul className={styles.replyList} aria-label={t("Replies")}>
         {Array.from(replies.values(), (item) => (
           <li key={item.id}>
             <div className={styles.meta}>
@@ -124,6 +127,8 @@ export function PostCard({ post, session, returnTo, projectPage = false, timelin
   timeline?: boolean;
   detail?: boolean;
 }) {
+  const { formatDate, formatNumber } = useFormats();
+  const t = useTranslator();
   const [hasOpened, setHasOpened] = useState(false);
   const [newReplies, setNewReplies] = useState(0);
   const replyCount = (post.replyCount ?? 0) + newReplies;
@@ -133,20 +138,20 @@ export function PostCard({ post, session, returnTo, projectPage = false, timelin
     {detail ? post.title : <Link className={timeline ? forum.threadLink : styles.textLink} href={threadHref}>{post.title}</Link>}
   </Heading>;
   const topic = post.topic ?? (post.kind === "help" ? "help" : null);
-  const label = topic ? postTopicLabels[topic] : post.kind === "update" ? "Build update" : "Discussion";
+  const label = topic ? t(postTopicLabels[topic]) : post.kind === "update" ? t("Build update") : t("Discussion");
   const TopicIcon = topic === "help" ? HandHelping : topic === "idea" ? Lightbulb : post.kind === "update" ? ChartNoAxesCombined : MessagesSquare;
   const linked = post.project;
   const href = post.projectSlug ? `/projects/${encodeURIComponent(post.projectSlug)}` : undefined;
   const project = (!projectPage && href) || linked?.githubUrl || linked?.openSource ? (
     <div className={forum.postProject} role={href && !projectPage ? "group" : undefined}
-      aria-label={href && !projectPage ? "Related project" : undefined}>
-      {!projectPage && href && <strong className={forum.relatedLabel}><Link2 aria-hidden size={14} />Related project</strong>}
-      {!projectPage && href && linked && <Link href={href} className={forum.projectPreview} aria-label={`Image ${linked.name}`}>
+      aria-label={href && !projectPage ? t("Related project") : undefined}>
+      {!projectPage && href && <strong className={forum.relatedLabel}><Link2 aria-hidden size={14} />{t("Related project")}</strong>}
+      {!projectPage && href && linked && <Link href={href} className={forum.projectPreview} aria-label={t("Image {name}", { name: linked.name })}>
         <ProjectPreview project={linked} />
       </Link>}
       <div className={forum.projectResources}>
         {!projectPage && href && <Link className={forum.projectLink} href={href}>
-          <bdi>{linked?.name ?? "View project"}</bdi><ArrowUpRight size={13} aria-hidden />
+          <bdi>{linked?.name ?? t("View project")}</bdi><ArrowUpRight size={13} aria-hidden />
         </Link>}
         {linked?.openSource && <OpenSourceBadge />}
         {linked?.githubUrl && <a className={forum.repoLink} href={linked.githubUrl} target="_blank" rel="noopener noreferrer">
@@ -175,18 +180,18 @@ export function PostCard({ post, session, returnTo, projectPage = false, timelin
         {project}
         {detail ? (
           <section id="replies" className={forum.threadReplies} aria-labelledby="replies-title">
-            <h2 id="replies-title"><MessagesSquare size={19} aria-hidden /> Replies{replyCount ? ` (${formatNumber(replyCount)})` : ""}</h2>
+            <h2 id="replies-title"><MessagesSquare size={19} aria-hidden /> {t("Replies")}{replyCount ? ` (${formatNumber(replyCount)})` : ""}</h2>
             <Replies post={post} session={session} returnTo={returnTo} composerFirst onReply={() => setNewReplies((value) => value + 1)} />
           </section>
         ) : timeline ? (
-          <Link href={`${threadHref}#replies`} className={forum.threadAction} aria-label={`Replies to ${post.title}`}>
-            <MessagesSquare aria-hidden size={18} />{replyCount ? `${formatNumber(replyCount)} replies` : "Replies"}
+          <Link href={`${threadHref}#replies`} className={forum.threadAction} aria-label={t("Replies to {name}", { name: post.title })}>
+            <MessagesSquare aria-hidden size={18} />{replyCount ? t("{count} replies", { count: formatNumber(replyCount) }) : t("Replies")}
           </Link>
         ) : (
           <details className={styles.replyDetails} onToggle={(event) => {
             if (event.currentTarget.open) setHasOpened(true);
           }}>
-            <summary><MessagesSquare aria-hidden size={17} />{replyCount ? `${formatNumber(replyCount)} replies` : "Replies"}</summary>
+            <summary><MessagesSquare aria-hidden size={17} />{replyCount ? t("{count} replies", { count: formatNumber(replyCount) }) : t("Replies")}</summary>
             {hasOpened && <Replies post={post} session={session} returnTo={returnTo} onReply={() => setNewReplies((value) => value + 1)} />}
           </details>
         )}

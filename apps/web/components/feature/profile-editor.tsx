@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslator } from "../ui/locale-provider";
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { ApiError, api } from "../../lib/api";
@@ -11,6 +12,7 @@ import styles from "./feature.module.css";
 const loginHref = "/login?next=%2Fdashboard%2Fprofile";
 
 function ProfileForm({ maker }: { maker: Maker }) {
+  const t = useTranslator();
   const [name, setName] = useState(maker.name);
   const [bio, setBio] = useState(maker.bio);
   const [skills, setSkills] = useState(maker.skills ?? "");
@@ -43,11 +45,11 @@ function ProfileForm({ maker }: { maker: Maker }) {
     } catch (error) {
       if (error instanceof ApiError && error.status === 401) {
         setSessionExpired(true);
-        setFailure("Sign in again to save changes.");
+        setFailure(t("Sign in again to save changes."));
       } else if (error instanceof ApiError && error.status === 400) {
         setFailure(error.message);
       } else {
-        setFailure("Changes could not be saved. Try again.");
+        setFailure(t("Changes could not be saved. Try again."));
       }
     } finally {
       setPending(false);
@@ -56,58 +58,59 @@ function ProfileForm({ maker }: { maker: Maker }) {
 
   return (
     <form className={styles.form} method="post" onSubmit={save} onChange={() => setSaved(false)}>
-      <label>Display name
+      <label>{t("Display name")}
         <input name="name" autoComplete="name" dir="auto" minLength={2} maxLength={80} required
           readOnly={pending} value={name} onChange={(event) => setName(event.target.value)} />
       </label>
-      <label>Short description
+      <label>{t("Short description")}
         <textarea name="bio" dir="auto" maxLength={500} aria-describedby="profile-bio-hint"
           readOnly={pending} value={bio} onChange={(event) => setBio(event.target.value)} />
       </label>
-      <small id="profile-bio-hint">Optional, up to 500 characters</small>
+      <small id="profile-bio-hint">{t("Optional, up to 500 characters")}</small>
       <fieldset className={styles.editorSection}>
-        <legend>Meet collaborators</legend>
-        <label>Skills and interests
-          <input name="skills" dir="auto" maxLength={200} placeholder="React, product design, AI" value={skills} onChange={(event) => setSkills(event.target.value)} readOnly={pending} />
+        <legend>{t("Meet collaborators")}</legend>
+        <label>{t("Skills and interests")}
+          <input name="skills" dir="auto" maxLength={200} placeholder={t("React, product design, AI")} value={skills} onChange={(event) => setSkills(event.target.value)} readOnly={pending} />
         </label>
-        <label>Collaboration status
-          <FilterSelect variant="field" label="Collaboration status" name="availability" value={availability}
+        <label>{t("Collaboration status")}
+          <FilterSelect variant="field" label={t("Collaboration status")} name="availability" value={availability}
             onChange={(value) => setAvailability(value as Availability)} disabled={pending}
-            options={Object.entries(availabilityLabels)} />
+            options={Object.entries(availabilityLabels).map(([key, text]) => [key, t(text)] as const)} />
         </label>
-        <label>What would you like help with?
-          <textarea name="lookingFor" dir="auto" maxLength={500} placeholder="A designer to test the first version, or someone to build with…" value={lookingFor} onChange={(event) => setLookingFor(event.target.value)} readOnly={pending} />
+        <label>{t("What would you like help with?")}
+          <textarea name="lookingFor" dir="auto" maxLength={500} placeholder={t("A designer to test the first version, or someone to build with…")} value={lookingFor} onChange={(event) => setLookingFor(event.target.value)} readOnly={pending} />
         </label>
-        <label>Public contact link <small>Optional</small>
+        <label>{t("Public contact link")} <small>{t("Optional")}</small>
           <input name="contactUrl" type="url" dir="ltr" maxLength={2048} placeholder="https://…" value={contactUrl} onChange={(event) => setContactUrl(event.target.value)} readOnly={pending} aria-describedby="public-contact-hint" />
         </label>
-        <small id="public-contact-hint">Anyone can see this link. Use a social profile or contact page you want to share. Leave it empty to keep it private.</small>
+        <small id="public-contact-hint">{t("Anyone can see this link. Use a social profile or contact page you want to share. Leave it empty to keep it private.")}</small>
       </fieldset>
       {failure && <Status error>{failure}</Status>}
-      {saved && <Status>Profile saved.</Status>}
+      {saved && <Status>{t("Profile saved.")}</Status>}
       <div className={styles.actions}>
-        <button className="button primary" type="submit" disabled={pending}>{pending ? "Saving…" : "Save changes"}</button>
-        <Link className="button" href={`/makers/${encodeURIComponent(maker.handle)}`}>View public profile</Link>
-        {sessionExpired && <Link className="button" href={loginHref}>Sign in again</Link>}
+        <button className="button primary" type="submit" disabled={pending}>{pending ? t("Saving…") : t("Save changes")}</button>
+        <Link className="button" href={`/makers/${encodeURIComponent(maker.handle)}`}>{t("View public profile")}</Link>
+        {sessionExpired && <Link className="button" href={loginHref}>{t("Sign in again")}</Link>}
       </div>
     </form>
   );
 }
 
 export function ProfileEditor() {
+  const t = useTranslator();
   const { data: maker, error } = useResource<Maker | null>("/auth/me");
   return (
-    <Page title="Edit profile" description="Help other makers understand your skills, what you are building, and how to connect.">
-      <Back href="/dashboard">Back to dashboard</Back>
+    <Page title={t("Edit profile")} description={t("Help other builders understand your skills, what you are building, and how to connect.")}>
+      <Back href="/dashboard">{t("Back to dashboard")}</Back>
       {error ? (
         <>
-          <Status error>Could not load this profile.</Status>
-          <button className="button" type="button" onClick={() => window.location.reload()}>Try again</button>
+          <Status error>{t("Could not load this profile.")}</Status>
+          <button className="button" type="button" onClick={() => window.location.reload()}>{t("Try again")}</button>
         </>
-      ) : maker === undefined ? <Status>Loading profile…</Status> : maker === null ? (
+      ) : maker === undefined ? <Status>{t("Loading profile…")}</Status> : maker === null ? (
         <>
-          <Status>Sign in to edit your profile.</Status>
-          <Link className="button primary" href={loginHref}>Sign in</Link>
+          <Status>{t("Sign in to edit your profile.")}</Status>
+          <Link className="button primary" href={loginHref}>{t("Sign in")}</Link>
         </>
       ) : <ProfileForm maker={maker} />}
     </Page>

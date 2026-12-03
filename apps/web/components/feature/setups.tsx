@@ -1,5 +1,7 @@
 "use client";
 
+import { useFormats, useTranslator } from "../ui/locale-provider";
+import { LoadingIndicator } from "../ui/loading-indicator";
 import { ArrowUpRight, BookOpen, Github, Heart, Layers3, Link2, PenTool, Plus, Search, Sparkles, Terminal, X } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
@@ -8,8 +10,8 @@ import { useRef, useState, type FormEvent } from "react";
 import { api, ApiError } from "../../lib/api";
 import { setupExamples, type SetupExample } from "../../lib/setup-examples";
 import { setupCategories, type Setup, type SetupLink, type SetupCategory, type SetupPage, type SetupSort, type SetupSummary, type SetupVoteResult } from "../../lib/setups";
-import { formatNumber, type Maker } from "../../lib/types";
-import { Back, formatDate, isApiStatus, MakerAvatar, MakerLink, Status, useResource } from "./shared";
+import { type Maker } from "../../lib/types";
+import { Back, isApiStatus, MakerAvatar, MakerLink, Status, useResource } from "./shared";
 import feature from "./feature.module.css";
 import styles from "./setups.module.css";
 
@@ -28,11 +30,13 @@ function setupHref(id: string) {
 }
 
 function CategoryLabel({ category }: { category: SetupCategory }) {
+  const t = useTranslator();
   const Icon = categoryIcons[category];
-  return <span className={styles.category} data-category={category}><Icon size={15} aria-hidden />{setupCategories[category]}</span>;
+  return <span className={styles.category} data-category={category}><Icon size={15} aria-hidden />{t(setupCategories[category])}</span>;
 }
 
 function SetupByline({ setup }: { setup: SetupSummary }) {
+  const { formatDate } = useFormats();
   return (
     <div className={styles.byline}>
       <MakerAvatar maker={setup.maker} className={feature.commentAvatar} />
@@ -47,6 +51,8 @@ function HeartVote({ setup, session, onVote }: {
   session: Maker | null | undefined;
   onVote: (result: SetupVoteResult) => void;
 }) {
+  const { formatNumber } = useFormats();
+  const t = useTranslator();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   const [expired, setExpired] = useState(false);
@@ -63,20 +69,20 @@ function HeartVote({ setup, session, onVote }: {
       }));
     } catch (error) {
       if (isApiStatus(error, 401)) setExpired(true);
-      else setError("Could not save your vote. Try again.");
+      else setError(t("Could not save your vote. Try again."));
     } finally {
       setPending(false);
     }
   }
 
-  const count = `${formatNumber(setup.votes)} ${setup.votes === 1 ? "vote" : "votes"}`;
+  const count = `${formatNumber(setup.votes)} ${t(setup.votes === 1 ? "vote" : "votes")}`;
   return (
     <div className={styles.voteBox}>
       {session === null || expired ? (
-        <Link className={styles.heart} href={login} aria-label={`Sign in to vote for ${setup.title}. ${count}`}>{contents}</Link>
+        <Link className={styles.heart} href={login} aria-label={t("Sign in to vote for {name}. {count}", { name: setup.title, count })}>{contents}</Link>
       ) : (
         <button className={styles.heart} type="button" onClick={vote} disabled={pending || !session}
-          aria-pressed={setup.voted} aria-label={`Vote for ${setup.title}. ${count}`}>{contents}</button>
+          aria-pressed={setup.voted} aria-label={t("Vote for {name}. {count}", { name: setup.title, count })}>{contents}</button>
       )}
       {error && <span className={styles.voteError} role="alert">{error}</span>}
     </div>
@@ -88,6 +94,7 @@ function SetupFeed({ category, sort, session }: {
   sort: SetupSort;
   session: Maker | null | undefined;
 }) {
+  const t = useTranslator();
   const params = new URLSearchParams({ sort });
   if (category !== "all") params.set("category", category);
   const path = `/setups?${params}`;
@@ -121,21 +128,21 @@ function SetupFeed({ category, sort, session }: {
   }
 
   if (first.error) return <div className={styles.feedback}>
-    <Status error>Could not load setups.</Status>
-    <button className="button" type="button" onClick={() => setAttempt((value) => value + 1)}>Try again</button>
+    <Status error>{t("Could not load setups.")}</Status>
+    <button className="button" type="button" onClick={() => setAttempt((value) => value + 1)}>{t("Try again")}</button>
   </div>;
-  if (!first.data) return <Status>Loading setups…</Status>;
+  if (!first.data) return <LoadingIndicator label={t("Loading setups…")} />;
   if (!entries.length) return (
     <div className={styles.empty}>
       <Layers3 size={26} aria-hidden />
-      <h2>{category === "all" ? "Start the setup library" : `No setups in ${setupCategories[category]} yet`}</h2>
-      <p>Share a workflow someone can try on their next project.</p>
+      <h2>{category === "all" ? t("Start the setup library") : t("No setups in {category} yet", { category: t(setupCategories[category]) })}</h2>
+      <p>{t("Share a workflow someone can try on their next project.")}</p>
     </div>
   );
 
   return (
     <>
-      <ul className={styles.feed} aria-label="Published setups">
+      <ul className={styles.feed} aria-label={t("Published setups")}>
         {entries.map((setup, index) => {
           const rank = sort === "top" && setup.votes > 0 && index < 3 ? index + 1 : undefined;
           return (
@@ -143,7 +150,7 @@ function SetupFeed({ category, sort, session }: {
               <article>
                 <div className={styles.cardHeader}>
                   <CategoryLabel category={setup.category} />
-                  {rank && <span className={styles.rank}><Sparkles size={14} aria-hidden /> Top #{rank}</span>}
+                  {rank && <span className={styles.rank}><Sparkles size={14} aria-hidden /> {t("Top #")}{rank}</span>}
                 </div>
                 <h2 dir="auto"><Link href={setupHref(setup.id)}>{setup.title}</Link></h2>
                 <p className={styles.summary} dir="auto">{setup.summary}</p>
@@ -157,48 +164,49 @@ function SetupFeed({ category, sort, session }: {
           );
         })}
       </ul>
-      {error && <Status error>Could not load more setups. Try again.</Status>}
+      {error && <Status error>{t("Could not load more setups. Try again.")}</Status>}
       {cursor && <button className={`button ${styles.more}`} type="button" disabled={loading} onClick={() => void loadMore(cursor)}>
-        {loading ? "Loading…" : "Load more setups"}
+        {loading ? t("Loading…") : t("Load more setups")}
       </button>}
     </>
   );
 }
 
 export function SetupsBoard() {
+  const t = useTranslator();
   const session = useResource<Maker | null>("/auth/me");
   const [category, setCategory] = useState<SetupCategory | "all">("all");
   const [sort, setSort] = useState<SetupSort>("top");
 
   return (
     <div className={`shell ${styles.shell}`}>
-      <Back href="/community">Community</Back>
+      <Back href="/community">{t("Community")}</Back>
       <header className={styles.banner}>
         <div>
-          <h1>Setups</h1>
-          <p>Show what you built and share the skills, prompts, and steps someone else can try.</p>
+          <h1>{t("Setups")}</h1>
+          <p>{t("Show what you built and share the skills, prompts, and steps someone else can try.")}</p>
         </div>
         <div className={styles.bannerActions}>
-          <Link className="button primary" href="/setups/new">Share a setup <ArrowUpRight size={16} aria-hidden /></Link>
-          <a className="button" href="#setup-examples-title">Browse examples</a>
+          <Link className="button primary" href="/setups/new">{t("Share a setup")} <ArrowUpRight size={16} aria-hidden /></Link>
+          <a className="button" href="#setup-examples-title">{t("Browse examples")}</a>
         </div>
       </header>
       <div className={styles.controls}>
-        <div className={styles.filters} role="group" aria-label="Filter setups by category">
-          <button type="button" aria-pressed={category === "all"} onClick={() => setCategory("all")}>All setups</button>
+        <div className={styles.filters} role="group" aria-label={t("Filter setups by category")}>
+          <button type="button" aria-pressed={category === "all"} onClick={() => setCategory("all")}>{t("All setups")}</button>
           {categories.map((key) => <button key={key} type="button" aria-pressed={category === key} onClick={() => setCategory(key)}>
-            {setupCategories[key]}
+            {t(setupCategories[key])}
           </button>)}
         </div>
         <label className={styles.sort}>
-          <span>Sort by</span>
+          <span>{t("Sort by")}</span>
           <select value={sort} onChange={(event) => setSort(event.target.value === "latest" ? "latest" : "top")}>
-            <option value="top">Top voted</option>
-            <option value="latest">Newest</option>
+            <option value="top">{t("Top voted")}</option>
+            <option value="latest">{t("Newest")}</option>
           </select>
         </label>
       </div>
-      {session.error ? <Status error>Could not load your account. Refresh to vote.</Status> : null}
+      {session.error ? <Status error>{t("Could not load your account. Refresh to vote.")}</Status> : null}
       <SetupFeed key={`${category}:${sort}`} category={category} sort={sort} session={session.data} />
       <SetupExamples />
     </div>
@@ -210,19 +218,21 @@ function SetupActions({ outputUrl, repositoryUrl, guide = false }: {
   repositoryUrl: string;
   guide?: boolean;
 }) {
+  const t = useTranslator();
   return (
     <div className={styles.resourceActions}>
-      {outputUrl && <a href={outputUrl}><ArrowUpRight size={15} aria-hidden />View what was built</a>}
-      {repositoryUrl && <a href={repositoryUrl}><Github size={15} aria-hidden />GitHub repository</a>}
-      {guide && <a href="#setup-workflow"><BookOpen size={15} aria-hidden />How to use it</a>}
+      {outputUrl && <a href={outputUrl}><ArrowUpRight size={15} aria-hidden />{t("View what was built")}</a>}
+      {repositoryUrl && <a href={repositoryUrl}><Github size={15} aria-hidden />{t("GitHub repository")}</a>}
+      {guide && <a href="#setup-workflow"><BookOpen size={15} aria-hidden />{t("How to use it")}</a>}
     </div>
   );
 }
 
 function SetupExamples() {
+  const t = useTranslator();
   return (
     <section className={styles.examples} aria-labelledby="setup-examples-title">
-      <h2 id="setup-examples-title">Example setups</h2>
+      <h2 id="setup-examples-title">{t("Example setups")}</h2>
       <ul>
         {setupExamples.map((example) => (
           <li key={example.slug}>
@@ -231,8 +241,8 @@ function SetupExamples() {
                 sizes="(max-width: 600px) 38vw, 160px" />
               <div>
                 <CategoryLabel category={example.category} />
-                <h3 id={`example-${example.slug}`}>{example.title}</h3>
-                <span className={styles.credit}>By {example.author}</span>
+                <h3 id={`example-${example.slug}`}>{t(example.title)}</h3>
+                <span className={styles.credit}>{t("By")} {example.author}</span>
               </div>
             </Link>
           </li>
@@ -243,6 +253,7 @@ function SetupExamples() {
 }
 
 export function SetupComposer() {
+  const t = useTranslator();
   const router = useRouter();
   const session = useResource<Maker | null>("/auth/me");
   const [category, setCategory] = useState<SetupCategory>("skills");
@@ -270,74 +281,74 @@ export function SetupComposer() {
       });
       router.push(setupHref(id));
     } catch (error) {
-      setError(isApiStatus(error, 401) ? "Sign in again to share your setup." :
-        error instanceof ApiError && error.status === 400 ? "Check the required fields and make sure the links are full web addresses." :
-          "Could not publish your setup. Try again.");
+      setError(isApiStatus(error, 401) ? t("Sign in again to share your setup.") :
+        error instanceof ApiError && error.status === 400 ? t("Check the required fields and make sure the links are full web addresses.") :
+          t("Could not publish your setup. Try again."));
       setSending(false);
     }
   }
 
   return (
     <div className={`shell ${styles.shell} ${styles.narrow}`}>
-      <Back href="/setups">All setups</Back>
+      <Back href="/setups">{t("All setups")}</Back>
       <header className={styles.entryHeader}>
-        <h1>Share a setup</h1>
-        <p>Give another maker enough detail to repeat your workflow.</p>
+        <h1>{t("Share a setup")}</h1>
+        <p>{t("Give another builder enough detail to repeat your workflow.")}</p>
       </header>
-      {session.error ? <Status error>Could not load your account. Refresh the page.</Status> :
-        session.data === undefined ? <Status>Checking your account…</Status> :
-          session.data === null ? <Link className="button primary" href="/login?next=%2Fsetups%2Fnew">Sign in to share</Link> : (
+      {session.error ? <Status error>{t("Could not load your account. Refresh the page.")}</Status> :
+        session.data === undefined ? <Status>{t("Checking your account…")}</Status> :
+          session.data === null ? <Link className="button primary" href="/login?next=%2Fsetups%2Fnew">{t("Sign in to share")}</Link> : (
             <form className={`${feature.form} ${styles.editor}`} method="post" onSubmit={submit}>
               <fieldset>
-                <legend>Describe your setup</legend>
-                <label>Category
+                <legend>{t("Describe your setup")}</legend>
+                <label>{t("Category")}
                   <select name="category" value={category} onChange={(event) => setCategory(event.target.value as SetupCategory)}>
-                    {categories.map((key) => <option key={key} value={key}>{setupCategories[key]}</option>)}
+                    {categories.map((key) => <option key={key} value={key}>{t(setupCategories[key])}</option>)}
                   </select>
                 </label>
-                <label>Title<input name="title" dir="auto" minLength={4} maxLength={100} required /></label>
-                <label>Summary
+                <label>{t("Title")}<input name="title" dir="auto" minLength={4} maxLength={100} required /></label>
+                <label>{t("Summary")}
                   <input name="summary" dir="auto" minLength={12} maxLength={220} required aria-describedby="setup-summary-hint" />
                 </label>
-                <small id="setup-summary-hint">What does this setup help someone do?</small>
+                <small id="setup-summary-hint">{t("What does this setup help someone do?")}</small>
               </fieldset>
               <fieldset>
-                <legend>What you built <span>Optional</span></legend>
-                <label>Result
+                <legend>{t("What you built")} <span>{t("Optional")}</span></legend>
+                <label>{t("Result")}
                   <textarea name="outcome" dir="auto" className={styles.toolsInput} rows={2} maxLength={1000}
-                    placeholder="What did you make? What should someone look for?" />
+                    placeholder={t("What did you make? What should someone look for?")} />
                 </label>
-                <label>Demo, video, or project link
+                <label>{t("Demo, video, or project link")}
                   <input name="outputUrl" type="url" dir="ltr" maxLength={2048} placeholder="https://…" />
                 </label>
               </fieldset>
               <fieldset>
-                <legend>How to use it</legend>
-                <label>Workflow
+                <legend>{t("How to use it")}</legend>
+                <label>{t("Workflow")}
                   <textarea name="workflow" dir="auto" rows={5} minLength={20} maxLength={6000} required aria-describedby="setup-workflow-hint" />
                 </label>
-                <small id="setup-workflow-hint">{workflowHints[category]}</small>
-                <label>Skills or tools <small>Optional</small>
+                <small id="setup-workflow-hint">{t(workflowHints[category])}</small>
+                <label>{t("Skills or tools")} <small>{t("Optional")}</small>
                   <textarea name="tools" dir="auto" className={styles.toolsInput} rows={2} maxLength={800} />
                 </label>
-                <label>Reusable prompt <small>Optional. Remove any keys or private information.</small>
+                <label>{t("Reusable prompt")} <small>{t("Optional. Remove any keys or private information.")}</small>
                   <textarea name="prompt" dir="auto" rows={4} maxLength={4000} />
                 </label>
               </fieldset>
               <fieldset>
-                <legend>Source and resources <span>Optional</span></legend>
-                <label>GitHub repository
+                <legend>{t("Source and resources")} <span>{t("Optional")}</span></legend>
+                <label>{t("GitHub repository")}
                   <input name="repositoryUrl" type="url" dir="ltr" maxLength={2048} placeholder="https://github.com/owner/repository" />
                 </label>
                 {links.map((link, index) => (
                   <div className={styles.linkFields} key={link.id}>
-                    <label>Link {index + 1} URL
+                    <label>{t("Link")} {index + 1} {t("URL")}
                       <input type="url" dir="ltr" maxLength={2048} value={link.url} autoFocus onChange={(event) => changeLink(link.id, "url", event.target.value)} />
                     </label>
-                    <label>Link {index + 1} label
+                    <label>{t("Link")} {index + 1} {t("label")}
                       <input dir="auto" maxLength={80} value={link.label} onChange={(event) => changeLink(link.id, "label", event.target.value)} />
                     </label>
-                    <button className="button" type="button" aria-label={`Remove link ${index + 1}`} onClick={() => {
+                    <button className="button" type="button" aria-label={t("Remove link {index}", { index: index + 1 })} onClick={() => {
                       setLinks((current) => current.filter(({ id }) => id !== link.id));
                       requestAnimationFrame(() => addLinkButton.current?.focus());
                     }}><X size={16} aria-hidden /></button>
@@ -346,10 +357,10 @@ export function SetupComposer() {
                 <button className="button" type="button" ref={addLinkButton} disabled={links.length >= 4} onClick={() => {
                   const id = nextLinkId.current++;
                   setLinks((current) => [...current, { id, label: "", url: "" }]);
-                }}><Plus size={16} aria-hidden /> Add a resource link</button>
+                }}><Plus size={16} aria-hidden /> {t("Add a resource link")}</button>
               </fieldset>
               {error && <Status error>{error}</Status>}
-              <button type="submit" className="button primary" disabled={sending}>{sending ? "Publishing…" : "Publish setup"}</button>
+              <button type="submit" className="button primary" disabled={sending}>{sending ? t("Publishing…") : t("Publish setup")}</button>
             </form>
           )}
     </div>
@@ -357,14 +368,15 @@ export function SetupComposer() {
 }
 
 function CopyButton({ label, text, confirmation }: { label: string; text?: string; confirmation: string }) {
+  const t = useTranslator();
   const [notice, setNotice] = useState("");
 
   async function copy() {
     try {
       await navigator.clipboard.writeText(text ?? new URL(window.location.pathname, window.location.origin).href);
-      setNotice(confirmation);
+      setNotice(t(confirmation));
     } catch {
-      setNotice(text ? "Select the prompt text to copy it." : "Copy the link from your address bar.");
+      setNotice(text ? t("Select the prompt text to copy it.") : t("Copy the link from your address bar."));
     }
   }
 
@@ -377,11 +389,12 @@ function CopyButton({ label, text, confirmation }: { label: string; text?: strin
 }
 
 function PromptBlock({ prompt }: { prompt: string }) {
+  const t = useTranslator();
   return (
     <section className={styles.entrySection} aria-labelledby="setup-prompt">
       <div className={styles.promptHeader}>
-        <h2 id="setup-prompt">Reusable prompt</h2>
-        <CopyButton label="Copy prompt" text={prompt} confirmation="Prompt copied." />
+        <h2 id="setup-prompt">{t("Reusable prompt")}</h2>
+        <CopyButton label={t("Copy prompt")} text={prompt} confirmation="Prompt copied." />
       </div>
       <pre dir="auto">{prompt}</pre>
     </section>
@@ -389,10 +402,11 @@ function PromptBlock({ prompt }: { prompt: string }) {
 }
 
 function SetupLinks({ links }: { links?: SetupLink[] }) {
+  const t = useTranslator();
   if (!links?.length) return null;
   return (
     <section className={styles.entrySection} aria-labelledby="setup-links">
-      <h2 id="setup-links">Resource links</h2>
+      <h2 id="setup-links">{t("Resource links")}</h2>
       <ul className={styles.linkList}>
         {links.map(({ label, url }, index) => (
           <li key={`${url}-${index}`}><a href={url}><Link2 size={16} aria-hidden /><span dir="auto">{label || url}</span></a></li>
@@ -403,50 +417,52 @@ function SetupLinks({ links }: { links?: SetupLink[] }) {
 }
 
 export function SetupExampleDetail({ example }: { example: SetupExample }) {
+  const t = useTranslator();
   return (
     <div className={`shell ${styles.shell} ${styles.narrow}`}>
-      <Back href="/setups">All setups</Back>
+      <Back href="/setups">{t("All setups")}</Back>
       <header className={styles.entryHeader}>
         <CategoryLabel category={example.category} />
-        <h1>{example.title}</h1>
-        <p>{example.summary}</p>
-        <p className={styles.credit}>Example by {example.author}</p>
+        <h1>{t(example.title)}</h1>
+        <p>{t(example.summary)}</p>
+        <p className={styles.credit}>{t("Example by")} {example.author}</p>
         <div className={styles.cardFooter}>
           <SetupActions outputUrl={example.outputUrl} repositoryUrl={example.repositoryUrl} guide />
-          <CopyButton label="Copy setup link" confirmation="Setup link copied." />
+          <CopyButton label={t("Copy setup link")} confirmation="Setup link copied." />
         </div>
       </header>
       <section className={styles.entrySection} aria-labelledby="setup-result">
-        <h2 id="setup-result">What was built</h2>
-        <p>{example.outcome}</p>
+        <h2 id="setup-result">{t("What was built")}</h2>
+        <p>{t(example.outcome)}</p>
         <div className={styles.gallery}>
           {example.images.map(({ file, caption, source }) => (
             <figure key={file}>
-              <a href={source} aria-label={`View ${caption} on GitHub`}>
-                <Image src={`/setup-examples/${file}`} alt={caption} width={1280} height={720}
+              <a href={source} aria-label={t("View {caption} on GitHub", { caption: t(caption) })}>
+                <Image src={`/setup-examples/${file}`} alt={t(caption)} width={1280} height={720}
                   sizes="(max-width: 600px) 90vw, 640px" />
               </a>
-              <figcaption>{caption}</figcaption>
+              <figcaption>{t(caption)}</figcaption>
             </figure>
           ))}
         </div>
-        <p className={styles.credit}>Images by {example.author}. <a href={example.license.url}>{example.license.label} license</a></p>
+        <p className={styles.credit}>{t("Images by")} {example.author}. <a href={example.license.url}>{t("License {name}", { name: example.license.label })}</a></p>
       </section>
       <section className={styles.entrySection} aria-labelledby="setup-workflow">
-        <h2 id="setup-workflow">How to use it</h2>
-        <p>{example.tools}</p>
+        <h2 id="setup-workflow">{t("How to use it")}</h2>
+        <p>{t(example.tools)}</p>
         <ol className={styles.steps}>
-          {example.steps.map((step) => <li key={step}>{step.split("`").map((part, index) =>
-            index % 2 === 1 ? <code key={index}>{part}</code> : part)}</li>)}
+          {example.steps.map((step) => <li key={step}>{t(step).split("`").map((part, index) =>
+            index % 2 === 1 ? <code key={index} dir="ltr">{part}</code> : part)}</li>)}
         </ol>
       </section>
-      <SetupLinks links={example.links} />
-      <Link className="button primary" href="/setups/new">Share your setup <ArrowUpRight size={16} aria-hidden /></Link>
+      <SetupLinks links={example.links.map((link) => ({ ...link, label: t(link.label) }))} />
+      <Link className="button primary" href="/setups/new">{t("Share your setup")} <ArrowUpRight size={16} aria-hidden /></Link>
     </div>
   );
 }
 
 export function SetupDetail({ id, initialSetup }: { id: string; initialSetup: Setup | null }) {
+  const t = useTranslator();
   const session = useResource<Maker | null>("/auth/me");
   const resource = useResource<Setup>(initialSetup ? null : setupHref(id));
   const entry = resource.data ?? initialSetup;
@@ -454,9 +470,9 @@ export function SetupDetail({ id, initialSetup }: { id: string; initialSetup: Se
 
   return (
     <div className={`shell ${styles.shell} ${styles.narrow}`}>
-      <Back href="/setups">All setups</Back>
-      {resource.error ? <Status error>{isApiStatus(resource.error, 404) ? "Setup not found." : "Could not load this setup."}</Status> :
-        !entry ? <Status>Loading setup…</Status> : (
+      <Back href="/setups">{t("All setups")}</Back>
+      {resource.error ? <Status error>{isApiStatus(resource.error, 404) ? t("Setup not found.") : t("Could not load this setup.")}</Status> :
+        !entry ? <LoadingIndicator label={t("Loading setup…")} /> : (
           <>
             <header className={styles.entryHeader}>
               <CategoryLabel category={entry.category} />
@@ -465,23 +481,23 @@ export function SetupDetail({ id, initialSetup }: { id: string; initialSetup: Se
               <div className={styles.cardFooter}>
                 <SetupByline setup={entry} />
                 <div className={styles.entryActions}>
-                  <CopyButton label="Copy setup link" confirmation="Setup link copied." />
+                  <CopyButton label={t("Copy setup link")} confirmation="Setup link copied." />
                   <HeartVote setup={{ ...entry, ...vote }} session={session.data} onVote={setVote} />
                 </div>
               </div>
               <SetupActions outputUrl={entry.outputUrl} repositoryUrl={entry.repositoryUrl} guide />
-              {session.error ? <Status error>Could not load your account. Refresh to vote.</Status> : null}
+              {session.error ? <Status error>{t("Could not load your account. Refresh to vote.")}</Status> : null}
             </header>
             {entry.outcome && <section className={styles.entrySection} aria-labelledby="setup-result">
-              <h2 id="setup-result">What was built</h2>
+              <h2 id="setup-result">{t("What was built")}</h2>
               <p dir="auto">{entry.outcome}</p>
             </section>}
             {entry.tools && <section className={styles.entrySection} aria-labelledby="setup-tools">
-              <h2 id="setup-tools">Skills and tools</h2>
+              <h2 id="setup-tools">{t("Skills and tools")}</h2>
               <p dir="auto">{entry.tools}</p>
             </section>}
             <section className={styles.entrySection} aria-labelledby="setup-workflow">
-              <h2 id="setup-workflow">How to use it</h2>
+              <h2 id="setup-workflow">{t("How to use it")}</h2>
               <p dir="auto">{entry.workflow}</p>
             </section>
             {entry.prompt && <PromptBlock prompt={entry.prompt} />}
