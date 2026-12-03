@@ -36,6 +36,8 @@ fi
 
 git -C "$web" checkout -q --detach "$web_rev"
 git -C "$backend" checkout -q --detach "$api_rev"
+SHIPIR_EDGE_CONFIG_HASH=$(cat "$web/deploy/Caddyfile.ip" "$web/deploy/shipir-routes.caddy" | sha256sum | cut -d " " -f 1)
+export SHIPIR_EDGE_CONFIG_HASH
 "${compose[@]}" config --quiet
 "${compose[@]}" build migrate api web
 if "${compose[@]}" exec -T postgres pg_isready -q; then
@@ -48,7 +50,9 @@ if "${compose[@]}" exec -T postgres pg_isready -q; then
   fi
 fi
 "${compose[@]}" up -d --wait --wait-timeout 180
-"${compose[@]}" exec -T api node -e "fetch(\"http://127.0.0.1:4000/health\").then(r => {if (!r.ok) process.exit(1)})"
+site=$("${compose[@]}" exec -T caddy printenv CADDY_SITE_ADDRESS)
+curl -fsS --max-time 8 --retry 8 --retry-delay 3 --retry-all-errors \
+  --resolve "$site:443:127.0.0.1" "https://$site/api/health" >/dev/null
 printf "%s\n" "$release" > "$home/deployed.tmp"
 mv "$home/deployed.tmp" "$home/deployed"
 printf "Deployed %s\n" "$release"

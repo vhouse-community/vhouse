@@ -6,6 +6,8 @@ services:
     build:
       context: ${SHIPIR_BACKEND_DIR:?Set SHIPIR_BACKEND_DIR}
   caddy:
+    labels:
+      com.shipir.edge.config: "${SHIPIR_EDGE_CONFIG_HASH:-}"
     volumes:
       - ${SHIPIR_CADDYFILE:?Set SHIPIR_CADDYFILE}:/etc/caddy/Caddyfile:ro
       - ./deploy/shipir-routes.caddy:/etc/caddy/shipir-routes.caddy:ro
