@@ -198,6 +198,74 @@ test("ShipIR API stores accounts, projects, votes, posts and browser-day totals"
   assert.ok(profile.posts.every((post: { maker: { handle: string } }) => post.maker.handle === owner.handle));
   assert.equal(Object.hasOwn(profile, "email"), false);
 
+  await t.test("setups support ranked pages and idempotent votes", async () => {
+    const content = {
+      category: "prompts",
+      title: "Scope a small project",
+      summary: "Turn a rough idea into one testable first release.",
+      workflow: "Describe the audience, define the smallest experiment, and review its risks.",
+      tools: "Project brief and checklist",
+      prompt: "What is the smallest slice that tests the idea?",
+    };
+    assert.equal((await request("/setups", "POST", content)).status, 401);
+    assert.equal((await request("/setups", "POST", { ...content, category: "unknown" }, ownerCookie)).status, 400);
+    const created = await request("/setups", "POST", content, ownerCookie);
+    assert.equal(created.status, 201);
+    const { id } = await created.json();
+    const setupPath = `/setups/${id}`;
+    const stored = await (await request(setupPath)).json();
+    assert.equal(stored.workflow, content.workflow);
+    assert.equal(stored.prompt, content.prompt);
+    assert.equal(stored.maker.handle, owner.handle);
+    assert.equal((await request("/setups/missing")).status, 404);
+    assert.equal((await request(`${setupPath}/vote`, "PUT", { voted: true })).status, 401);
+
+    const setVote = (voted: boolean, session = otherCookie) =>
+      request(`${setupPath}/vote`, "PUT", { voted }, session);
+    for (const result of await Promise.all([setVote(true), setVote(true)])) {
+      assert.equal(result.status, 200);
+      assert.deepEqual(await result.json(), { voted: true, votes: 1 });
+    }
+    assert.deepEqual(await (await setVote(true, ownerCookie)).json(), { voted: true, votes: 2 });
+    assert.equal((await (await request(setupPath)).json()).voted, false);
+    assert.equal((await (await request(setupPath, "GET", undefined, otherCookie)).json()).voted, true);
+
+    const { id: makerId } = await database.user.findUniqueOrThrow({ where: { handle: owner.handle } });
+    await database.setup.createMany({
+      data: Array.from({ length: 21 }, (_, index) => ({
+        ...content, category: "prompts", title: `Prompt fixture ${index}`, makerId,
+        createdAt: new Date("2030-01-01T00:00:00.000Z"),
+      })),
+    });
+    await database.setup.create({ data: { ...content, category: "recipes", makerId } });
+    const feed = "/setups?category=prompts&sort=top";
+    const firstPage = await (await request(feed, "GET", undefined, ownerCookie)).json();
+    assert.equal(firstPage.items.length, 20);
+    assert.equal(firstPage.items[0].id, id);
+    assert.equal(firstPage.items[0].votes, 2);
+    assert.equal(firstPage.items[0].voted, true);
+    assert.equal(Object.hasOwn(firstPage.items[0], "prompt"), false);
+    assert.ok(firstPage.nextCursor);
+
+    const lastPage = await (await request(`${feed}&after=${firstPage.nextCursor}`)).json();
+    assert.equal(lastPage.items.length, 2);
+    assert.equal(lastPage.nextCursor, null);
+    assert.equal(new Set([...firstPage.items, ...lastPage.items].map((setup) => setup.id)).size, 22);
+    assert.equal((await request(`/setups?category=recipes&after=${firstPage.nextCursor}`)).status, 400);
+    assert.equal((await request(`${feed}&after=not-a-cursor`)).status, 400);
+
+    const latest = await (await request("/setups?category=prompts&sort=latest")).json();
+    assert.notEqual(latest.items[0].id, id);
+    const latestLast = await (await request(`/setups?category=prompts&sort=latest&after=${latest.nextCursor}`)).json();
+    assert.equal(latestLast.items.at(-1).id, id);
+    for (const result of await Promise.all([setVote(false), setVote(false)])) {
+      assert.equal(result.status, 200);
+      assert.deepEqual(await result.json(), { voted: false, votes: 1 });
+    }
+    assert.deepEqual(await (await setVote(false, ownerCookie)).json(), { voted: false, votes: 0 });
+    assert.equal(await database.setupVote.count({ where: { setupId: id } }), 0);
+  });
+
   assert.equal((await request("/auth/logout", "POST", undefined, ownerCookie)).status, 204);
   assert.equal(await (await request("/auth/me", "GET", undefined, ownerCookie)).json(), null);
   const login = await request("/auth/login", "POST", { email: owner.email, password: owner.password });

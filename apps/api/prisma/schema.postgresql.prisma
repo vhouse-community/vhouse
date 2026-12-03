@@ -50,6 +50,8 @@ model User {
   replies      Reply[]
   sessions     Session[]
   votes        Vote[]
+  setups       Setup[]
+  setupVotes   SetupVote[]
 }
 
 model Session {
@@ -148,4 +150,44 @@ model Event {
 
   @@id([projectId, kind, day, viewerHash])
   @@index([projectId, day])
+}
+
+enum SetupCategory {
+  skills
+  prompts
+  research
+  design
+  recipes
+}
+
+model Setup {
+  id        String        @id @default(cuid())
+  category  SetupCategory
+  title     String
+  summary   String
+  workflow  String
+  tools     String        @default("")
+  prompt    String        @default("")
+  createdAt DateTime      @default(now())
+  voteCount Int           @default(0)
+  makerId   String
+  maker     User          @relation(fields: [makerId], references: [id], onDelete: Cascade)
+  votes     SetupVote[]
+
+  @@index([createdAt, id])
+  @@index([voteCount, createdAt, id])
+  @@index([category, createdAt, id])
+  @@index([category, voteCount, createdAt, id])
+  @@index([makerId])
+}
+
+model SetupVote {
+  setupId String
+  userId  String
+  setup   Setup @relation(fields: [setupId], references: [id], onDelete: Cascade)
+  // Deleting a voter requires removing their votes and updating cached counts first.
+  user    User  @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@id([setupId, userId])
+  @@index([userId])
 }

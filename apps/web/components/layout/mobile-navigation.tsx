@@ -19,6 +19,7 @@ function isWithin(path: string, href: string) {
 
 export function MobileNavigation({ path }: { path: string }) {
   const activeIndex = destinations.findIndex(({ href }) => isWithin(path, href)
+    || (href === "/community" && isWithin(path, "/setups"))
     || (href === "/profile" && profileSections.some((section) => isWithin(path, section))));
 
   return (

@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowUpRight, ChartNoAxesCombined, HandHelping, MessagesSquare, PenLine } from "lucide-react";
+import { ArrowUpRight, ChartNoAxesCombined, HandHelping, Layers3, MessagesSquare, PenLine } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { Maker, Post } from "../../lib/types";
 import { PostEditor } from "./forms";
@@ -92,6 +92,7 @@ export function Community({ kind, projectSlug }: { kind: keyof typeof boards; pr
             <ChartNoAxesCombined size={18} aria-hidden />Build updates
           </Link>
           <Link href="/help"><HandHelping size={18} aria-hidden />Help requests</Link>
+          <Link href="/setups"><Layers3 size={18} aria-hidden />Setups</Link>
         </nav>
         {createRow}
         <div id="compose" tabIndex={-1} className={forum.composer}>
