@@ -3,10 +3,10 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-if (!process.env.SHIPIR_TEST_DATABASE) {
-  const testDirectory = mkdtempSync(join(tmpdir(), "shipir-e2e-"));
-  writeFileSync(join(testDirectory, "shipir.db"), "");
-  process.env.SHIPIR_TEST_DATABASE = `file:${join(testDirectory, "shipir.db")}`;
+if (!process.env.VHOUSE_TEST_DATABASE) {
+  const testDirectory = mkdtempSync(join(tmpdir(), "vhouse-e2e-"));
+  writeFileSync(join(testDirectory, "vhouse.db"), "");
+  process.env.VHOUSE_TEST_DATABASE = `file:${join(testDirectory, "vhouse.db")}`;
   process.on("exit", () => rmSync(testDirectory, { recursive: true, force: true }));
 }
 
@@ -18,8 +18,8 @@ function configuredPort(value: string | undefined, fallback: number) {
   return port;
 }
 
-const webPort = configuredPort(process.env.SHIPIR_E2E_WEB_PORT, 4300);
-const apiPort = configuredPort(process.env.SHIPIR_E2E_API_PORT, 4400);
+const webPort = configuredPort(process.env.VHOUSE_E2E_WEB_PORT, 4300);
+const apiPort = configuredPort(process.env.VHOUSE_E2E_API_PORT, 4400);
 const baseURL = `http://127.0.0.1:${webPort}`;
 const apiURL = `http://127.0.0.1:${apiPort}`;
 
@@ -34,21 +34,21 @@ export default defineConfig({
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
   webServer: [
     {
-      command: "npm run db:setup && npm run seed && npm exec -w @shipir/api -- tsx src/main.ts",
+      command: "npm run db:setup && npm run seed && npm exec -w @vhouse/api -- tsx src/main.ts",
       url: `${apiURL}/health`,
       timeout: 120_000,
       env: {
-        DATABASE_URL: process.env.SHIPIR_TEST_DATABASE,
+        DATABASE_URL: process.env.VHOUSE_TEST_DATABASE,
         APP_ORIGIN: baseURL,
         COOKIE_SECURE: "false",
         PORT: String(apiPort),
       },
     },
     {
-      command: `npm run dev -w @shipir/web -- --port ${webPort}`,
+      command: `npm run dev -w @vhouse/web -- --port ${webPort}`,
       url: baseURL,
       timeout: 120_000,
-      env: { API_ORIGIN: apiURL, SHIPIR_DIST_DIR: webPort === 4300 ? ".next-e2e" : `.next-e2e-${webPort}` },
+      env: { API_ORIGIN: apiURL, VHOUSE_DIST_DIR: webPort === 4300 ? ".next-e2e" : `.next-e2e-${webPort}` },
     },
   ],
 });

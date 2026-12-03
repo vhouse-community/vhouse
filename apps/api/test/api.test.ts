@@ -41,7 +41,7 @@ test("Tehran launch weeks begin on Saturday at local midnight", () => {
 });
 
 test("vhouse API stores accounts, projects, votes, posts and browser-day totals", async (t) => {
-  const directory = await mkdtemp(join(tmpdir(), "shipir-api-"));
+  const directory = await mkdtemp(join(tmpdir(), "vhouse-api-"));
   t.after(() => rm(directory, { recursive: true, force: true }));
   process.env.DATABASE_URL = `file:${join(directory, "test.db")}`;
   process.env.APP_ORIGIN = "http://localhost:3000";
@@ -85,8 +85,8 @@ test("vhouse API stores accounts, projects, votes, posts and browser-day totals"
   assert.equal(invalid.status, 400);
   const badImage = Buffer.from("<svg/>").toString("base64");
   assert.equal((await request("/projects", "POST", { ...project, images: [{ data: badImage }] }, ownerCookie)).status, 400);
-  const repositoryUrl = "https://github.com/example/shipir-test";
-  assert.equal((await request("/projects", "POST", { ...project, repositoryUrl: "https://github.com.evil.test/example/shipir" }, ownerCookie)).status, 400);
+  const repositoryUrl = "https://github.com/example/vhouse-test";
+  assert.equal((await request("/projects", "POST", { ...project, repositoryUrl: "https://github.com.evil.test/example/vhouse" }, ownerCookie)).status, 400);
   const published = await request("/projects", "POST", { ...project, repositoryUrl }, ownerCookie);
   assert.equal(published.status, 201);
   const saved = await published.json();

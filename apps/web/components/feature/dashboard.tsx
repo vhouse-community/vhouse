@@ -191,7 +191,7 @@ export function Dashboard() {
     setLogoutFailed(false);
     try {
       await api("/auth/logout", { method: "POST" });
-      window.dispatchEvent(new CustomEvent("shipir:session"));
+      window.dispatchEvent(new CustomEvent("vhouse:session"));
       router.replace("/");
     } catch {
       setLogoutFailed(true);
@@ -201,7 +201,7 @@ export function Dashboard() {
   }
 
   return (
-    <Page title="How are your products doing?" description="Track your projects, edit details, and post progress updates." action={<div className={styles.actions}>
+    <Page wide title="How are your products doing?" description="Track your projects, edit details, and post progress updates." action={<div className={styles.actions}>
       {data && <Link href="/dashboard/profile" className="button">Edit profile</Link>}
       {data && <button className="button" disabled={pending} type="button" onClick={logout}>Sign out</button>}
       {!data?.length && <Link href="/submit" className="button primary">List a product</Link>}

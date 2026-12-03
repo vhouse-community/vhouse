@@ -7,4 +7,4 @@ RUN npm ci --include=dev --no-audit --no-fund
 # Mount source at runtime, but keep Linux dependencies and Next cache in named volumes.
 ENV NEXT_TELEMETRY_DISABLED=1
 EXPOSE 3000
-CMD ["npm", "run", "dev", "-w", "@shipir/web", "--", "--hostname", "0.0.0.0"]
+CMD ["npm", "run", "dev", "-w", "@vhouse/web", "--", "--hostname", "0.0.0.0"]

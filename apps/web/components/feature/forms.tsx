@@ -43,7 +43,7 @@ export function AuthForm({ register, next, embedded }: { register?: boolean; nex
         method: "POST",
         body: JSON.stringify(Object.fromEntries(values)),
       });
-      window.dispatchEvent(new CustomEvent("shipir:session"));
+      window.dispatchEvent(new CustomEvent("vhouse:session"));
       router.replace(safeDestination(next));
       router.refresh();
     } catch (error) {

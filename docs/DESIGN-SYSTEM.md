@@ -45,7 +45,7 @@ The expanded demo catalog uses stock portrait stand-ins for fictional maker acco
 - Maker portraits. [Ali fixture](https://images.unsplash.com/photo-1535713875002-d1d0cf377fde) · [Sara fixture](https://images.unsplash.com/photo-1488426862026-3ee34a7d66df) · [Nima fixture](https://images.unsplash.com/photo-1500648767791-00dcc994a43e)
 - Gallery photos. [Workspace](https://images.unsplash.com/photo-1498050108023-c5249f4df085) · [Studio](https://images.unsplash.com/photo-1516321318423-f06f85e504b3) · [Mobile](https://images.unsplash.com/photo-1512941937669-90a1b58e7e9c) · [Landscape](https://images.unsplash.com/photo-1472396961693-142e6e269027) · [Arcade](https://images.unsplash.com/photo-1550745165-9bc0b252726f) · [Space](https://images.unsplash.com/photo-1446776811953-b23d57bd21aa) · [Winter](https://images.unsplash.com/photo-1418985991508-e47386d96a71)
 
-Development builds show the demo dossiers for seeded projects. For a private production-style review build, set `NEXT_PUBLIC_SHIPIR_DEMO=1` before building to include the stock portraits, gallery photos and fictional analytics in the rendered demo.
+Development builds show the demo dossiers for seeded projects. For a private production-style review build, set `NEXT_PUBLIC_VHOUSE_DEMO=1` before building to include the stock portraits, gallery photos and fictional analytics in the rendered demo.
 
 - Additional forum portraits. [Roya fixture](https://images.unsplash.com/photo-1531123897727-8f129e1688ce) · [Arman fixture](https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d) · [Laleh fixture](https://images.unsplash.com/photo-1544005313-94ddf0286df2)
 

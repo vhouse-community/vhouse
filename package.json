@@ -1,5 +1,5 @@
 {
-  "name": "shipir",
+  "name": "vhouse",
   "version": "0.1.0",
   "private": true,
   "workspaces": [
@@ -9,12 +9,12 @@
     "node": ">=22.12.0"
   },
   "scripts": {
-    "dev": "concurrently --kill-others-on-fail -n api,web \"npm run dev -w @shipir/api\" \"npm run dev -w @shipir/web\"",
-    "build": "npm run build -w @shipir/api && npm run build -w @shipir/web",
-    "start": "concurrently --kill-others-on-fail -n api,web \"npm run start -w @shipir/api\" \"npm run start -w @shipir/web\"",
-    "db:setup": "npm run db:setup -w @shipir/api",
-    "seed": "npm run seed -w @shipir/api",
-    "test": "npm run test -w @shipir/api && tsx --test tests/launch-week.test.ts",
+    "dev": "concurrently --kill-others-on-fail -n api,web \"npm run dev -w @vhouse/api\" \"npm run dev -w @vhouse/web\"",
+    "build": "npm run build -w @vhouse/api && npm run build -w @vhouse/web",
+    "start": "concurrently --kill-others-on-fail -n api,web \"npm run start -w @vhouse/api\" \"npm run start -w @vhouse/web\"",
+    "db:setup": "npm run db:setup -w @vhouse/api",
+    "seed": "npm run seed -w @vhouse/api",
+    "test": "npm run test -w @vhouse/api && tsx --test tests/launch-week.test.ts",
     "test:e2e": "playwright test"
   },
   "overrides": {

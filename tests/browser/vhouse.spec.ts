@@ -8,6 +8,9 @@ test("discover a launch and find its maker with command search", async ({ page }
   });
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
+  await expect(page).toHaveTitle("vhouse | Build it. Ship it.");
+  await expect(page.getByRole("banner").getByRole("link", { name: "vhouse home" })).toHaveText("vhouse.");
+  await expect(page.getByRole("contentinfo").getByRole("link", { name: "vhouse home" })).toHaveText("vhouse.");
   await expect(page.locator("html")).toHaveAttribute("dir", "ltr");
   await expect(page.getByRole("heading", { level: 1 })).toContainText("Build together.");
   await expect(page.getByRole("heading", { name: "This week's launches" })).toBeVisible();
@@ -19,12 +22,12 @@ test("discover a launch and find its maker with command search", async ({ page }
   await expect(page.locator('a[href="/projects/hamnevesht"]')).toHaveCount(0);
 
   await page.keyboard.press("Control+k");
-  const search = page.getByRole("dialog");
+  const search = page.getByRole("dialog", { name: "Search vhouse" });
   await search.getByRole("searchbox").fill("علی رضایی");
   await search.getByRole("link", { name: "علی رضایی" }).click();
   await expect(page).toHaveURL(/\/makers\/ali-rezaei$/);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("علی رضایی");
-  await expect(page).toHaveTitle(/علی رضایی/);
+  await expect(page).toHaveTitle("علی رضایی | vhouse");
   const missing = await page.request.get("/projects/missing-project", { headers: { "User-Agent": "Twitterbot" } });
   expect(missing.status()).toBe(404);
 
@@ -48,7 +51,7 @@ test("register, publish, vote, measure visits and edit a project", async ({ page
   await expect(page).toHaveURL(/\/submit$/);
   await page.getByLabel("Product name").fill("یادداشت آزمایشی");
   await page.getByLabel("Short description").fill("یک ابزار آزمایشی برای یادداشت تیم");
-  await page.getByLabel("About the product").fill("این محصول آزمایشی برای بررسی فرم انتشار شیپ‌آی‌آر است.");
+  await page.getByLabel("About the product").fill("این محصول آزمایشی برای بررسی فرم انتشار است.");
   await page.getByRole("combobox", { name: "Category", exact: true }).click();
   await page.getByRole("option", { name: "Developer tools", exact: true }).click();
   await page.getByRole("combobox", { name: "Development stage" }).click();
@@ -84,7 +87,7 @@ test("register, publish, vote, measure visits and edit a project", async ({ page
   await expect(vote).toHaveAttribute("aria-pressed", "true");
 
   const projectPath = new URL(page.url()).pathname;
-  await page.route("https://example.com/", (route) => route.fulfill({ body: "ShipIR test destination" }));
+  await page.route("https://example.com/", (route) => route.fulfill({ body: "vhouse test destination" }));
   const clickResponse = page.waitForResponse((response) =>
     response.url().endsWith("/event") && response.request().postDataJSON().kind === "click");
   await page.getByRole("link", { name: "Visit product", exact: true }).click();
@@ -94,6 +97,14 @@ test("register, publish, vote, measure visits and edit a project", async ({ page
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   const metrics = await (await page.request.get("/api/dashboard")).json();
   expect(metrics).toMatchObject([{ slug: projectPath.split("/").pop(), views: 1, clicks: 1, votes: 1 }]);
+  await page.setViewportSize({ width: 1600, height: 900 });
+  await page.getByText("Daily stats", { exact: true }).click();
+  const dailyStats = page.getByRole("table");
+  await expect(dailyStats).toBeVisible();
+  expect((await dailyStats.boundingBox())!.width).toBeGreaterThan(1240);
+  await page.setViewportSize({ width: 320, height: 780 });
+  expect(await dailyStats.evaluate((table) => table.getBoundingClientRect().right)).toBeLessThanOrEqual(320);
+  await page.setViewportSize({ width: 1280, height: 720 });
   await page.locator('a[href^="/submit?edit="]').click();
   await page.getByLabel("Product name").fill("یادداشت تیمی آزمایشی");
   await page.getByRole("button", { name: "Remove image 2" }).click();
@@ -118,6 +129,7 @@ test("register, publish, vote, measure visits and edit a project", async ({ page
 test("sign in, post help and publish a project build update", async ({ page }) => {
   test.setTimeout(60_000);
   await page.goto("/login?next=%2Fhelp");
+  await expect(page.getByText("New to vhouse?")).toBeVisible();
   await page.getByLabel("Email").fill("maker@shipir.local");
   await page.getByLabel("Password").fill("ShipIR-demo-2026");
   await page.locator("form").getByRole("button", { name: "Sign in" }).click();

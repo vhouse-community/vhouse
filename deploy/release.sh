@@ -8,7 +8,7 @@ flock -n 9 || exit 0
 web="$home/web"
 backend="$home/backend"
 compose=(docker compose --parallel 1 --project-name shipir --project-directory "$web"
-  --env-file "$home/production.env" -f "$web/compose.yaml"
+  --env-file "$home/production.env" -f "$web/compose.fullstack.yaml"
   -f "$web/deploy/compose.production.yaml")
 
 git -C "$web" fetch -q origin main

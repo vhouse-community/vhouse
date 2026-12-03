@@ -1,4 +1,5 @@
-const demoEnabled = process.env.NODE_ENV === "development" || process.env.NEXT_PUBLIC_SHIPIR_DEMO === "1";
+const demoFlag = process.env.NEXT_PUBLIC_VHOUSE_DEMO ?? process.env.NEXT_PUBLIC_SHIPIR_DEMO;
+const demoEnabled = process.env.NODE_ENV === "development" || demoFlag === "1";
 
 type DemoProject = {
   aspiration: string;

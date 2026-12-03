@@ -5,15 +5,17 @@ import type { Setup } from "./setups";
 import type { MakerPageData, Post, Project } from "./types";
 
 const apiOrigin = process.env.API_ORIGIN || "http://127.0.0.1:4000";
+// Match the standalone API's session cookie so existing sessions still work.
+const sessionCookie = "shipir_session";
 
 async function getPageData<T>(path: string): Promise<T | null> {
-  const token = (await cookies()).get("shipir_session")?.value;
+  const token = (await cookies()).get(sessionCookie)?.value;
   let response: Response;
   try {
     response = await fetch(new URL(path, apiOrigin), {
       cache: "no-store",
       signal: AbortSignal.timeout(3000),
-      headers: token && /^[a-f0-9]{64}$/.test(token) ? { Cookie: `shipir_session=${token}` } : {},
+      headers: token && /^[a-f0-9]{64}$/.test(token) ? { Cookie: `${sessionCookie}=${token}` } : {},
     });
   } catch {
     return null;

@@ -37,8 +37,8 @@ export function SiteHeader() {
       api<Maker | null>("/auth/me").then(setMaker).catch(() => setMaker(null));
     }
     refresh();
-    window.addEventListener("shipir:session", refresh);
-    return () => window.removeEventListener("shipir:session", refresh);
+    window.addEventListener("vhouse:session", refresh);
+    return () => window.removeEventListener("vhouse:session", refresh);
   }, []);
 
   useEffect(() => {

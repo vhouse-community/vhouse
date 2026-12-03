@@ -18,7 +18,7 @@ COPY --chown=node:node apps/api/prisma apps/api/prisma
 COPY --chown=node:node apps/api/prisma.config.ts apps/api/prisma.config.ts
 COPY --chown=node:node apps/api/src/database-url.ts apps/api/src/database-url.ts
 USER node
-CMD ["npm", "run", "db:migrate", "-w", "@shipir/api"]
+CMD ["npm", "run", "db:migrate", "-w", "@vhouse/api"]
 
 FROM dependencies AS api-build
 COPY apps/api apps/api
@@ -30,10 +30,10 @@ ENV API_ORIGIN=http://api:4000 NEXT_TELEMETRY_DISABLED=1
 RUN bun run --cwd apps/web build
 
 FROM workspace AS api-dependencies
-RUN bun install --frozen-lockfile --production --filter @shipir/api
+RUN bun install --frozen-lockfile --production --filter @vhouse/api
 
 FROM workspace AS web-dependencies
-RUN bun install --frozen-lockfile --production --filter @shipir/web
+RUN bun install --frozen-lockfile --production --filter @vhouse/web
 
 FROM node:24-bookworm-slim AS api
 WORKDIR /app/apps/api

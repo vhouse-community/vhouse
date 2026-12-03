@@ -47,7 +47,7 @@ If a PostgreSQL database already contains the pre-Reply schema and has no Prisma
 ```sh
 docker compose -f compose.fullstack.yaml --env-file deploy/.env build migrate
 docker compose -f compose.fullstack.yaml --env-file deploy/.env up -d --wait postgres
-docker compose -f compose.fullstack.yaml --env-file deploy/.env run --rm migrate npm exec -w @shipir/api -- \
+docker compose -f compose.fullstack.yaml --env-file deploy/.env run --rm migrate npm exec -w @vhouse/api -- \
   prisma migrate resolve --applied 20261130000000_initial --schema prisma/schema.postgresql.prisma
 ```
 
