@@ -110,10 +110,52 @@
   min-width: 0;
 }
 
-.heroArt svg {
+.heroArt {
+  --orbit-max-h: 370px;
+}
+
+.orbitStage {
+  position: relative;
+  width: min(100%, calc(var(--orbit-max-h) * 560 / 404));
+  aspect-ratio: 560 / 404;
+  margin-inline: auto;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.orbitStage[data-live] { cursor: grab; }
+.orbitStage[data-live]:active { cursor: grabbing; }
+
+.orbitLayer,
+.orbitCanvas {
+  position: absolute;
+  inset: 0;
   width: 100%;
-  max-height: 370px;
+  height: 100%;
   display: block;
+}
+
+.orbitLayer:last-of-type { pointer-events: none; }
+
+.orbitCanvas {
+  opacity: 0;
+  transition: opacity 700ms ease;
+}
+
+.orbitMesh { transition: opacity 600ms ease; }
+
+.orbitStage[data-live] .orbitCanvas { opacity: 1; }
+.orbitStage[data-live] .orbitMesh { opacity: 0; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .orbitStage[data-live] .orbitChrome path:first-child {
+    animation: orbit-dash 14s linear infinite;
+  }
+}
+
+@keyframes orbit-dash {
+  to { stroke-dashoffset: -100; }
 }
 
 .orbitSignal { opacity: .26; }
@@ -437,8 +479,8 @@
     margin: 13px 0 19px;
   }
 
-  .heroArt svg {
-    max-height: 313px;
+  .heroArt {
+    --orbit-max-h: 313px;
   }
 
   .launches {
@@ -489,7 +531,7 @@
     font-size: 0.8rem;
   }
 
-  .heroArt svg { max-height: clamp(150px, 45vw, 192px); }
+  .heroArt { --orbit-max-h: clamp(150px, 45vw, 192px); }
   .launches { padding-top: 28px; }
 
   .sectionHeading {
