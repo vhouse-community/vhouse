@@ -30,6 +30,44 @@ test("mobile profile tab and launch jump support keyboard navigation", async ({ 
   await expect(profile).toHaveAttribute("aria-current", "location");
 });
 
+test("mobile navigation moves the indicator while the destination is loading", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  let resumeNavigation!: () => void;
+  const navigationPaused = new Promise<void>((resolve) => { resumeNavigation = resolve; });
+  let markRequestStarted!: () => void;
+  const requestStarted = new Promise<void>((resolve) => { markRequestStarted = resolve; });
+  await page.route((url) => url.pathname === "/projects", async (route) => {
+    if (route.request().headers()["next-router-prefetch"]) return route.continue();
+    markRequestStarted();
+    await navigationPaused;
+    await route.continue();
+  });
+  await page.goto("/");
+
+  const tabs = page.getByRole("navigation", { name: "Bottom navigation" });
+  const home = tabs.getByRole("link", { name: "Home" });
+  const products = tabs.getByRole("link", { name: "Products" });
+  const indicator = tabs.locator(".mobile-tab-indicator");
+  await expect(products).toHaveCSS("-webkit-tap-highlight-color", "rgba(0, 0, 0, 0)");
+
+  try {
+    const before = (await indicator.boundingBox())!.x;
+    await products.click();
+    await requestStarted;
+    await expect.poll(async () => (await indicator.boundingBox())!.x).toBeGreaterThan(before);
+    await expect(home).toHaveAttribute("aria-current", "page");
+    await expect(products).toHaveAttribute("data-selected", "");
+  } finally {
+    resumeNavigation();
+  }
+
+  await expect(page).toHaveURL(/\/projects$/, { timeout: 15_000 });
+  await expect(products).toHaveAttribute("aria-current", "page");
+  await page.goBack();
+  await expect(home).toHaveAttribute("aria-current", "page");
+  await expect(home).toHaveAttribute("data-selected", "");
+});
+
 test("command search recovers a failed source and restores focus on Escape", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   let fail = true;
