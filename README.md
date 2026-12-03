@@ -4,9 +4,9 @@
 
 ShipIR is a Persian-first community for independent makers. Discover this week’s launches, browse projects and makers, share progress, give feedback, and find people to test or build with.
 
-The project is **vhouse** in T3 Code. Its source is on [GitHub](https://github.com/nullxxnerd/vhouse). See [AGENTS.md](AGENTS.md) for a guide to working in the repository.
+The project is **vhouse** in T3 Code. Its source is on [GitHub](https://github.com/vhouse-community/vhouse). See [AGENTS.md](AGENTS.md) for a guide to working in the repository.
 
-The [standalone API repository](https://github.com/nullxxnerd/vhouse-backend) can run independently. To use it with the web app, set the API's `APP_ORIGIN` to the web app's exact origin and set the web app's `API_ORIGIN` to the API address.
+The [standalone API repository](https://github.com/vhouse-community/vhouse-backend) can run independently. To use it with the web app, set the API's `APP_ORIGIN` to the web app's exact origin and set the web app's `API_ORIGIN` to the API address.
 
 ## What ShipIR is for
 

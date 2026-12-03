@@ -2,7 +2,7 @@
 
 ShipIR is a Persian-first community for independent Iranian developers, designers, makers, and small teams. Makers launch products, share what they learn as they build, and find testers, feedback, and collaborators. Readers discover launches, vote, and join discussions. A maker profile and project page keep the work discoverable after launch week.
 
-The T3 Code project is **vhouse**. The GitHub repository is [nullxxnerd/vhouse](https://github.com/nullxxnerd/vhouse).
+The T3 Code project is **vhouse**. The GitHub repository is [vhouse-community/vhouse](https://github.com/vhouse-community/vhouse).
 
 ## Start here
 
