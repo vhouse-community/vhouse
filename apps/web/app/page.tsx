@@ -26,7 +26,7 @@ const gatheringPlaces = [
   {
     Icon: Users,
     title: "Meet the makers",
-    label: "Meet the makers",
+    label: "Browse profiles",
     href: "/makers",
     accent: "blue",
   },
@@ -37,9 +37,11 @@ export default function Home() {
     <div className={styles.home}>
       <section className={`shell ${styles.hero}`} aria-labelledby="hero-title">
         <div className={styles.heroCopy}>
-          <p className={styles.eyebrow}><span aria-hidden /> Iran's independent maker community</p>
-          <h1 id="hero-title">Build it. Ship it.<br /><span>Build together.</span></h1>
-          <p className={styles.intro}>A community for makers turning ideas into products.</p>
+          <h1 id="hero-title">
+            Build it. Ship it.
+            <span className={styles.heroTyping}><span>Build together.</span></span>
+          </h1>
+          <p className={styles.intro}>A community for independent makers in Iran.</p>
           <div className={styles.heroActions}>
             <Link className={`button primary ${styles.heroButton}`} href="/submit">List a product <ArrowUpRight size={19} aria-hidden /></Link>
             <a className={styles.secondaryLink} href="#launches">This week's launches <ArrowDown size={17} aria-hidden /></a>
@@ -61,7 +63,6 @@ export default function Home() {
               <StageWorld stage={stage} />
               <div className={styles.worldCaption}>
                 <strong>{stageLabels[stage]}</strong>
-                <span lang="en" dir="ltr">{stage}</span>
               </div>
             </Link>
           ))}

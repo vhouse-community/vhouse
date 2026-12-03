@@ -1,0 +1,240 @@
+.page {
+  margin-block: clamp(24px, 5vw, 58px) 80px;
+}
+
+.directoryHeader {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: end;
+  gap: 18px 28px;
+  margin-block-end: 24px;
+  padding-block-end: 20px;
+  border-block-end: 1px solid var(--line);
+}
+
+.title {
+  margin: 0;
+  font-size: clamp(1.8rem, 4vw, 3.1rem);
+  line-height: 1.1;
+  font-weight: 780;
+  overflow-wrap: anywhere;
+}
+
+.directoryHeader p {
+  margin: 10px 0 0;
+  color: var(--muted);
+}
+
+.search {
+  position: relative;
+  flex: 0 1 290px;
+}
+
+.search svg {
+  position: absolute;
+  inset-inline-start: 12px;
+  inset-block-start: 50%;
+  translate: 0 -50%;
+  color: var(--muted);
+  pointer-events: none;
+}
+
+.search input {
+  width: 100%;
+  padding-inline-start: 40px;
+}
+
+.directory {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 285px), 1fr));
+  gap: 12px;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.makerCard {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  height: 100%;
+  padding: clamp(14px, 2vw, 22px);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+}
+
+.cardIdentity,
+.profileIdentity {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 12px;
+  align-items: center;
+}
+
+.cardIdentity {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+}
+
+.cardIdentity h2,
+.profileIdentity h1 {
+  text-align: left;
+}
+
+.cardIdentity h2 {
+  margin: 0;
+  font-size: 1.12rem;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.cardAvatar.cardAvatar {
+  width: 52px;
+  border-radius: 50%;
+}
+
+.handle {
+  display: inline-block;
+  margin-block-start: 4px;
+  color: var(--muted);
+  font: .78rem/1.4 var(--mono);
+  overflow-wrap: anywhere;
+}
+
+.cardArrow {
+  color: var(--muted);
+}
+
+.makerCard:hover {
+  border-color: var(--control-line);
+}
+
+.makerCard:is(:hover, :focus-visible) .cardArrow {
+  color: var(--lime);
+}
+
+.cardBio,
+.profileBio {
+  margin: 0;
+  color: #d0d1d9;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.cardBio {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+}
+
+.cardCounts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin-block-start: auto;
+  padding-block-start: 12px;
+  border-block-start: 1px solid var(--line);
+  color: var(--muted);
+  font-size: .85rem;
+}
+
+.profileHeader {
+  display: grid;
+  gap: 20px;
+  padding: clamp(18px, 4vw, 44px);
+  border: 1px solid #332e49;
+  border-radius: 18px;
+  background: linear-gradient(130deg, #211c34, var(--surface) 72%);
+}
+
+.profileIdentity {
+  gap: clamp(12px, 2.5vw, 24px);
+  justify-self: start;
+}
+
+.profileAvatar.profileAvatar {
+  width: clamp(56px, 8vw, 88px);
+  border-radius: 50%;
+  border: 1px solid #72619d;
+  background: #34294f;
+  font-size: clamp(1.4rem, 3vw, 2.25rem);
+}
+
+.profileBio {
+  justify-self: start;
+  max-width: 65ch;
+  white-space: pre-wrap;
+}
+
+.profileActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.profileContent {
+  display: grid;
+  gap: 32px;
+  margin-block-start: clamp(24px, 4vw, 44px);
+}
+
+.profileContent > section {
+  min-width: 0;
+}
+
+.sectionTitle {
+  margin: 0 0 14px;
+  font-size: clamp(1.3rem, 2vw, 1.65rem);
+  line-height: 1.2;
+}
+
+.projectGrid.projectGrid {
+  gap: 16px;
+}
+
+.posts {
+  border-block-start: 1px solid var(--line);
+}
+
+.post {
+  padding-block: 16px;
+  border-block-end: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+
+.postMeta {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 12px;
+  color: var(--muted);
+  font-size: .8rem;
+}
+
+.post h3 {
+  margin: 6px 0;
+  font-size: 1.12rem;
+}
+
+.post a:hover {
+  color: var(--lime);
+}
+
+.post p {
+  margin: 6px 0 0;
+  color: var(--muted);
+  line-height: 1.5;
+}
+
+.post .postProject {
+  color: var(--ink);
+  font-size: .85rem;
+}
+
+@media (min-width: 1080px) {
+  .profileContent {
+    grid-template-columns: minmax(0, 1fr) minmax(290px, .46fr);
+  }
+}

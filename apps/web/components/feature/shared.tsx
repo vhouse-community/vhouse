@@ -173,18 +173,19 @@ export function Vote({ project, className, onVote }: {
   );
 }
 
-export function ProjectCard({ project, rank, hot, weekly, monthlyWinner, onVote }: {
+export function ProjectCard({ project, rank, hot, weekly, monthlyWinner, headingLevel, onVote }: {
   project: Project;
   rank?: number;
   hot?: boolean;
   weekly?: boolean;
   monthlyWinner?: boolean;
+  headingLevel?: 2 | 3;
   onVote?: (result: { votes: number; voted: boolean }) => void;
 }) {
   const [localVote, setLocalVote] = useState<{ votes: number; voted: boolean }>();
   const current = localVote ? { ...project, ...localVote } : project;
   const href = `/projects/${project.slug}`;
-  const Title = weekly ? "h3" : "h2";
+  const Title = (headingLevel ?? (weekly ? 3 : 2)) === 3 ? "h3" : "h2";
 
   return (
     <article className={`${styles.card} ${rankStyles.rankedCard}`}

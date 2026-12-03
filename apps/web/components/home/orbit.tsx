@@ -41,15 +41,15 @@ const parallels = Array.from({ length: 17 }, (_, index) => (
   Array.from({ length: 145 }, (_, step) => project((index - 8) * Math.PI / 19, step * tau / 144))
 ));
 
-const meridians = Array.from({ length: 36 }, (_, index) => (
-  Array.from({ length: 73 }, (_, step) => project((step / 72 - 0.5) * Math.PI, index * tau / 36))
+const meridians = Array.from({ length: 28 }, (_, index) => (
+  Array.from({ length: 73 }, (_, step) => project((step / 72 - 0.5) * Math.PI, index * tau / 28))
 ));
 
 const mesh = [...parallels, ...meridians];
 const front = mesh.map((points) => wire(points, true)).join("");
 const back = mesh.map((points) => wire(points, false)).join("");
 
-const dust = Array.from({ length: 90 }, (_, index) => {
+const dust = Array.from({ length: 36 }, (_, index) => {
   const angle = index * 2.39996323;
   const distance = 83 + ((index * 89) % 162);
   return {
@@ -110,6 +110,10 @@ export function Orbit() {
             <stop offset=".66" stopColor="#D5FA62" stopOpacity=".31" />
             <stop offset="1" stopColor="#D5FA62" stopOpacity=".03" />
           </linearGradient>
+          <path id="orbit-front-mesh" d={front} />
+          <clipPath id="orbit-signal-slices">
+            <path d="M128 122h302v13H128zM130 213h312v9H130zM121 269h314v15H121z" />
+          </clipPath>
         </defs>
         <path d="M0 0h560v404H0z" fill="url(#orbit-grid)" mask="url(#orbit-grid-mask)" />
         <circle cx={center.x} cy={center.y} r="193" fill="url(#orbit-glow)" />
@@ -130,26 +134,52 @@ export function Orbit() {
           <circle cx={center.x} cy={center.y} r="127" fill="#11150E" fillOpacity=".91" />
           <circle cx={center.x} cy={center.y} r="127" fill="url(#orbit-body)" />
           <path d={back} stroke="#77914B" strokeWidth=".45" opacity=".19" />
-          <path d={front} stroke="url(#orbit-lines)" strokeWidth=".7" opacity=".88" />
+          <use href="#orbit-front-mesh" stroke="url(#orbit-lines)" strokeWidth=".8" opacity=".88" />
+          <g className={styles.orbitSignal} clipPath="url(#orbit-signal-slices)">
+            <use href="#orbit-front-mesh" stroke="#a98aff" strokeWidth="1.1" transform="translate(-5 0)" />
+            <use href="#orbit-front-mesh" stroke="#76e5ef" strokeWidth="1.1" transform="translate(5 0)" />
+            <path d="M132 132h41m211-10h35m-283 97h49m198 57h38" stroke="#8de3eb" strokeWidth="1.2" />
+          </g>
           <circle cx={center.x} cy={center.y} r="127" stroke="url(#orbit-lines)" strokeWidth="1.15" />
           <g transform="rotate(-27 282 202)" stroke="url(#orbit-ring)">
             <path d="M58 202a224 47 0 0 0 448 0" strokeWidth=".65" strokeDasharray="2 5" />
             <path d="M71 202a211 40 0 0 0 422 0" strokeWidth="1.05" />
             <path d="M85 202a197 34 0 0 0 394 0" strokeWidth=".7" />
           </g>
-          <path d="M383 130l19-22h62M168 275l-21 19h-37" stroke="#C1DC72" strokeWidth=".6" opacity=".73" />
-          <circle cx="383" cy="130" r="3" fill="#D5FA62" />
-          <circle cx="168" cy="275" r="2.5" fill="#D5FA62" />
-          <circle cx="383" cy="130" r="7.5" stroke="#D5FA62" opacity=".6" />
-          <path d="M93 261h12m-6-6v12m351-99h15m-7.5-7.5v15m-80 139h8m-4-4v8" stroke="#CBE681" opacity=".71" />
-          <circle cx="458" cy="168" r="9" stroke="#A4BD6C" strokeWidth=".7" opacity=".53" />
+          <g strokeLinecap="round" strokeLinejoin="round">
+            {/* Circuit sketch */}
+            <g transform="translate(85 117)" stroke="#a98aff">
+              <path d="M58 22h28l21 21" strokeDasharray="3 5" opacity=".65" />
+              <rect width="58" height="43" rx="5" fill="#1a1930" strokeWidth="1.3" />
+              <path d="M10 13h15l9 9h14M10 30h12l7-7m8 8h11" strokeWidth="1.3" />
+              <path d="M18-6v6m10-6v6m10-6v6M18 43v6m10-6v6m10-6v6" opacity=".75" />
+              <g fill="#ded0ff" stroke="none">
+                <circle cx="10" cy="13" r="2" /><circle cx="10" cy="30" r="2" />
+                <circle cx="48" cy="22" r="2" /><circle cx="48" cy="31" r="2" />
+              </g>
+            </g>
+
+            {/* Exploded view of a construction block */}
+            <g transform="translate(367 255)" stroke="#76e5ef" strokeWidth="1.3">
+              <path d="M8 12h-23l-25-17" strokeDasharray="3 5" opacity=".65" />
+              <path d="M0 27l32-16 32 16-32 17z" fill="#244352" />
+              <path d="M0 27v16l32 17 32-17V27L32 44z" fill="#162734" />
+              <path d="M32 44v16" />
+              <path d="M12 8l20-10L52 8 32 18z" fill="#3c6470" />
+              <path d="M12 8v9l20 10 20-10V8L32 18z" fill="#1c3946" />
+              <path d="M32 18v9M12 1v-6m40 6v-6" />
+              <path d="M32-5v-11m-4 4 4-4 4 4" stroke="#b4f1f4" />
+            </g>
+
+            {/* Idea sparks */}
+            <g transform="translate(414 99)" stroke="#ffe2a2">
+              <path d="M-12 17l-17 19-23 3" strokeDasharray="3 5" opacity=".7" />
+              <path d="M0-22Q2-3 19 0 2 3 0 22-2 3-19 0-2-3 0-22Z" fill="#ffe2a2" stroke="none" />
+              <path d="M31-16v13m-6.5-6.5h13M21 13v9m-4.5-4.5h9M-23-22v9m-4.5-4.5h9" strokeWidth="1.5" />
+              <circle cx="33" cy="11" r="1.5" fill="#ffe2a2" stroke="none" />
+            </g>
+          </g>
         </motion.g>
-        <g fill="#86916A" fontFamily="monospace" fontSize="9" letterSpacing="1.4">
-          <text x="45" y="59">IR / 01</text>
-          <text x="514" y="59" textAnchor="end">R 127</text>
-          <text x="45" y="351">35° 41′ N</text>
-          <text x="514" y="351" textAnchor="end">51° 23′ E</text>
-        </g>
       </svg>
     </div>
   );

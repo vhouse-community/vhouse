@@ -349,20 +349,6 @@
   font-weight: 800;
 }
 
-.makerName {
-  display: flex;
-  gap: 12px;
-  align-items: center;
-}
-
-.handle {
-  display: inline-block;
-  direction: ltr;
-  color: var(--muted);
-  font: .85rem var(--mono);
-  overflow-wrap: anywhere;
-}
-
 .metrics {
   display: grid;
   grid-template-columns: repeat(4, 1fr);

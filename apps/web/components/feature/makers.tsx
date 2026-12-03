@@ -1,43 +1,60 @@
 "use client";
 
+import { ArrowUpRight, Search } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
-import { postTopicLabels, type Maker, type MakerPageData, type PostKind } from "../../lib/types";
-import { Back, formatDate, isApiStatus, normalizeSearch, MakerAvatar, Page, ProjectCard, Status, useResource } from "./shared";
-import styles from "./feature.module.css";
+import { formatNumber, postTopicLabels, type Maker, type MakerPageData, type PostKind } from "../../lib/types";
+import { Back, formatDate, isApiStatus, normalizeSearch, MakerAvatar, ProjectCard, Status, useResource } from "./shared";
+import featureStyles from "./feature.module.css";
+import styles from "./makers.module.css";
 
-function MakerName({ maker }: { maker: Maker }) {
-  return (
-    <div className={styles.makerName}>
-      <MakerAvatar maker={maker} className={styles.avatar} />
-      <div>
-        <h2 dir="auto">{maker.name}</h2>
-        <span className={styles.handle}>@{maker.handle}</span>
-      </div>
-    </div>
-  );
+interface DirectoryMaker extends Maker {
+  projectCount: number;
+  postCount: number;
 }
 
 export function Makers() {
-  const { data, error } = useResource<Maker[]>("/makers");
+  const { data, error } = useResource<DirectoryMaker[]>("/makers");
   const [query, setQuery] = useState("");
   const search = normalizeSearch(query);
   const makers = data?.filter((maker) => normalizeSearch(`${maker.name} ${maker.handle}`).includes(search));
 
   return (
-    <Page title="Meet the makers" description="Meet the people behind the projects and follow their work.">
-      <div className={styles.toolbar}>
-        <input type="search" placeholder="Maker name or username" aria-label="Search makers" value={query} onChange={(event) => setQuery(event.target.value)} />
-      </div>
+    <div className={`shell ${styles.page}`}>
+      <header className={styles.directoryHeader}>
+        <div>
+          <h1 className={styles.title}>Meet the makers</h1>
+          <p>Find the people behind the projects and see what they’re building.</p>
+        </div>
+        <div className={styles.search}>
+          <Search size={18} aria-hidden />
+          <input type="search" placeholder="Name or username" aria-label="Search makers" value={query} onChange={(event) => setQuery(event.target.value)} />
+        </div>
+      </header>
       {error ? <Status error>Could not load makers. Refresh the page.</Status> : !makers ? <Status>Loading makers…</Status> : makers.length ? (
-        <div className={styles.cards}>{makers.map((maker) => (
-          <article key={maker.handle} className={styles.row}>
-            <Link href={`/makers/${maker.handle}`}><MakerName maker={maker} /></Link>
-            {maker.bio && <p dir="auto">{maker.bio}</p>}
-          </article>
-        ))}</div>
-      ) : <Status>No makers match that search.</Status>}
-    </Page>
+        <ul className={styles.directory}>
+          {makers.map((maker) => (
+            <li key={maker.handle}>
+              <Link className={styles.makerCard} href={`/makers/${maker.handle}`} aria-labelledby={`maker-${maker.handle}`}>
+                <div className={styles.cardIdentity}>
+                  <MakerAvatar maker={maker} className={`${featureStyles.avatar} ${styles.cardAvatar}`} />
+                  <div>
+                    <h2 id={`maker-${maker.handle}`} dir="auto">{maker.name}</h2>
+                    <span className={styles.handle} dir="ltr">@{maker.handle}</span>
+                  </div>
+                  <ArrowUpRight className={styles.cardArrow} size={18} aria-hidden />
+                </div>
+                {maker.bio && <p className={styles.cardBio} dir="auto">{maker.bio}</p>}
+                <div className={styles.cardCounts}>
+                  <span>{formatNumber(maker.projectCount)} {maker.projectCount === 1 ? "project" : "projects"}</span>
+                  <span>{formatNumber(maker.postCount)} {maker.postCount === 1 ? "post" : "posts"}</span>
+                </div>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      ) : <Status>{search ? "No makers match that search." : "No maker profiles yet."}</Status>}
+    </div>
   );
 }
 
@@ -53,32 +70,53 @@ export function MakerDetail({ handle, initialMaker }: { handle: string; initialM
   const session = useResource<Maker | null>("/auth/me");
   const ownProfile = session.data?.handle === handle;
   const posts = maker?.posts ?? [];
+
   return (
-    <Page title={maker?.name ?? "Maker"} description={maker && <span className={styles.makerName}><MakerAvatar maker={maker} className={styles.avatar} /><span className={styles.handle}>@{maker.handle}</span></span>}>
+    <div className={`shell ${styles.page}`}>
       <Back href="/makers">All makers</Back>
-      {error ? <Status error>{isApiStatus(error, 404) ? "Maker not found." : "Could not load this maker."}</Status> : !maker ? <Status>Loading profile…</Status> : (
-        <>
-          {maker.bio && <p className={styles.longText} dir="auto">{maker.bio}</p>}
-          {ownProfile && <div className={styles.actions}>
-            <Link className="button primary" href="/submit">List a product</Link>
-            <Link className="button" href="/community#compose">Start a discussion</Link>
+      <header className={styles.profileHeader}>
+        <div className={styles.profileIdentity}>
+          {maker && <MakerAvatar maker={maker} className={`${featureStyles.avatar} ${styles.profileAvatar}`} />}
+          <div>
+            <h1 className={styles.title} dir="auto">{maker?.name ?? "Maker"}</h1>
+            {maker && <span className={styles.handle} dir="ltr">@{maker.handle}</span>}
+          </div>
+        </div>
+        {maker?.bio && <p className={styles.profileBio} dir="auto">{maker.bio}</p>}
+        {ownProfile && maker && (
+          <div className={styles.profileActions}>
             <Link className="button" href="/dashboard/profile">Edit profile</Link>
-          </div>}
-          <h2 className={styles.subheading}>Projects</h2>
-          {maker.projects.length ? <div className={styles.cards}>{maker.projects.map((project) => <ProjectCard key={project.slug} project={project} />)}</div> : <Status>This maker hasn't published any projects yet.</Status>}
-          <section className={styles.projectHistory} aria-labelledby="maker-content-title">
-            <h2 id="maker-content-title" className={styles.subheading}>Posts</h2>
-            {posts.length ? <div className={styles.stack}>{posts.map((post) => (
-                <article key={post.id} className={styles.row}>
-                  <div className={styles.meta}>{post.topic ? postTopicLabels[post.topic] : postLabels[post.kind]} · <time dateTime={post.createdAt}>{formatDate(post.createdAt)}</time></div>
-                  <h3><Link className={styles.textLink} href={`/community/posts/${encodeURIComponent(post.id)}`} dir="auto">{post.title}</Link></h3>
-                  {post.project && <p dir="auto">{post.project.name}</p>}
-                  <p className={styles.postExcerpt} dir="auto">{post.body}</p>
-                </article>
+            <Link className="button" href="/community#compose">Start a discussion</Link>
+            <Link className="button primary" href="/submit">List a product</Link>
+          </div>
+        )}
+      </header>
+      {error ? <Status error>{isApiStatus(error, 404) ? "Maker not found." : "Could not load this maker."}</Status> : !maker ? <Status>Loading profile…</Status> : (
+        <div className={styles.profileContent}>
+          <section aria-labelledby="maker-projects-title">
+            <h2 id="maker-projects-title" className={styles.sectionTitle}>Projects</h2>
+            {maker.projects.length ? (
+              <div className={`${featureStyles.cards} ${styles.projectGrid}`}>
+                {maker.projects.map((project) => <ProjectCard key={project.slug} project={project} headingLevel={3} />)}
+              </div>
+            ) : <Status>This maker hasn't published any projects yet.</Status>}
+          </section>
+          <section aria-labelledby="maker-posts-title">
+            <h2 id="maker-posts-title" className={styles.sectionTitle}>Posts</h2>
+            {posts.length ? <div className={styles.posts}>{posts.map((post) => (
+              <article key={post.id} className={styles.post}>
+                <div className={styles.postMeta}>
+                  <span>{post.topic ? postTopicLabels[post.topic] : postLabels[post.kind]}</span>
+                  <time dateTime={post.createdAt}>{formatDate(post.createdAt)}</time>
+                </div>
+                <h3 dir="auto"><Link href={`/community/posts/${encodeURIComponent(post.id)}`}>{post.title}</Link></h3>
+                {post.project && <p className={styles.postProject} dir="auto">{post.project.name}</p>}
+                <p className={featureStyles.postExcerpt} dir="auto">{post.body}</p>
+              </article>
             ))}</div> : <Status>This maker hasn't published any posts yet.</Status>}
           </section>
-        </>
+        </div>
       )}
-    </Page>
+    </div>
   );
 }
