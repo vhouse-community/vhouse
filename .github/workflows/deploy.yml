@@ -1,0 +1,101 @@
+name: Deploy production
+
+on:
+  workflow_run:
+    workflows: [CI]
+    branches: [main]
+    types: [completed]
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  prepare:
+    name: Verify release revisions
+    if: >-
+      github.repository == 'vhouse-community/vhouse' &&
+      github.ref == 'refs/heads/main' &&
+      (github.event_name == 'workflow_dispatch' ||
+        (github.event.workflow_run.conclusion == 'success' &&
+         github.event.workflow_run.event == 'push' &&
+         github.event.workflow_run.head_repository.full_name == github.repository))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      web_sha: ${{ steps.revisions.outputs.web_sha }}
+      api_sha: ${{ steps.revisions.outputs.api_sha }}
+    steps:
+      - name: Pin both main revisions and check CI
+        id: revisions
+        env:
+          WEB_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+
+          web_main=$(gh api repos/vhouse-community/vhouse/git/ref/heads/main --jq .object.sha)
+          api_sha=$(git ls-remote --exit-code https://github.com/vhouse-community/vhouse-backend.git refs/heads/main | cut -f 1)
+          if [[ "$WEB_SHA" != "$web_main" ]]; then
+            echo "::error::Frontend main advanced. Use the latest deployment run."
+            exit 1
+          fi
+          [[ "$WEB_SHA" =~ ^[0-9a-f]{40}$ && "$api_sha" =~ ^[0-9a-f]{40}$ ]]
+
+          runs="actions/workflows/ci.yml/runs?branch=main&event=push&status=success&per_page=1"
+          gh api "repos/vhouse-community/vhouse/$runs&head_sha=$WEB_SHA" |
+            jq -e --arg sha "$WEB_SHA" 'any(.workflow_runs[]; .head_sha == $sha)' >/dev/null ||
+            { echo "::error::Frontend main revision needs successful CI."; exit 1; }
+          curl --fail --silent --show-error --max-time 20 \
+            "https://api.github.com/repos/vhouse-community/vhouse-backend/$runs&head_sha=$api_sha" |
+            jq -e --arg sha "$api_sha" 'any(.workflow_runs[]; .head_sha == $sha)' >/dev/null ||
+            { echo "::error::Backend main revision needs successful CI. Run the deployment again after backend CI passes."; exit 1; }
+
+          printf 'web_sha=%s\napi_sha=%s\n' "$WEB_SHA" "$api_sha" >> "$GITHUB_OUTPUT"
+          printf '### Revisions awaiting production approval\n\n- Frontend: `%s`\n- Backend: `%s`\n' \
+            "$WEB_SHA" "$api_sha" >> "$GITHUB_STEP_SUMMARY"
+
+  deploy:
+    name: Deploy approved revisions
+    needs: prepare
+    environment: production
+    concurrency:
+      group: vhouse-production
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Verify production requires reviewers
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api repos/vhouse-community/vhouse/environments/production |
+            jq -e '.can_admins_bypass == false and any(.protection_rules[]; .type == "required_reviewers" and (.reviewers | length > 0))' >/dev/null ||
+            { echo "::error::Configure production required reviewers and disable administrator bypass."; exit 1; }
+      - name: Release over SSH
+        env:
+          DEPLOY_HOST: ${{ vars.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ vars.DEPLOY_USER }}
+          SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.DEPLOY_SSH_KNOWN_HOSTS }}
+          WEB_SHA: ${{ needs.prepare.outputs.web_sha }}
+          API_SHA: ${{ needs.prepare.outputs.api_sha }}
+        run: |
+          set -euo pipefail
+          : "${DEPLOY_HOST:?Set production DEPLOY_HOST}"
+          : "${DEPLOY_USER:?Set production DEPLOY_USER}"
+          : "${SSH_KEY:?Set production DEPLOY_SSH_KEY}"
+          : "${SSH_KNOWN_HOSTS:?Set production DEPLOY_SSH_KNOWN_HOSTS}"
+          [[ "$WEB_SHA" =~ ^[0-9a-f]{40}$ && "$API_SHA" =~ ^[0-9a-f]{40}$ ]]
+
+          umask 077
+          ssh_dir=$(mktemp -d)
+          trap 'rm -rf -- "$ssh_dir"' EXIT
+          printf '%s\n' "$SSH_KEY" > "$ssh_dir/key"
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > "$ssh_dir/known_hosts"
+          printf '%s %s\n' "$WEB_SHA" "$API_SHA" |
+            ssh -T -o BatchMode=yes -o IdentitiesOnly=yes -o ConnectTimeout=15 \
+              -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$ssh_dir/known_hosts" \
+              -i "$ssh_dir/key" -l "$DEPLOY_USER" -- "$DEPLOY_HOST"

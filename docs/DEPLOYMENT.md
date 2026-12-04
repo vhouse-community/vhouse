@@ -2,6 +2,25 @@
 
 Use a Linux server with Docker Engine and Docker Compose. Point the production hostname at the server and allow inbound TCP ports 80 and 443. Caddy obtains and renews the site's TLS certificate. PostgreSQL, NestJS and Next.js use the internal Compose network.
 
+## GitHub Actions production release
+
+The **Deploy production** workflow prepares a release after frontend CI passes on `main`. For a backend-only release, wait for backend CI and select **Run workflow** on `main` in the frontend repository. The workflow records both commit SHAs in its summary. The production reviewer checks them and selects **Review deployments** to approve the deploy job. If either `main` advances before deployment starts on the host, start a new run to review the new revisions.
+
+The deploy job targets the existing `shipir` Compose project. Configure the `production` GitHub environment to allow only `main`, require a reviewer, and disable administrator bypass. Add these environment settings:
+
+| Kind | Name | Value |
+| --- | --- | --- |
+| Variable | `DEPLOY_HOST` | Reachable production SSH hostname or IP |
+| Variable | `DEPLOY_USER` | SSH account authorized to run the release gateway |
+| Secret | `DEPLOY_SSH_KEY` | Dedicated private SSH key authorized for the deploy user |
+| Secret | `DEPLOY_SSH_KNOWN_HOSTS` | SSH host key entry verified against the server |
+
+The host uses `/opt/shipir/web` and `/opt/shipir/backend` for the two Git checkouts and `/opt/shipir/production.env` for Compose settings. The environment file supplies the database password, public origin, and `SHIPIR_CADDYFILE` path. Keep Git fetch credentials and production configuration on the host.
+
+Install `deploy/authorized-release.sh` as root at `/usr/local/sbin/shipir-approved-release` with mode `0755`. Give the deploy account passwordless sudo permission for just this command with zero arguments. Prefix the SSH public key entry with `restrict,command="sudo -n /usr/local/sbin/shipir-approved-release"`. This key can submit revisions to the release command over stdin. The command runs the release script from the verified frontend commit.
+
+Disable `shipir-release.timer` and any other scheduler that invokes the old release script before switching to GitHub Actions, so every release goes through approval. The job builds the images, backs up the running database, applies checked-in migrations, and checks the public HTTPS health endpoint.
+
 ## Configure and start
 
 ```sh
