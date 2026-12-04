@@ -85,6 +85,7 @@ export const projectInput = z.object({
   website: z.union([website, z.literal("")]).optional().default(""),
   repositoryUrl: z.string().trim().max(2048).refine(isGitHubRepository, { error: "لینک کامل مخزن GitHub رو وارد کن." }).nullish(),
   images: z.array(z.union([z.object({ id: z.cuid() }).strict(), uploadedImage])).max(5, "حداکثر ۵ تصویر اضافه کن.").optional(),
+  coOwnerHandles: z.array(handle).transform((items) => [...new Set(items)]).optional(),
   tags: z.array(text(1, 32, "طول هر برچسب باید ۱ تا ۳۲ نویسه باشد.")).max(8)
     .transform((items) => [...new Set(items)]),
 }).refine((value) => ["idea", "building"].includes(value.stage) || Boolean(value.website), {

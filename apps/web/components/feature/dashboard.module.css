@@ -181,8 +181,8 @@
 
 .project + .project { border-block-start: 1px solid var(--line); }
 .projectName h3 { margin: 0; overflow-wrap: anywhere; font-size: 1.04rem; }
-.projectName a { display: block; width: fit-content; max-width: 100%; }
-.projectName a:hover { color: var(--lime); }
+.projectName > a { display: block; width: fit-content; max-width: 100%; }
+.projectName > a:hover { color: var(--lime); }
 
 .srOnly {
   position: absolute;

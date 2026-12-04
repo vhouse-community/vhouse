@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { useRef, useState, type FormEvent } from "react";
 import { Lightbulb, UserRoundPlus } from "lucide-react";
 import { api, ApiError } from "../../lib/api";
-import { postTopicLabels, stageLabels, type Maker, type Post, type PostTopic, type Project } from "../../lib/types";
+import { projectOwners, postTopicLabels, stageLabels, type Maker, type Post, type PostTopic, type Project } from "../../lib/types";
 import { Back, Page, Status, useResource } from "./shared";
 import { FilterSelect } from "../ui/select";
 import styles from "./feature.module.css";
@@ -86,7 +86,7 @@ export function AuthForm({ register, next, embedded }: { register?: boolean; nex
   return embedded ? content : <Page title={title}>{content}</Page>;
 }
 
-function ProjectFields({ project }: { project?: Project }) {
+function ProjectFields({ project, manageOwners = true }: { project?: Project; manageOwners?: boolean }) {
   const t = useTranslator();
   const router = useRouter();
   const [pending, setPending] = useState(false);
@@ -99,19 +99,22 @@ function ProjectFields({ project }: { project?: Project }) {
   const [processing, setProcessing] = useState(false);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
-    const { tags, ...payload } = Object.fromEntries(formValues(event));
+    const { tags, coOwners, ...payload } = Object.fromEntries(formValues(event));
     if (pending || processing) return;
     const tagList = [...new Set(String(tags ?? "").split(/[,،]/).map((tag) => tag.trim()).filter(Boolean))];
     if (tagList.length > 8 || tagList.some((tag) => tag.length > 32)) {
       setFailure(t("Add up to eight technologies, each up to 32 characters."));
       return;
     }
+    const coOwnerHandles = typeof coOwners === "string"
+      ? coOwners.split(/[\s,،]+/u).filter(Boolean).map((value) => value.replace(/^@/, ""))
+      : undefined;
     setPending(true);
     setFailure("");
     try {
       const saved = await api<Project>(project ? `/projects/${encodeURIComponent(project.slug)}` : "/projects", {
         method: project ? "PATCH" : "POST",
-        body: JSON.stringify({ ...payload, monthlyRevenue: payload.monthlyRevenue === "" ? null : Number(payload.monthlyRevenue), category: project?.category ?? "other", kind: project?.kind ?? null, businessCategory: project?.businessCategory ?? "software", repositoryUrl: payload.repositoryUrl || null, tags: tagList,
+        body: JSON.stringify({ ...payload, coOwnerHandles, monthlyRevenue: payload.monthlyRevenue === "" ? null : Number(payload.monthlyRevenue), category: project?.category ?? "other", kind: project?.kind ?? null, businessCategory: project?.businessCategory ?? "software", repositoryUrl: payload.repositoryUrl || null, tags: tagList,
           images: images.map((image) => "id" in image ? { id: image.id } : { data: image.data }) }),
       });
       router.push(`/projects/${encodeURIComponent(saved.slug)}`);
@@ -136,6 +139,14 @@ function ProjectFields({ project }: { project?: Project }) {
           <textarea name="description" dir="auto" minLength={10} maxLength={4000} defaultValue={project?.description} required />
         </label>
       </fieldset>
+      {manageOwners && <fieldset className={styles.editorSection}>
+        <legend>{t("Project owners")}</legend>
+        <label>{t("Co-owner usernames")}
+          <input name="coOwners" dir="ltr" spellCheck={false} autoCapitalize="none" aria-describedby="co-owner-hint"
+            defaultValue={project && projectOwners(project).filter(({ handle }) => handle !== project.maker.handle).map(({ handle }) => `@${handle}`).join(", ")} />
+          <small id="co-owner-hint">{t("Enter existing usernames separated by commas. Co-owners can edit the project and publish updates.")}</small>
+        </label>
+      </fieldset>}
       <fieldset className={styles.editorSection}>
         <legend>{t("Business details")}</legend>
         <label>{t("Business model")}<FilterSelect label={t("Business model")} variant="field" name="businessModel" value={businessModel} onChange={setBusinessModel} options={[["free",t("Free")],["advertising",t("Advertising")],["affiliate",t("Affiliate / commission")],["transactional",t("Transactional")],["subscription",t("Subscription")]]}/></label>
@@ -179,8 +190,8 @@ function EditProject({ slug, maker }: { slug: string; maker: Maker }) {
   const project = useResource<Project>(`/projects/${encodeURIComponent(slug)}`);
   if (project.error) return <Status error>{t("This project is unavailable.")}</Status>;
   if (!project.data) return <Status>{t("Loading project…")}</Status>;
-  if (project.data.maker.handle !== maker.handle) return <Status error>{t("Only the project owner can edit it.")}</Status>;
-  return <ProjectFields key={slug} project={project.data} />;
+  if (!projectOwners(project.data).some(({ handle }) => handle === maker.handle)) return <Status error>{t("Only project owners can edit this project.")}</Status>;
+  return <ProjectFields key={slug} project={project.data} manageOwners={project.data.maker.handle === maker.handle} />;
 }
 
 export function Submit({ edit }: { edit: string }) {

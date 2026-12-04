@@ -5,7 +5,7 @@ import type { Prisma } from "./generated/prisma/client";
 import type { Request } from "express";
 import { Auth } from "./auth";
 import { Database, makerSelect } from "./database";
-import { formatProject, projectInclude } from "./projects";
+import { formatProject, projectInclude, projectOwnedBy } from "./projects";
 import { projectRepository, postInput, postKind, read, replyCursor, replyInput } from "./validation";
 
 @Controller("makers")
@@ -18,14 +18,14 @@ export class MakersController {
   @Get()
   async list() {
     const makers = await this.database.user.findMany({
-      select: { ...makerSelect, _count: { select: { projects: true, posts: true } } },
-      orderBy: [{ projects: { _count: "desc" } }, { name: "asc" }],
+      select: { ...makerSelect, _count: { select: { projects: true, coOwnedProjects: true, posts: true } } },
+      orderBy: { name: "asc" },
     });
     return makers.map(({ _count, ...maker }) => ({
       ...maker,
-      projectCount: _count.projects,
+      projectCount: _count.projects + _count.coOwnedProjects,
       postCount: _count.posts,
-    }));
+    })).sort((a, b) => b.projectCount - a.projectCount);
   }
 
   @Get(":handle")
@@ -35,12 +35,18 @@ export class MakersController {
       where: { handle },
       select: {
         ...makerSelect,
-        projects: { include: projectInclude(user?.id), orderBy: { createdAt: "desc" } },
+        id: true,
         posts: { where: { hidden: false }, include: postInclude, orderBy: [{ createdAt: "desc" }, { id: "desc" }] },
       },
     });
     if (!maker) throw new NotFoundException("این سازنده پیدا نشد.");
-    return { ...maker, projects: maker.projects.map(formatProject), posts: maker.posts.map(formatPost) };
+    const { id, posts, ...profile } = maker;
+    const projects = await this.database.project.findMany({
+      where: projectOwnedBy(id),
+      include: projectInclude(user?.id),
+      orderBy: { createdAt: "desc" },
+    });
+    return { ...profile, projects: projects.map(formatProject), posts: posts.map(formatPost) };
   }
 }
 
@@ -115,11 +121,14 @@ export class PostsController {
     if (projectSlug) {
       const project = await this.database.project.findUnique({
         where: { slug: projectSlug },
-        select: { id: true, makerId: true },
+        select: {
+          id: true, makerId: true,
+          coOwners: { where: { id: user.id }, select: { id: true } },
+        },
       });
       if (!project) throw new NotFoundException("این پروژه پیدا نشد.");
-      if (content.kind === "update" && project.makerId !== user.id) {
-        throw new ForbiddenException("تنها سازنده می‌تواند پیشرفت پروژه را ثبت کند.");
+      if (content.kind === "update" && project.makerId !== user.id && !project.coOwners.length) {
+        throw new ForbiddenException("فقط مالکان پروژه می‌توانند پیشرفت آن را ثبت کنند.");
       }
       projectId = project.id;
     }

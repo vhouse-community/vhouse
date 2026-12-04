@@ -168,12 +168,80 @@
   font-size: .79rem;
 }
 
-.cardFooter .projectMaker { flex: 1; min-inline-size: 0; }
-.cardFooter .projectMaker :is(strong, small) {
+.projectOwners {
+  display: grid;
+  gap: 2px;
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.projectOwners > li { min-inline-size: 0; }
+.cardFooter > .projectMaker { flex: 1; min-inline-size: 0; }
+.cardFooter:has(> .ownerTrigger) { flex-wrap: wrap; }
+.cardFooter > .ownerTrigger { margin-inline-end: auto; }
+.cardFooter > .projectMaker :is(strong, small) {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.ownerTrigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-block-size: 44px;
+  max-inline-size: 100%;
+  padding: 4px 7px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  font-size: .79rem;
+  font-weight: 650;
+  text-align: start;
+}
+.ownerTrigger:is(:hover, [data-state="open"]) {
+  border-color: var(--line);
+  background: var(--control-hover);
+  color: var(--ink);
+}
+.ownerTrigger > svg { flex: none; }
+.ownerStack { display: inline-flex; align-items: center; flex: none; }
+.ownerTrigger .ownerStack :is(.makerInitial, .ownerOverflow) {
+  display: grid;
+  place-items: center;
+  flex: none;
+  min-inline-size: 30px;
+  block-size: 30px;
+  border: 2px solid var(--surface);
+  border-radius: 999px;
+}
+.ownerTrigger .ownerStack .makerInitial { inline-size: 30px; }
+.ownerStack > * + * { margin-inline-start: -8px; }
+.ownerOverflow {
+  padding-inline: 5px;
+  background: var(--control-hover);
+  color: var(--ink);
+  font-size: .72rem;
+  font-variant-numeric: tabular-nums;
+}
+.ownerPopover {
+  z-index: 40;
+  inline-size: min(280px, var(--radix-popover-content-available-width));
+  max-block-size: min(340px, var(--radix-popover-content-available-height));
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 7px;
+  border: 1px solid var(--control-line);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 12px 28px #0004;
+}
+.ownerPopoverTitle { display: block; padding: 6px 8px; color: var(--muted); font-size: .8rem; }
+.ownerPopover .projectMaker { display: flex; padding: 6px 8px; border-radius: 7px; }
+.ownerPopover .projectMaker:is(:hover, :focus-visible) { background: var(--control-hover); }
+.ownerPopover .projectMaker:focus-visible { outline-offset: -2px; }
 .cardAction {
   display: inline-flex;
   gap: 5px;

@@ -15,6 +15,8 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     title: { default: t("vhouse | Build it. Ship it."), template: "%s | vhouse" },
     description: t("A community for builders turning ideas into products."),
+    applicationName: "V House",
+    appleWebApp: { capable: true, title: "V House" },
   };
 }
 

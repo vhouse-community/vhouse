@@ -4,13 +4,14 @@ import { useFormats, useTranslator } from "../ui/locale-provider";
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
-import { ArrowLeft, ArrowUpRight, Code2, Gamepad2, Globe, Smartphone } from "lucide-react";
+import { ArrowLeft, ArrowUpRight, ChevronDown, Code2, Gamepad2, Globe, Smartphone } from "lucide-react";
+import { Popover } from "radix-ui";
 import { demoAvatar } from "../../lib/demo-projects";
 import { DemoCardStats } from "./project-demo";
 import { PiArrowFatUp, PiArrowFatUpFill } from "react-icons/pi";
 import { api } from "../../lib/api";
 import { getProjectLevel } from "../../lib/project-ranking";
-import { categoryLabels, projectKindLabels, stageLabels, type Project } from "../../lib/types";
+import { categoryLabels, projectKindLabels, projectOwners, stageLabels, type Project } from "../../lib/types";
 import { ProjectPreview } from "../home/project-preview";
 import { TechIcon } from "./tech-icon";
 import { ProjectRank } from "../ranking/project-rank";
@@ -117,6 +118,38 @@ export function MakerProfile({ maker, showBio = false }: { maker: Project["maker
   );
 }
 
+export function ProjectOwners({ project, showBio = false }: { project: Project; showBio?: boolean }) {
+  const t = useTranslator();
+  const { formatNumber } = useFormats();
+  const owners = projectOwners(project);
+  if (owners.length === 1) return <MakerProfile maker={owners[0]} showBio={showBio} />;
+
+  const visible = owners.slice(0, 2);
+  const remaining = owners.length - visible.length;
+  const label = t("Project owners");
+  return (
+    <Popover.Root>
+      <Popover.Trigger className={styles.ownerTrigger}
+        aria-label={t("Project owners ({count})", { count: formatNumber(owners.length) })}>
+        <span className={styles.ownerStack} aria-hidden="true">
+          {visible.map((maker) => <MakerAvatar key={maker.handle} maker={maker} className={styles.makerInitial} />)}
+          {remaining > 0 && <bdi dir="ltr" className={styles.ownerOverflow}>+{formatNumber(remaining)}</bdi>}
+        </span>
+        {showBio && <span>{label}</span>}
+        <ChevronDown size={14} aria-hidden="true" />
+      </Popover.Trigger>
+      <Popover.Portal>
+        <Popover.Content className={styles.ownerPopover} align="start" sideOffset={6} collisionPadding={12} aria-label={label}>
+          <strong className={styles.ownerPopoverTitle}>{label}</strong>
+          <ul className={styles.projectOwners} role="list">
+            {owners.map((maker) => <li key={maker.handle}><MakerProfile maker={maker} showBio={showBio} /></li>)}
+          </ul>
+        </Popover.Content>
+      </Popover.Portal>
+    </Popover.Root>
+  );
+}
+
 export function OpenSourceBadge() {
   const t = useTranslator();
   return <span className={styles.openSource}><Code2 size={14} aria-hidden />{t("Open source")}</span>;
@@ -219,7 +252,7 @@ export function ProjectCard({ project, rank, hot, weekly, monthlyWinner, heading
         {project.tags.length > 0 && <Tags tags={project.tags} />}
         <DemoCardStats project={project} />
         <div className={styles.cardFooter}>
-          <MakerProfile maker={project.maker} />
+          <ProjectOwners project={project} />
           {project.website ? <a className={styles.cardAction} href={project.website} target="_blank" rel="noopener noreferrer"
             aria-label={t("Visit {name} website", { name: project.name })}>
             {t("Visit website")} <ArrowUpRight size={14} aria-hidden />

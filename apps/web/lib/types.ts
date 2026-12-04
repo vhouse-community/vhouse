@@ -69,9 +69,14 @@ export interface Project {
   tags: string[];
   createdAt: string;
   maker: Maker;
+  owners?: Maker[];
   votes: number;
   voted: boolean;
   art: "code" | "workspace" | "pixel";
+}
+
+export function projectOwners(project: Project): Maker[] {
+  return project.owners?.length ? project.owners : [project.maker];
 }
 
 export type PostKind = "discussion" | "help" | "update";

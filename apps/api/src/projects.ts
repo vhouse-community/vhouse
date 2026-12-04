@@ -12,9 +12,14 @@ import { cookieOptions, newToken, readToken, tokenHash, visitorCookie, visitorDu
 import { shiftDay, tehranDay } from "./time";
 import { eventInput, projectInput, projectRepository, read, voteInput } from "./validation";
 
+export function projectOwnedBy(userId: string): Prisma.ProjectWhereInput {
+  return { OR: [{ makerId: userId }, { coOwners: { some: { id: userId } } }] };
+}
+
 export function projectInclude(userId: string | undefined) {
   return {
     maker: { select: makerSelect },
+    coOwners: { select: makerSelect, orderBy: { handle: "asc" } },
     images: { select: { id: true }, orderBy: [{ position: "asc" }, { id: "asc" }] },
     _count: { select: { votes: true } },
     votes: { where: { userId: userId ?? "" }, select: { userId: true } },
@@ -43,6 +48,7 @@ export function formatProject(project: Prisma.ProjectGetPayload<{ include: Retur
     art: project.art,
     createdAt: project.createdAt,
     maker: project.maker,
+    owners: [project.maker, ...project.coOwners],
     votes: project.demoVotes + project._count.votes,
     voted: project.votes.length > 0,
   };
@@ -50,7 +56,7 @@ export function formatProject(project: Prisma.ProjectGetPayload<{ include: Retur
 
 type ProjectInput = z.infer<typeof projectInput>;
 
-function projectFields(input: Omit<ProjectInput, "images">, kind: string | null | undefined = input.kind) {
+function projectFields(input: Omit<ProjectInput, "images" | "coOwnerHandles">, kind: string | null | undefined = input.kind) {
   return {
     ...input,
     stage: input.stage === "open-source" ? ("open_source" as const) : input.stage,
@@ -105,14 +111,21 @@ export class ProjectsController {
   @Post()
   async create(@Body() body: unknown, @Req() request: Request) {
     const user = await this.auth.require(request);
-    const { images = [], ...input } = read(projectInput, body);
+    const { images = [], coOwnerHandles, ...input } = read(projectInput, body);
     const create = images.map((image, position) => {
       if ("id" in image) throw new BadRequestException("برای پروژه تازه باید تصویر جدید اضافه کنی.");
       return { ...image, position };
     });
     const fields = projectFields(input);
+    const coOwners = await this.resolveCoOwners(coOwnerHandles, user.handle);
     const project = await this.database.project.create({
-      data: { ...fields, slug: newSlug(fields.name), makerId: user.id, images: { create } },
+      data: {
+        ...fields,
+        slug: newSlug(fields.name),
+        maker: { connect: { id: user.id } },
+        coOwners: { connect: coOwners },
+        images: { create },
+      },
       include: projectInclude(user.id),
     });
     return formatProject(project);
@@ -121,13 +134,24 @@ export class ProjectsController {
   @Patch(":slug")
   async update(@Param("slug") slug: string, @Body() body: unknown, @Req() request: Request) {
     const user = await this.auth.require(request);
-    const { images, ...input } = read(projectInput, body);
+    const { images, coOwnerHandles, ...input } = read(projectInput, body);
     const existing = await this.database.project.findUnique({
       where: { slug },
-      select: { id: true, makerId: true, kind: true, images: { select: { id: true } } },
+      select: {
+        id: true, makerId: true, kind: true, images: { select: { id: true } },
+        coOwners: { where: { id: user.id }, select: { id: true } },
+      },
     });
     if (!existing) throw new NotFoundException("این پروژه پیدا نشد.");
-    if (existing.makerId !== user.id) throw new ForbiddenException("تنها سازنده می‌تواند پروژه را ویرایش کند.");
+    const isPrimaryOwner = existing.makerId === user.id;
+    if (!isPrimaryOwner && !existing.coOwners.length) {
+      throw new ForbiddenException("فقط مالکان پروژه می‌توانند آن را ویرایش کنند.");
+    }
+    if (!isPrimaryOwner && coOwnerHandles !== undefined) {
+      throw new ForbiddenException("فقط مالک اصلی می‌تواند فهرست هم‌مالکان را تغییر دهد.");
+    }
+
+    const coOwners = coOwnerHandles === undefined ? undefined : await this.resolveCoOwners(coOwnerHandles, user.handle);
 
     const keep = images?.flatMap((image) => "id" in image ? [image.id] : []) ?? [];
     if (new Set(keep).size !== keep.length || keep.some((id) => !existing.images.some((image) => image.id === id))) {
@@ -135,9 +159,10 @@ export class ProjectsController {
     }
 
     const project = await this.database.project.update({
-      where: { id: existing.id },
+      where: { id: existing.id, AND: projectOwnedBy(user.id) },
       data: {
         ...projectFields(input, input.kind === undefined ? existing.kind : input.kind),
+        coOwners: coOwners && { set: coOwners },
         images: images && {
           deleteMany: { id: { notIn: keep } },
           update: images.flatMap((image, position) => "id" in image ? [{ where: { id: image.id }, data: { position } }] : []),
@@ -147,7 +172,7 @@ export class ProjectsController {
       include: projectInclude(user.id),
     }).catch((error: unknown) => {
       if (error && typeof error === "object" && "code" in error && error.code === "P2025") {
-        throw new BadRequestException("تصاویر پروژه تغییر کرده‌اند. صفحه را تازه کن.");
+        throw new BadRequestException("پروژه یا دسترسی شما تغییر کرده است. صفحه را تازه کنید.");
       }
       throw error;
     });
@@ -197,6 +222,22 @@ export class ProjectsController {
     }
   }
 
+  private async resolveCoOwners(handles: string[] = [], primaryHandle: string) {
+    const requested = handles.filter((handle) => handle !== primaryHandle);
+    if (!requested.length) return [];
+
+    const users = await this.database.user.findMany({
+      where: { handle: { in: requested } },
+      select: { id: true, handle: true },
+    });
+    const found = new Set(users.map((user) => user.handle));
+    const missing = requested.filter((handle) => !found.has(handle));
+    if (missing.length) {
+      throw new BadRequestException(`این نام‌های کاربری پیدا نشدند: ${missing.map((handle) => `@${handle}`).join("، ")}`);
+    }
+    return users.map(({ id }) => ({ id }));
+  }
+
   private async findProject(slug: string) {
     const project = await this.database.project.findUnique({
       where: { slug },
@@ -222,12 +263,12 @@ export class DashboardController {
     const byProject = new Map<string, Map<string, { views: number; clicks: number }>>();
     const aggregate = {
       by: ["projectId", "day", "kind"],
-      where: { project: { makerId: user.id }, day: { gte: days[0], lte: today } },
+      where: { project: projectOwnedBy(user.id), day: { gte: days[0], lte: today } },
       _count: { _all: true },
     } satisfies Prisma.EventGroupByArgs;
     const [projects, counts] = await this.database.$transaction([
       this.database.project.findMany({
-        where: { makerId: user.id },
+        where: projectOwnedBy(user.id),
         include: projectInclude(user.id),
         orderBy: { createdAt: "desc" },
       }),

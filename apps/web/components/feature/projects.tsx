@@ -7,7 +7,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowUpRight, Github } from "lucide-react";
 import { api } from "../../lib/api";
 import { compareProjectRank, getProjectLevel, hotProjects, monthlyLeader, rankProjects } from "../../lib/project-ranking";
-import { stageLabels, type Maker, type Post, type Project } from "../../lib/types";
+import { projectOwners, stageLabels, type Maker, type Post, type Project } from "../../lib/types";
 import { FilterSelect } from "../ui/select";
 import { LevelCrest } from "../ranking/level-crest";
 import { LevelProgress, ProjectRank } from "../ranking/project-rank";
@@ -16,7 +16,7 @@ import { ProjectDemo, ProjectGallery } from "./project-demo";
 import { ProjectGrid } from "./project-grid";
 import { PostEditor } from "./forms";
 import { openLinkedPost, PostCard } from "./post-card";
-import { LoadError, Back, isApiStatus, MakerProfile, normalizeSearch, OpenSourceBadge, Page, ProjectCard, ProjectKindLabel, Status, Tags, useResource, Vote } from "./shared";
+import { LoadError, Back, isApiStatus, ProjectOwners, normalizeSearch, OpenSourceBadge, Page, ProjectCard, ProjectKindLabel, Status, Tags, useResource, Vote } from "./shared";
 import styles from "./feature.module.css";
 
 export function Projects({ initialQuery, initialStage }: { initialQuery: string; initialStage: string }) {
@@ -38,7 +38,8 @@ export function Projects({ initialQuery, initialStage }: { initialQuery: string;
   const filtered = useMemo(() => {
     const search = normalizeSearch(query);
     return rankedProjects.filter((project) => {
-      const text = normalizeSearch([project.name, project.tagline, project.maker.name, ...project.tags].join(" "));
+      const ownerNames = projectOwners(project).flatMap(({ name, handle }) => [name, `@${handle}`]);
+      const text = normalizeSearch([project.name, project.tagline, ...ownerNames, ...project.tags].join(" "));
       return (!stage || project.stage === stage) && text.includes(search);
     }).sort(sort === "votes" ? compareProjectRank : sort === "updated"
       ? (a, b) => Date.parse(b.updatedAt ?? b.createdAt) - Date.parse(a.updatedAt ?? a.createdAt)
@@ -94,7 +95,7 @@ export function ProjectDetail({ slug, initialProject }: { slug: string; initialP
     );
   }
 
-  const owned = session.data?.handle === project.maker.handle;
+  const owned = projectOwners(project).some(({ handle }) => handle === session.data?.handle);
   const currentProject = vote?.slug === project.slug ? { ...project, ...vote } : project;
   const { level } = getProjectLevel(currentProject.votes);
 
@@ -140,7 +141,7 @@ export function ProjectDetail({ slug, initialProject }: { slug: string; initialP
             <div><dt>{t("Stage")}</dt><dd>{t(stageLabels[project.stage])}</dd></div>
             <div><dt>{t("Launch date")}</dt><dd><time dateTime={project.createdAt}>{formatDate(project.createdAt)}</time></dd></div>
           </dl>
-          <MakerProfile maker={project.maker} showBio />
+          <ProjectOwners project={project} showBio />
           <div className={rankStyles.detailLevel} data-level={level}>
             <LevelCrest key={`${project.slug}:${level}`} category={project.category} level={level} compact />
             <ProjectRank votes={currentProject.votes} />

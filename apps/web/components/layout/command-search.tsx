@@ -6,7 +6,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { api } from "../../lib/api";
-import type { Maker, Post, Project } from "../../lib/types";
+import { projectOwners, type Maker, type Post, type Project } from "../../lib/types";
 
 const sources = [
   { kind: "project", label: "Products", icon: Box },
@@ -19,6 +19,7 @@ type Result = {
   kind: typeof sources[number]["kind"];
   title: string;
   details: string;
+  keywords?: string;
   href: string;
 };
 
@@ -61,6 +62,7 @@ export function CommandSearch({ onClose, trigger }: {
       api<Project[]>("/projects", options).then((projects) => projects.map((project): Result => ({
         key: project.slug, kind: "project", title: project.name, details: [project.tagline, ...project.tags].join(" "),
         href: `/projects/${project.slug}`,
+        keywords: projectOwners(project).map(({ name, handle }) => `${name} @${handle}`).join(" "),
       }))),
       api<Maker[]>("/makers", options).then((makers) => makers.map((maker): Result => ({
         key: maker.handle, kind: "maker", title: maker.name, details: `@${maker.handle}`, href: `/makers/${maker.handle}`,
@@ -77,7 +79,7 @@ export function CommandSearch({ onClose, trigger }: {
   }, [attempt]);
 
   const matches = results?.filter((result) =>
-    normalize(result.title).includes(normalized) || normalize(result.details).includes(normalized)) ?? [];
+    [result.title, result.details, result.keywords ?? ""].some((value) => normalize(value).includes(normalized))) ?? [];
 
   return (
     <dialog className="command-dialog glass-surface" ref={dialogRef} aria-label={t("Search vhouse")} onCancel={(event) => { event.preventDefault(); onClose(); }}

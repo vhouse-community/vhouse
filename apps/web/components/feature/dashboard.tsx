@@ -7,7 +7,7 @@ import { useRouter } from "next/navigation";
 import { useState, type CSSProperties } from "react";
 import { api } from "../../lib/api";
 import { stageLabels, type Project } from "../../lib/types";
-import { LoadError, isApiStatus, Page, Status, useResource } from "./shared";
+import { LoadError, isApiStatus, Page, ProjectOwners, Status, useResource } from "./shared";
 import { FilterSelect } from "../ui/select";
 import styles from "./feature.module.css";
 import dashboard from "./dashboard.module.css";
@@ -95,6 +95,7 @@ function ProjectRow({ project, range }: { project: ProjectStats; range: Range })
       <div className={dashboard.projectName}>
         <Link href={`/projects/${project.slug}`}><h3><bdi>{project.name}</bdi></h3></Link>
         <span className={styles.stage}>{t(stageLabels[project.stage])}</span>
+        {project.owners && project.owners.length > 1 && <ProjectOwners project={project} />}
       </div>
       <dl className={dashboard.projectMetrics}>
         <div><dt>{t("Views")}</dt><dd>{formatNumber(views)}</dd></div>
