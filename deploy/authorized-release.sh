@@ -14,5 +14,9 @@ if [[ $(git -C "$web" rev-parse FETCH_HEAD) != "$web_sha" ]]; then
   echo "Frontend main advanced. Start a new deployment." >&2
   exit 1
 fi
+if ! git -C "$web" cat-file -e "$web_sha:deploy/authorized-release.sh"; then
+  echo "Frontend main does not contain the GitHub Actions release gateway yet." >&2
+  exit 1
+fi
 
 git -C "$web" show "$web_sha:deploy/release.sh" | bash -s -- "$web_sha" "$api_sha"
