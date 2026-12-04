@@ -11,11 +11,15 @@ The deploy job targets the existing `shipir` Compose project. Configure the `pro
 | Kind | Name | Value |
 | --- | --- | --- |
 | Variable | `DEPLOY_HOST` | Reachable production SSH hostname or IP |
-| Variable | `DEPLOY_USER` | User with access to the project, Git checkouts and Docker |
+| Variable | `DEPLOY_USER` | SSH account authorized to run the release gateway |
 | Secret | `DEPLOY_SSH_KEY` | Dedicated private SSH key authorized for the deploy user |
 | Secret | `DEPLOY_SSH_KNOWN_HOSTS` | SSH host key entry verified against the server |
 
-The host uses `/opt/shipir/web` and `/opt/shipir/backend` for the two Git checkouts and `/opt/shipir/production.env` for Compose settings. The environment file supplies the database password, public origin, and `SHIPIR_CADDYFILE` path. Keep Git fetch credentials and production configuration on the host. Disable any existing cron or systemd timer that invokes the old release script before switching to GitHub Actions, so every release goes through approval. The job builds the images, backs up the running database, applies checked-in migrations, and checks the public HTTPS health endpoint.
+The host uses `/opt/shipir/web` and `/opt/shipir/backend` for the two Git checkouts and `/opt/shipir/production.env` for Compose settings. The environment file supplies the database password, public origin, and `SHIPIR_CADDYFILE` path. Keep Git fetch credentials and production configuration on the host.
+
+Install `deploy/authorized-release.sh` as root at `/usr/local/sbin/shipir-approved-release` with mode `0755`. Give the deploy account passwordless sudo permission for just this command with zero arguments. Prefix the SSH public key entry with `restrict,command="sudo -n /usr/local/sbin/shipir-approved-release"`. This key can submit revisions to the release command over stdin. The command runs the release script from the verified frontend commit.
+
+Disable `shipir-release.timer` and any other scheduler that invokes the old release script before switching to GitHub Actions, so every release goes through approval. The job builds the images, backs up the running database, applies checked-in migrations, and checks the public HTTPS health endpoint.
 
 ## Configure and start
 

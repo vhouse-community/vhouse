@@ -74,10 +74,6 @@ jobs:
           gh api repos/vhouse-community/vhouse/environments/production |
             jq -e '.can_admins_bypass == false and any(.protection_rules[]; .type == "required_reviewers" and (.reviewers | length > 0))' >/dev/null ||
             { echo "::error::Configure production required reviewers and disable administrator bypass."; exit 1; }
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
-        with:
-          ref: ${{ needs.prepare.outputs.web_sha }}
-          persist-credentials: false
       - name: Release over SSH
         env:
           DEPLOY_HOST: ${{ vars.DEPLOY_HOST }}
@@ -99,7 +95,7 @@ jobs:
           trap 'rm -rf -- "$ssh_dir"' EXIT
           printf '%s\n' "$SSH_KEY" > "$ssh_dir/key"
           printf '%s\n' "$SSH_KNOWN_HOSTS" > "$ssh_dir/known_hosts"
-          ssh -o BatchMode=yes -o IdentitiesOnly=yes -o ConnectTimeout=15 \
-            -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$ssh_dir/known_hosts" \
-            -i "$ssh_dir/key" -l "$DEPLOY_USER" -- "$DEPLOY_HOST" \
-            bash -s -- "$WEB_SHA" "$API_SHA" < deploy/release.sh
+          printf '%s %s\n' "$WEB_SHA" "$API_SHA" |
+            ssh -T -o BatchMode=yes -o IdentitiesOnly=yes -o ConnectTimeout=15 \
+              -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$ssh_dir/known_hosts" \
+              -i "$ssh_dir/key" -l "$DEPLOY_USER" -- "$DEPLOY_HOST"
