@@ -40,6 +40,21 @@ release() {
     exit 0
   fi
 
+  # Server-side edits would abort the checkout, so keep them in a stash for
+  # inspection instead of losing them or failing the approved release.
+  preserve_local_changes() {
+    local repo=$1 revision=$2
+    if git -C "$repo" diff --quiet && git -C "$repo" diff --cached --quiet; then
+      return 0
+    fi
+    printf "Stashing local changes in %s before release %s:\n" "$repo" "$revision"
+    git -C "$repo" --no-pager diff --stat HEAD
+    git -C "$repo" stash push -m "Pre-release local changes $(date -u +%FT%TZ) for $revision"
+  }
+
+  preserve_local_changes "$web" "$web_rev"
+  preserve_local_changes "$backend" "$api_rev"
+
   git -C "$web" checkout -q --detach "$web_rev"
   git -C "$backend" checkout -q --detach "$api_rev"
   SHIPIR_EDGE_CONFIG_HASH=$(cat "$web/deploy/Caddyfile.ip" "$web/deploy/shipir-routes.caddy" | sha256sum | cut -d " " -f 1)

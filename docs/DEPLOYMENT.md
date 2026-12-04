@@ -21,6 +21,8 @@ Install `deploy/authorized-release.sh` as root at `/usr/local/sbin/shipir-approv
 
 Disable `shipir-release.timer` and any other scheduler that invokes the old release script before switching to GitHub Actions, so every release goes through approval. The job builds the images, backs up the running database, applies checked-in migrations, and checks the public HTTPS health endpoint.
 
+If either host checkout carries local edits, `deploy/release.sh` stashes them with a timestamped message before checking out the approved revisions, so an approved release is not blocked by a dirty working tree. Review the stash on the host afterwards and drop it when the edits are not needed.
+
 ## Configure and start
 
 ```sh
