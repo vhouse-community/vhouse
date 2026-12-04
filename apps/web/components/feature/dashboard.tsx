@@ -3,11 +3,9 @@
 import { useFormats, useTranslator } from "../ui/locale-provider";
 import { LoadingIndicator } from "../ui/loading-indicator";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useState, type CSSProperties } from "react";
-import { api } from "../../lib/api";
 import { stageLabels, type Project } from "../../lib/types";
-import { LoadError, isApiStatus, Page, ProjectOwners, Status, useResource } from "./shared";
+import { LoadError, isApiStatus, ProjectOwners, Status, useResource } from "./shared";
 import { FilterSelect } from "../ui/select";
 import styles from "./feature.module.css";
 import dashboard from "./dashboard.module.css";
@@ -93,7 +91,7 @@ function ProjectRow({ project, range }: { project: ProjectStats; range: Range })
   return (
     <article className={dashboard.project}>
       <div className={dashboard.projectName}>
-        <Link href={`/projects/${project.slug}`}><h3><bdi>{project.name}</bdi></h3></Link>
+        <Link href={`/projects/${project.slug}`}><h4><bdi>{project.name}</bdi></h4></Link>
         <span className={styles.stage}>{t(stageLabels[project.stage])}</span>
         {project.owners && project.owners.length > 1 && <ProjectOwners project={project} />}
       </div>
@@ -135,7 +133,7 @@ function Analytics({ projects }: { projects: ProjectStats[] }) {
     <div className={dashboard.analytics}>
       <section className={dashboard.panel} aria-labelledby="analytics-title">
         <div className={dashboard.toolbar}>
-          <h2 id="analytics-title">{t("Views and clicks over time")}</h2>
+          <h3 id="analytics-title">{t("Views and clicks over time")}</h3>
           <div className={dashboard.filters}>
             <div className={dashboard.projectFilter}>
               <FilterSelect label={t("Product")} value={slug} onChange={setSlug}
@@ -169,7 +167,7 @@ function Analytics({ projects }: { projects: ProjectStats[] }) {
       <section aria-labelledby="projects-title">
         <div className={dashboard.projects}>
           <div className={dashboard.projectsHeader}>
-            <h2 id="projects-title">{t("My products")}</h2>
+            <h3 id="projects-title">{t("My products")}</h3>
             <Link href="/submit" className="button">{t("List a product")}</Link>
           </div>
           {filtered.map((project) => <ProjectRow key={project.slug} project={project} range={range} />)}
@@ -181,42 +179,24 @@ function Analytics({ projects }: { projects: ProjectStats[] }) {
 
 export function Dashboard() {
   const t = useTranslator();
-  const router = useRouter();
-  const [pending, setPending] = useState(false);
-  const [logoutFailed, setLogoutFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const { data, error } = useResource<ProjectStats[]>("/dashboard", attempt);
   const guest = isApiStatus(error, 401);
 
-  async function logout() {
-    setPending(true);
-    setLogoutFailed(false);
-    try {
-      await api("/auth/logout", { method: "POST" });
-      window.dispatchEvent(new CustomEvent("vhouse:session"));
-      router.replace("/");
-    } catch {
-      setLogoutFailed(true);
-    } finally {
-      setPending(false);
-    }
-  }
-
   return (
-    <Page wide title={t("How are your products doing?")} description={t("Track your projects, edit details, and post progress updates.")} action={<div className={styles.actions}>
-      {data && <Link href="/dashboard/profile" className="button">{t("Edit profile")}</Link>}
-      {data && <button className="button" disabled={pending} type="button" onClick={logout}>{t("Sign out")}</button>}
-      {!data?.length && <Link href="/submit" className="button primary">{t("List a product")}</Link>}
-    </div>}>
-      {logoutFailed && <Status error>{t("Could not sign out. Try again.")}</Status>}
+    <section id="dashboard" className={dashboard.embedded} tabIndex={-1} aria-labelledby="profile-dashboard-title">
+      <header className={dashboard.dashboardHeader}>
+        <h2 id="profile-dashboard-title">{t("Builder dashboard")}</h2>
+        <p>{t("Track your projects, edit details, and post progress updates.")}</p>
+      </header>
       {guest ? (
         <div className={styles.actions}>
           <span>{t("Sign in to view analytics.")}</span>
-          <Link href="/login?next=%2Fdashboard" className="button primary">{t("Sign in")}</Link>
+          <Link href="/login?next=%2Fprofile" className="button primary">{t("Sign in")}</Link>
         </div>
       ) : error ? <LoadError onRetry={() => setAttempt((value) => value + 1)}>{t("Could not load analytics.")}</LoadError> : !data ? <LoadingIndicator label={t("Loading analytics…")} /> : data.length ? (
         <Analytics projects={data} />
       ) : <Status>{t("You have no projects yet. List your first product.")}</Status>}
-    </Page>
+    </section>
   );
 }

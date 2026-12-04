@@ -1,12 +1,5 @@
-import { getTranslator } from "../../../lib/locale-server";
-import type { Metadata } from "next";
-import { ProfileEditor } from "../../../components/feature/profile-editor";
+import { redirect } from "next/navigation";
 
-export async function generateMetadata(): Promise<Metadata> {
-  const t = await getTranslator();
-  return { title: t("Edit profile") };
-}
-
-export default function ProfilePage() {
-  return <ProfileEditor />;
+export default function DashboardProfilePage() {
+  redirect("/profile/edit");
 }

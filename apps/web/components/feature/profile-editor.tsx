@@ -9,7 +9,7 @@ import { Back, Page, Status, useResource } from "./shared";
 import { FilterSelect } from "../ui/select";
 import styles from "./feature.module.css";
 
-const loginHref = "/login?next=%2Fdashboard%2Fprofile";
+const loginHref = "/login?next=%2Fprofile%2Fedit";
 
 function ProfileForm({ maker }: { maker: Maker }) {
   const t = useTranslator();
@@ -101,7 +101,7 @@ export function ProfileEditor() {
   const { data: maker, error } = useResource<Maker | null>("/auth/me");
   return (
     <Page narrow title={t("Edit profile")} description={t("Help other builders understand your skills, what you are building, and how to connect.")}>
-      <Back href="/dashboard">{t("Back to dashboard")}</Back>
+      <Back href="/profile">{t("Back to profile")}</Back>
       {error ? (
         <>
           <Status error>{t("Could not load this profile.")}</Status>

@@ -1,38 +1,57 @@
 "use client";
 
 import { useTranslator } from "../ui/locale-provider";
-import { ArrowRight, BookOpen, CircleHelp, LayoutDashboard, Pencil, Plus, UserRound } from "lucide-react";
+import { ArrowRight, Bookmark, CircleHelp, LayoutDashboard, MessageSquare, Pencil, Plus, UserRound } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { api } from "../../lib/api";
 import type { Maker } from "../../lib/types";
+import { Dashboard } from "./dashboard";
 import { LoadError, MakerAvatar, Page, Status, useResource } from "./shared";
 import styles from "./profile-hub.module.css";
 
 export function ProfileHub() {
   const t = useTranslator();
+  const router = useRouter();
   const [attempt, setAttempt] = useState(0);
+  const [signingOut, setSigningOut] = useState(false);
+  const [logoutFailed, setLogoutFailed] = useState(false);
   const { data: maker, error } = useResource<Maker | null>("/auth/me", attempt);
 
+  async function logout() {
+    setSigningOut(true);
+    setLogoutFailed(false);
+    try {
+      await api("/auth/logout", { method: "POST" });
+      window.dispatchEvent(new CustomEvent("vhouse:session"));
+      router.replace("/");
+    } catch {
+      setLogoutFailed(true);
+    } finally {
+      setSigningOut(false);
+    }
+  }
+
   return (
-    <Page title={t("Profile")}>
-      <div className={styles.hub}>
+    <Page wide title={t("Profile")}>
+      <div className={styles.hub} data-signed-in={Boolean(maker) || undefined}>
         {error ? <LoadError onRetry={() => setAttempt((value) => value + 1)}>{t("Could not load your account.")}</LoadError> :
           maker === undefined ? <Status>{t("Checking your account…")}</Status> :
           maker ? (
-            <>
-              <Link className={`${styles.identity} glass-surface`} href={`/makers/${encodeURIComponent(maker.handle)}`}>
+            <section className={styles.accountCard} aria-labelledby="account-name">
+              <div className={styles.identity}>
                 <MakerAvatar maker={maker} className={styles.avatar} />
-                <span><strong dir="auto">{maker.name}</strong><bdi dir="ltr">@{maker.handle}</bdi></span>
-                <ArrowRight aria-hidden size={20} />
-              </Link>
-              <Link href="/submit" className={`button primary ${styles.publish}`}><Plus aria-hidden size={20} />{t("List a product")}</Link>
-              <nav className={styles.group} aria-label={t("Builder account")}>
-                <ProfileLink href="/dashboard/profile" icon={Pencil}>{t("Edit profile")}</ProfileLink>
-                <ProfileLink href="/dashboard" icon={LayoutDashboard}>{t("Builder dashboard")}</ProfileLink>
-              </nav>
-            </>
+                <div><h2 id="account-name" dir="auto">{maker.name}</h2><bdi dir="ltr">@{maker.handle}</bdi></div>
+              </div>
+              {maker.bio && <p className={styles.bio} dir="auto">{maker.bio}</p>}
+              <div className={styles.accountActions}>
+                <Link href="/submit" className="button primary"><Plus aria-hidden size={18} />{t("List a product")}</Link>
+                <Link className="button" href={`/makers/${encodeURIComponent(maker.handle)}`}>{t("View public profile")}<ArrowRight aria-hidden size={16} /></Link>
+              </div>
+            </section>
           ) : (
-            <div className={`${styles.guest} glass-surface`}>
+            <div className={styles.guest}>
               <UserRound aria-hidden size={26} />
               <p>{t("Sign in to manage your profile and publish products.")}</p>
               <div className={styles.guestActions}>
@@ -41,11 +60,24 @@ export function ProfileHub() {
               </div>
             </div>
           )}
-        <nav className={styles.group} aria-label={t("More sections")}>
-          <ProfileLink href="/community?tab=help" icon={CircleHelp}>{t("Help requests")}</ProfileLink>
-          <ProfileLink href="/resources" icon={BookOpen}>{t("Resources")}</ProfileLink>
-        </nav>
+        <div className={styles.shortcuts}>
+          {maker && <nav className={styles.group} aria-label={t("Builder account")}>
+            <ProfileLink href="/profile/edit" icon={Pencil}>{t("Edit profile")}</ProfileLink>
+            <ProfileLink href="#dashboard" icon={LayoutDashboard}>{t("Builder dashboard")}</ProfileLink>
+            <ProfileLink href="/messages" icon={MessageSquare}>{t("Messages")}</ProfileLink>
+            <ProfileLink href="/saved" icon={Bookmark}>{t("Saved posts")}</ProfileLink>
+          </nav>}
+          <nav className={styles.group} aria-label={t("More sections")}>
+            {maker && <ProfileLink href="/community#compose" icon={MessageSquare}>{t("Start a discussion")}</ProfileLink>}
+            <ProfileLink href="/community?tab=help" icon={CircleHelp}>{t("Help requests")}</ProfileLink>
+          </nav>
+          {maker && <div className={styles.accountSession}>
+            <button className="button" type="button" disabled={signingOut} onClick={logout}>{t("Sign out")}</button>
+            {logoutFailed && <Status error>{t("Could not sign out. Try again.")}</Status>}
+          </div>}
+        </div>
       </div>
+      {maker && <Dashboard />}
     </Page>
   );
 }

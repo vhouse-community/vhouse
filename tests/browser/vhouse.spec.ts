@@ -115,7 +115,7 @@ test("register, publish, vote, measure visits and edit a project", async ({ page
   await buildLog.getByRole("button", { name: "Post update" }).click();
   await expect(buildLog.getByRole("heading", { name: "اولین گزارش این پروژه" })).toBeVisible();
   await page.goto("/profile");
-  await page.getByRole("link", { name: /سازنده آزمایشی/ }).click();
+  await page.getByRole("link", { name: "View public profile" }).click();
   await expect(page).toHaveURL(/\/makers\/browser-maker$/);
   await expect(page.getByRole("heading", { name: "یادداشت تیمی آزمایشی" })).toBeVisible();
   await expect(page.getByRole("link", { name: "اولین گزارش این پروژه" })).toHaveAttribute("href", /^\/community\/posts\//);

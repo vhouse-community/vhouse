@@ -24,9 +24,10 @@ test("mobile profile tab and launch jump support keyboard navigation", async ({ 
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/\/profile$/);
   await expect(profile).toHaveAttribute("aria-current", "page");
-  await expect(page.getByRole("main").getByRole("link", { name: "Sign in", exact: true })).toBeVisible();
-  await page.getByRole("navigation", { name: "More sections" }).getByRole("link", { name: "Resources" }).click();
-  await expect(page).toHaveURL(/\/resources$/);
+  const signIn = page.getByRole("main").getByRole("link", { name: "Sign in", exact: true });
+  await expect(signIn).toBeVisible();
+  await signIn.click();
+  await expect(page).toHaveURL(/\/login\?next=%2Fprofile$/);
   await expect(profile).toHaveAttribute("aria-current", "location");
 });
 

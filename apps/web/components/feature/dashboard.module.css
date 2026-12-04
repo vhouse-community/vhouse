@@ -1,3 +1,13 @@
+.embedded {
+  min-inline-size: 0;
+  margin-block-start: clamp(24px, 5vw, 56px);
+  padding-block-start: clamp(18px, 3vw, 30px);
+  border-block-start: 1px solid var(--line);
+}
+.dashboardHeader { margin-block-end: 18px; }
+.dashboardHeader h2 { margin: 0; font-size: clamp(1.4rem, 3vw, 2rem); }
+.dashboardHeader p { margin: 5px 0 0; color: var(--muted); }
+
 .analytics {
   display: grid;
   gap: 26px;
@@ -22,7 +32,7 @@
 }
 
 .toolbar { justify-content: space-between; }
-.toolbar h2 { margin: 0; font-size: 1.3rem; }
+.toolbar h3 { margin: 0; font-size: 1.3rem; }
 
 .projectFilter {
   display: flex;
@@ -180,7 +190,7 @@
 }
 
 .project + .project { border-block-start: 1px solid var(--line); }
-.projectName h3 { margin: 0; overflow-wrap: anywhere; font-size: 1.04rem; }
+.projectName h4 { margin: 0; overflow-wrap: anywhere; font-size: 1.04rem; }
 .projectName > a { display: block; width: fit-content; max-width: 100%; }
 .projectName > a:hover { color: var(--lime); }
 
@@ -211,7 +221,7 @@
 }
 
 .projectsHeader { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 9px clamp(12px, 2.5vw, 26px); border-block-end: 1px solid var(--line); background: #171d24; }
-.projectsHeader h2 { margin: 0; font-size: 1rem; }
+.projectsHeader h3 { margin: 0; font-size: 1rem; }
 .projectsHeader a { min-height: 36px; }
 
 :global([data-theme="light"]) .projectsHeader { background: var(--control-hover); }

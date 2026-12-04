@@ -25,8 +25,8 @@ export function SiteHeader() {
   const [maker, setMaker] = useState<Maker | null>(null);
   const [search, setSearch] = useState(false);
   const searchTrigger = useRef<HTMLButtonElement>(null);
-  const accountHref = maker ? "/dashboard" : "/login";
-  const accountLabel = maker ? t("Builder dashboard") : t("Sign in");
+  const accountHref = maker ? "/profile" : "/login";
+  const accountLabel = maker ? t("Profile") : t("Sign in");
   const navigation = links.map(([href, label]) => (
     <Link key={href} href={href} aria-current={path === href ? "page" : path.startsWith(`${href}/`) ? "location" : undefined}>{t(label)}</Link>
   ));

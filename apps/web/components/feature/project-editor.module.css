@@ -33,3 +33,56 @@
 .picker input:disabled { cursor: wait; }
 
 :global([data-theme="light"]) .thumbnail { background: var(--control-hover); }
+
+.ownerResults, .selectedOwners {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ownerResults {
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--canvas);
+}
+.ownerResult, .selectedOwners > li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-block-size: 44px;
+  padding: 4px 8px;
+  border-radius: 8px;
+  color: var(--ink);
+}
+.ownerResult { inline-size: 100%; border: 0; background: transparent; text-align: start; }
+.ownerResult:is(:hover, :focus-visible), .ownerRemove:hover { background: var(--control-hover); }
+.ownerResult:focus-visible { outline-offset: -2px; }
+.selectedOwners > li { border: 1px solid var(--line); }
+.ownerAvatar {
+  display: grid;
+  flex: 0 0 32px;
+  place-items: center;
+  block-size: 32px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: var(--control-hover);
+  font-weight: 700;
+}
+.ownerAvatar img { inline-size: 100%; block-size: 100%; object-fit: cover; }
+.ownerIdentity { flex: 1; min-inline-size: 0; display: grid; overflow-wrap: anywhere; }
+.ownerIdentity small { justify-self: start; }
+.ownerAdd { display: flex; align-items: center; gap: 4px; color: var(--lime); font-size: .79rem; }
+.ownerAdd svg { flex: none; }
+.ownerRemove {
+  display: grid;
+  place-items: center;
+  flex: 0 0 44px;
+  min-block-size: 44px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--muted);
+}

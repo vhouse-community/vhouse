@@ -1,6 +1,6 @@
 import { expect, test, type Route } from "@playwright/test";
 
-const profilePath = "/dashboard/profile";
+const profilePath = "/profile/edit";
 const profileApi = "/api/auth/me";
 
 test("profile edits require an authenticated maker", async ({ page }) => {
@@ -9,8 +9,8 @@ test("profile edits require an authenticated maker", async ({ page }) => {
 
   await page.goto(profilePath);
   const main = page.getByRole("main");
-  await expect(main.getByRole("link", { name: "Sign in", exact: true })).toHaveAttribute("href", "/login?next=%2Fdashboard%2Fprofile");
-  await expect(main.getByRole("link", { name: "Back to dashboard" })).toHaveAttribute("href", "/dashboard");
+  await expect(main.getByRole("link", { name: "Sign in", exact: true })).toHaveAttribute("href", "/login?next=%2Fprofile%2Fedit");
+  await expect(main.getByRole("link", { name: "Back to profile" })).toHaveAttribute("href", "/profile");
   await expect(main.getByLabel("Display name")).toHaveCount(0);
 });
 
@@ -33,6 +33,7 @@ test("a maker can retry a profile save and see the changes publicly", async ({ p
 
   await page.setViewportSize({ width: 320, height: 800 });
   await page.goto("/dashboard");
+  await expect(page).toHaveURL("/profile");
   const main = page.getByRole("main");
   await main.getByRole("link", { name: "Edit profile" }).click();
   await expect(page).toHaveURL(profilePath);

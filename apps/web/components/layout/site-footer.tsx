@@ -17,7 +17,6 @@ export async function SiteFooter() {
           <Link href="/newsletter">{t("Newsletter")}</Link>
           <Link href="/advertise">{t("Advertise on vhouse")}</Link>
           <Link href="/editor">{t("Community editor")}</Link>
-          <Link href="/resources">{t("Resources")}</Link>
         </nav>
       </div>
     </footer>

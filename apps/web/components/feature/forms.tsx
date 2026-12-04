@@ -11,6 +11,7 @@ import { Back, Page, Status, useResource } from "./shared";
 import { FilterSelect } from "../ui/select";
 import styles from "./feature.module.css";
 import { ProjectImages, type ImageDraft } from "./project-images";
+import { ProjectOwnerPicker } from "./project-owner-picker";
 
 function formValues(event: FormEvent<HTMLFormElement>) {
   event.preventDefault();
@@ -21,7 +22,7 @@ function safeDestination(value: string) {
   // Forward only to destinations within this app.
   return /^\/(?![\/\\])/.test(value) && !value.includes("\\") && !/[\u0000-\u001f\u007f]/.test(value)
     ? value
-    : "/dashboard";
+    : "/profile";
 }
 
 function errorMessage(error: unknown, fallback: string) {
@@ -86,7 +87,7 @@ export function AuthForm({ register, next, embedded }: { register?: boolean; nex
   return embedded ? content : <Page title={title}>{content}</Page>;
 }
 
-function ProjectFields({ project, manageOwners = true }: { project?: Project; manageOwners?: boolean }) {
+function ProjectFields({ project, currentHandle, manageOwners = true }: { project?: Project; currentHandle: string; manageOwners?: boolean }) {
   const t = useTranslator();
   const router = useRouter();
   const [pending, setPending] = useState(false);
@@ -97,18 +98,17 @@ function ProjectFields({ project, manageOwners = true }: { project?: Project; ma
   const needsWebsite = stage !== "idea" && stage !== "building";
   const [images, setImages] = useState<ImageDraft[]>(() => (project?.images ?? []).map((image) => ({ ...image, key: image.id })));
   const [processing, setProcessing] = useState(false);
+  const [coOwners, setCoOwners] = useState<Maker[]>(() => project ? projectOwners(project).filter(({ handle }) => handle !== project.maker.handle) : []);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
-    const { tags, coOwners, ...payload } = Object.fromEntries(formValues(event));
+    const { tags, ...payload } = Object.fromEntries(formValues(event));
     if (pending || processing) return;
     const tagList = [...new Set(String(tags ?? "").split(/[,،]/).map((tag) => tag.trim()).filter(Boolean))];
     if (tagList.length > 8 || tagList.some((tag) => tag.length > 32)) {
       setFailure(t("Add up to eight technologies, each up to 32 characters."));
       return;
     }
-    const coOwnerHandles = typeof coOwners === "string"
-      ? coOwners.split(/[\s,،]+/u).filter(Boolean).map((value) => value.replace(/^@/, ""))
-      : undefined;
+    const coOwnerHandles = manageOwners ? coOwners.map(({ handle }) => handle) : undefined;
     setPending(true);
     setFailure("");
     try {
@@ -141,11 +141,7 @@ function ProjectFields({ project, manageOwners = true }: { project?: Project; ma
       </fieldset>
       {manageOwners && <fieldset className={styles.editorSection}>
         <legend>{t("Project owners")}</legend>
-        <label>{t("Co-owner usernames")}
-          <input name="coOwners" dir="ltr" spellCheck={false} autoCapitalize="none" aria-describedby="co-owner-hint"
-            defaultValue={project && projectOwners(project).filter(({ handle }) => handle !== project.maker.handle).map(({ handle }) => `@${handle}`).join(", ")} />
-          <small id="co-owner-hint">{t("Enter existing usernames separated by commas. Co-owners can edit the project and publish updates.")}</small>
-        </label>
+        <ProjectOwnerPicker primaryHandle={project?.maker.handle ?? currentHandle} selected={coOwners} onChange={setCoOwners} disabled={pending} />
       </fieldset>}
       <fieldset className={styles.editorSection}>
         <legend>{t("Business details")}</legend>
@@ -191,7 +187,7 @@ function EditProject({ slug, maker }: { slug: string; maker: Maker }) {
   if (project.error) return <Status error>{t("This project is unavailable.")}</Status>;
   if (!project.data) return <Status>{t("Loading project…")}</Status>;
   if (!projectOwners(project.data).some(({ handle }) => handle === maker.handle)) return <Status error>{t("Only project owners can edit this project.")}</Status>;
-  return <ProjectFields key={slug} project={project.data} manageOwners={project.data.maker.handle === maker.handle} />;
+  return <ProjectFields key={slug} project={project.data} currentHandle={maker.handle} manageOwners={project.data.maker.handle === maker.handle} />;
 }
 
 export function Submit({ edit }: { edit: string }) {
@@ -200,13 +196,13 @@ export function Submit({ edit }: { edit: string }) {
   const destination = edit ? `/submit?edit=${encodeURIComponent(edit)}` : "/submit";
   return (
     <Page narrow title={edit ? t("Edit product") : t("List a product")} description={edit ? undefined : t("Share an idea, show what you are building, or launch a product.")}>
-      {edit && <Back href="/dashboard">{t("Builder dashboard")}</Back>}
+      {edit && <Back href="/profile">{t("Back to profile")}</Back>}
       {session.error ? <Status error>{t("Could not load your account. Refresh the page.")}</Status> : session.data === undefined ? <Status>{t("Checking your account…")}</Status> : session.data === null ? (
         <div className={styles.actions}>
           <Link href={`/login?next=${encodeURIComponent(destination)}`} className="button primary">{t("Sign in")}</Link>
           <Link href={`/register?next=${encodeURIComponent(destination)}`} className="button">{t("Sign up")}</Link>
         </div>
-      ) : edit ? <EditProject slug={edit} maker={session.data} /> : <ProjectFields />}
+      ) : edit ? <EditProject slug={edit} maker={session.data} /> : <ProjectFields currentHandle={session.data.handle} />}
     </Page>
   );
 }
