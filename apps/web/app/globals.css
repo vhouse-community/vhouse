@@ -47,7 +47,11 @@ input::placeholder, textarea::placeholder { color: var(--muted); }
   font-size: .88rem;
   font-weight: 650;
   line-height: 1.3;
-  white-space: nowrap;
+  white-space: normal;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  overflow-wrap: anywhere;
+  text-align: center;
 }
 .button:hover { border-color: var(--muted); }
 .button.primary { color: #131709; background: var(--action); border-color: var(--action); }
@@ -353,4 +357,12 @@ input:user-invalid, textarea:user-invalid { border-color: var(--orange); }
 
 @media (max-width: 520px) {
   .language-switcher svg { display: none; }
+}
+
+/* Native media and long links must respect the content column. */
+main audio { display: block; inline-size: min(100%, 36rem); max-inline-size: 100%; margin-block: 18px; }
+main :is(fieldset, form) { min-inline-size: 0; }
+@media (max-width: 850px) {
+  .header-tools .icon-button, .header-actions .header-submit { min-block-size: 44px; }
+  .header-tools .icon-button { min-inline-size: 44px; }
 }

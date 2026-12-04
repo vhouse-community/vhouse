@@ -8,6 +8,7 @@ import { MakersController, PostsController } from "./community";
 import { Database } from "./database";
 import { DashboardController, ProjectsController } from "./projects";
 import { SetupsController } from "./setups";
+import { HubController } from "./hub";
 import { limitWrites } from "./write-limits";
 
 @Controller()
@@ -27,7 +28,7 @@ class HealthController {
 
 @Module({
   controllers: [
-    AuthController, DashboardController, ProjectsController, MakersController, PostsController, SetupsController, HealthController,
+    HubController, AuthController, DashboardController, ProjectsController, MakersController, PostsController, SetupsController, HealthController,
   ],
   providers: [Auth, Database],
 })

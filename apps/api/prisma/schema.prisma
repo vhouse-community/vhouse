@@ -56,6 +56,19 @@ model User {
   votes        Vote[]
   setups       Setup[]
   setupVotes   SetupVote[]
+  postVotes PostVote[]
+  replyVotes ReplyVote[]
+  following Follow[] @relation("following")
+  followers Follow[] @relation("followers")
+  bookmarks Bookmark[]
+  notifications Notification[]
+  sentMessages Message[] @relation("sender")
+  receivedMessages Message[] @relation("recipient")
+  memberships GroupMember[]
+  ownedGroups CommunityGroup[]
+  articles Article[]
+  subscription Subscription?
+  reports Report[]
 }
 
 model Session {
@@ -81,6 +94,10 @@ model Project {
   repositoryUrl String?
   tags        Json
   art         String
+  businessModel String @default("free")
+  monthlyRevenue Int?
+  revenueCurrency String @default("USD")
+  businessCategory String @default("software")
   demoVotes   Int       @default(0)
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
@@ -117,6 +134,12 @@ model Vote {
 }
 
 model Post {
+  groupId String?
+  group CommunityGroup? @relation(fields: [groupId], references: [id], onDelete: SetNull)
+  votes PostVote[]
+  bookmarks Bookmark[]
+  featured Boolean @default(false)
+  hidden Boolean @default(false)
   topic     String?
   id        String   @id @default(cuid())
   kind      PostKind
@@ -133,6 +156,10 @@ model Post {
 }
 
 model Reply {
+  parentId String?
+  parent Reply? @relation("replyTree", fields: [parentId], references: [id], onDelete: Cascade)
+  children Reply[] @relation("replyTree")
+  votes ReplyVote[]
   id        String   @id @default(cuid())
   body      String
   createdAt DateTime @default(now())
@@ -198,4 +225,150 @@ model SetupVote {
 
   @@id([setupId, userId])
   @@index([userId])
+}
+
+model PostVote {
+  postId String
+  userId String
+  createdAt DateTime @default(now())
+  post Post @relation(fields: [postId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@id([postId, userId])
+}
+model ReplyVote {
+  replyId String
+  userId String
+  reply Reply @relation(fields: [replyId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@id([replyId, userId])
+}
+model Follow {
+  followerId String
+  followedId String
+  follower User @relation("following", fields: [followerId], references: [id], onDelete: Cascade)
+  followed User @relation("followers", fields: [followedId], references: [id], onDelete: Cascade)
+  @@id([followerId, followedId])
+}
+model Bookmark {
+  postId String
+  userId String
+  createdAt DateTime @default(now())
+  post Post @relation(fields: [postId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@id([postId, userId])
+}
+model Notification {
+  id String @id @default(cuid())
+  userId String
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  text String
+  href String
+  read Boolean @default(false)
+  createdAt DateTime @default(now())
+  @@index([userId, createdAt])
+}
+model Message {
+  id String @id @default(cuid())
+  senderId String
+  recipientId String
+  sender User @relation("sender", fields: [senderId], references: [id], onDelete: Cascade)
+  recipient User @relation("recipient", fields: [recipientId], references: [id], onDelete: Cascade)
+  body String
+  read Boolean @default(false)
+  createdAt DateTime @default(now())
+  @@index([recipientId, createdAt])
+}
+model CommunityGroup {
+  id String @id @default(cuid())
+  slug String @unique
+  name String
+  description String
+  kind String @default("topic")
+  capacity Int @default(50)
+  ownerId String
+  owner User @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  members GroupMember[]
+  posts Post[]
+}
+model GroupMember {
+  groupId String
+  userId String
+  group CommunityGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  joinedAt DateTime @default(now())
+  @@id([groupId, userId])
+}
+model Article {
+  id String @id @default(cuid())
+  slug String @unique
+  title String
+  summary String
+  body String
+  kind String
+  premium Boolean @default(false)
+  featured Boolean @default(false)
+  published Boolean @default(false)
+  audioUrl String @default("")
+  projectSlug String @default("")
+  authorId String
+  author User @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@index([kind, published, createdAt])
+}
+model NewsletterSubscriber {
+  email String @id
+  token String @unique
+  active Boolean @default(true)
+  createdAt DateTime @default(now())
+}
+model NewsletterIssue {
+  id String @id @default(cuid())
+  subject String
+  body String
+  createdAt DateTime @default(now())
+  sentAt DateTime?
+  deliveries MailDelivery[]
+}
+model MailDelivery {
+  id String @id @default(cuid())
+  issueId String
+  issue NewsletterIssue @relation(fields: [issueId], references: [id], onDelete: Cascade)
+  email String
+  body String
+  createdAt DateTime @default(now())
+  @@unique([issueId, email])
+}
+model AdvertisingRequest {
+  id String @id @default(cuid())
+  name String
+  email String
+  website String
+  message String
+  status String @default("new")
+  createdAt DateTime @default(now())
+}
+model Subscription {
+  userId String @id
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  status String @default("trial")
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+}
+model Report {
+  id String @id @default(cuid())
+  userId String
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  postId String
+  reason String
+  resolved Boolean @default(false)
+  createdAt DateTime @default(now())
+}
+
+model NewsletterSchedule {
+  id String @id @default("weekly")
+  enabled Boolean @default(false)
+  nextRunAt DateTime
+  lastRunAt DateTime?
 }

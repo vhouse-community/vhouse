@@ -100,7 +100,7 @@ export function ProfileEditor() {
   const t = useTranslator();
   const { data: maker, error } = useResource<Maker | null>("/auth/me");
   return (
-    <Page title={t("Edit profile")} description={t("Help other builders understand your skills, what you are building, and how to connect.")}>
+    <Page narrow title={t("Edit profile")} description={t("Help other builders understand your skills, what you are building, and how to connect.")}>
       <Back href="/dashboard">{t("Back to dashboard")}</Back>
       {error ? (
         <>

@@ -7,7 +7,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowUpRight, Github } from "lucide-react";
 import { api } from "../../lib/api";
 import { compareProjectRank, getProjectLevel, hotProjects, monthlyLeader, rankProjects } from "../../lib/project-ranking";
-import { categoryLabels, projectKindLabels, stageLabels, type Maker, type Post, type Project } from "../../lib/types";
+import { stageLabels, type Maker, type Post, type Project } from "../../lib/types";
 import { FilterSelect } from "../ui/select";
 import { LevelCrest } from "../ranking/level-crest";
 import { LevelProgress, ProjectRank } from "../ranking/project-rank";
@@ -19,15 +19,13 @@ import { openLinkedPost, PostCard } from "./post-card";
 import { LoadError, Back, isApiStatus, MakerProfile, normalizeSearch, OpenSourceBadge, Page, ProjectCard, ProjectKindLabel, Status, Tags, useResource, Vote } from "./shared";
 import styles from "./feature.module.css";
 
-export function Projects({ initialQuery, initialStage, initialKind }: { initialQuery: string; initialStage: string; initialKind: string }) {
+export function Projects({ initialQuery, initialStage }: { initialQuery: string; initialStage: string }) {
   const { formatNumber } = useFormats();
   const t = useTranslator();
   const [attempt, setAttempt] = useState(0);
   const projects = useResource<Project[]>("/projects", attempt);
   const [query, setQuery] = useState(initialQuery);
-  const [category, setCategory] = useState("");
   const [stage, setStage] = useState(initialStage);
-  const [kind, setKind] = useState(initialKind);
   const [sort, setSort] = useState("recent");
   const [votes, setVotes] = useState<Record<string, { votes: number; voted: boolean }>>({});
 
@@ -41,33 +39,30 @@ export function Projects({ initialQuery, initialStage, initialKind }: { initialQ
     const search = normalizeSearch(query);
     return rankedProjects.filter((project) => {
       const text = normalizeSearch([project.name, project.tagline, project.maker.name, ...project.tags].join(" "));
-      return (!category || project.category === category) && (!stage || project.stage === stage)
-        && (!kind || project.kind === kind) && text.includes(search);
-    }).sort(sort === "votes" ? compareProjectRank : (a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
-  }, [rankedProjects, query, category, kind, sort, stage]);
+      return (!stage || project.stage === stage) && text.includes(search);
+    }).sort(sort === "votes" ? compareProjectRank : sort === "updated"
+      ? (a, b) => Date.parse(b.updatedAt ?? b.createdAt) - Date.parse(a.updatedAt ?? a.createdAt)
+      : (a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
+  }, [rankedProjects, query, sort, stage]);
 
   return (
-    <Page wide artwork="/sections/projects.webp" title={t("Products")} description={t("Discover projects by Iranian builders and share your feedback.")} action={<Link href="/submit" className="button primary">{t("List a product")}</Link>}>
+    <Page wide artwork="/sections/projects-v2.webp" title={t("Products")} description={t("Discover projects by Iranian builders and share your feedback.")} action={<Link href="/submit" className="button primary">{t("List a product")}</Link>}>
       <div className={styles.toolbar}>
         <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t("Product name, builder, or technology")} aria-label={t("Search products")} />
-        <FilterSelect label={t("Category")} value={category} onChange={setCategory}
-          options={[["", t("All categories")], ...Object.entries(categoryLabels).map(([key, text]) => [key, t(text)] as const)]} />
-        <FilterSelect label={t("Project type")} value={kind} onChange={setKind}
-          options={[["", t("All types")], ...Object.entries(projectKindLabels).map(([key, text]) => [key, t(text)] as const)]} />
         <FilterSelect label={t("Development stage")} value={stage} onChange={setStage}
           options={[["", t("All stages")], ...Object.entries(stageLabels).map(([key, text]) => [key, t(text)] as const)]} />
         <FilterSelect label={t("Sort projects")} value={sort} onChange={setSort}
-          options={[["recent", t("Newest")], ["votes", t("Most votes")]]} />
+          options={[["recent", t("Newest")], ["votes", t("Most votes")], ["updated",t("Recently updated")]]} />
       </div>
       {projects.error ? <LoadError onRetry={() => setAttempt((value) => value + 1)}>{t("Could not load projects.")}</LoadError> : !projects.data ? <LoadingIndicator label={t("Loading projects…")} /> : filtered.length ? (
         <>
           <p className={styles.resultCount} aria-live="polite">{formatNumber(filtered.length)} {t(filtered.length === 1 ? "product" : "products")}</p>
-          <ProjectGrid key={JSON.stringify([query, category, stage, kind, sort])} projects={filtered} renderCard={(project) => (
+          <ProjectGrid key={JSON.stringify([query, stage, sort])} projects={filtered} renderCard={(project) => (
             <ProjectCard project={project} rank={ranks.get(project.slug)} hot={hotSlugs.has(project.slug)} monthlyWinner={winner?.slug === project.slug}
               onVote={(result) => setVotes((last) => ({ ...last, [project.slug]: result }))} />
           )} />
         </>
-      ) : !rankedProjects.length ? <div className={styles.recovery}><Status>{t("No products yet. Share your idea or be the first to launch.")}</Status><Link className="button primary" href="/submit">{t("List a product")}</Link></div> : <div className={styles.recovery}><Status>{t("No projects match these filters.")}</Status><button type="button" className="button" onClick={() => { setQuery(""); setCategory(""); setKind(""); setStage(""); }}>{t("Clear filters")}</button></div>}
+      ) : !rankedProjects.length ? <div className={styles.recovery}><Status>{t("No products yet. Share your idea or be the first to launch.")}</Status><Link className="button primary" href="/submit">{t("List a product")}</Link></div> : <div className={styles.recovery}><Status>{t("No projects match these filters.")}</Status><button type="button" className="button" onClick={() => { setQuery(""); setStage(""); setSort("recent"); }}>{t("Clear filters")}</button></div>}
     </Page>
   );
 }
@@ -131,7 +126,7 @@ export function ProjectDetail({ slug, initialProject }: { slug: string; initialP
         <article className={styles.productOverview}>
           <ProjectGallery key={project.slug} project={project} />
           <div className={styles.productDescription}>
-            <h2>{project.kind === "game" ? t("About the game") : t("About the product")}</h2>
+            <h2>{t("About the project")}</h2>
             <p className={styles.longText} dir="auto">{project.description}</p>
             {project.tags.length > 0 && <Tags tags={project.tags} />}
           </div>
@@ -140,7 +135,8 @@ export function ProjectDetail({ slug, initialProject }: { slug: string; initialP
         <aside className={styles.panel}>
           <h2>{t("Launch details")}</h2>
           <dl className={styles.launchFacts}>
-            <div><dt>{t("Category")}</dt><dd>{t(categoryLabels[project.category])}</dd></div>
+            <div><dt>{t("Business model")}</dt><dd>{t(project.businessModel??"free")}</dd></div>
+            <div><dt>{t("Monthly revenue (self-reported)")}</dt><dd>{project.monthlyRevenue == null ? t("Not shared") : `${project.monthlyRevenue.toLocaleString()} ${project.revenueCurrency}`}</dd></div>
             <div><dt>{t("Stage")}</dt><dd>{t(stageLabels[project.stage])}</dd></div>
             <div><dt>{t("Launch date")}</dt><dd><time dateTime={project.createdAt}>{formatDate(project.createdAt)}</time></dd></div>
           </dl>

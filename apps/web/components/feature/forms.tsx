@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { useRef, useState, type FormEvent } from "react";
 import { Lightbulb, UserRoundPlus } from "lucide-react";
 import { api, ApiError } from "../../lib/api";
-import { categoryLabels, postTopicLabels, projectKindLabels, stageLabels, type Maker, type Post, type PostTopic, type Project } from "../../lib/types";
+import { postTopicLabels, stageLabels, type Maker, type Post, type PostTopic, type Project } from "../../lib/types";
 import { Back, Page, Status, useResource } from "./shared";
 import { FilterSelect } from "../ui/select";
 import styles from "./feature.module.css";
@@ -79,7 +79,7 @@ export function AuthForm({ register, next, embedded }: { register?: boolean; nex
         {failure && <Status error>{failure}</Status>}
         <button className="button primary" type="submit" disabled={pending}>{pending ? t("Please wait…") : title}</button>
       </form>
-      <p>{register ? "Already have an account? " : "New to vhouse? "}<Link className={styles.textLink} href={`${register ? "/login" : "/register"}${suffix}`}>{register ? t("Sign in") : t("Sign up")}</Link></p>
+      <p>{t(register ? "Already have an account?" : "New to vhouse?")}{" "}<Link className={styles.textLink} href={`${register ? "/login" : "/register"}${suffix}`}>{register ? t("Sign in") : t("Sign up")}</Link></p>
     </>
   );
 
@@ -91,8 +91,8 @@ function ProjectFields({ project }: { project?: Project }) {
   const router = useRouter();
   const [pending, setPending] = useState(false);
   const [failure, setFailure] = useState("");
-  const [category, setCategory] = useState(project?.category ?? "");
-  const [kind, setKind] = useState(project?.kind ?? "");
+  const [businessModel, setBusinessModel] = useState(project?.businessModel ?? "free");
+  const [currency, setCurrency] = useState(project?.revenueCurrency ?? "USD");
   const [stage, setStage] = useState(project?.stage ?? "idea");
   const needsWebsite = stage !== "idea" && stage !== "building";
   const [images, setImages] = useState<ImageDraft[]>(() => (project?.images ?? []).map((image) => ({ ...image, key: image.id })));
@@ -111,7 +111,7 @@ function ProjectFields({ project }: { project?: Project }) {
     try {
       const saved = await api<Project>(project ? `/projects/${encodeURIComponent(project.slug)}` : "/projects", {
         method: project ? "PATCH" : "POST",
-        body: JSON.stringify({ ...payload, kind: payload.kind || null, repositoryUrl: payload.repositoryUrl || null, tags: tagList,
+        body: JSON.stringify({ ...payload, monthlyRevenue: payload.monthlyRevenue === "" ? null : Number(payload.monthlyRevenue), category: project?.category ?? "other", kind: project?.kind ?? null, businessCategory: project?.businessCategory ?? "software", repositoryUrl: payload.repositoryUrl || null, tags: tagList,
           images: images.map((image) => "id" in image ? { id: image.id } : { data: image.data }) }),
       });
       router.push(`/projects/${encodeURIComponent(saved.slug)}`);
@@ -136,23 +136,22 @@ function ProjectFields({ project }: { project?: Project }) {
           <textarea name="description" dir="auto" minLength={10} maxLength={4000} defaultValue={project?.description} required />
         </label>
       </fieldset>
+      <fieldset className={styles.editorSection}>
+        <legend>{t("Business details")}</legend>
+        <label>{t("Business model")}<FilterSelect label={t("Business model")} variant="field" name="businessModel" value={businessModel} onChange={setBusinessModel} options={[["free",t("Free")],["advertising",t("Advertising")],["affiliate",t("Affiliate / commission")],["transactional",t("Transactional")],["subscription",t("Subscription")]]}/></label>
+        <label>{t("Monthly revenue (self-reported)")}<input type="number" name="monthlyRevenue" min="0" max="2000000000" step="1" defaultValue={project?.monthlyRevenue ?? ""}/></label>
+        <label>{t("Currency")}<FilterSelect label={t("Currency")} name="revenueCurrency" value={currency} onChange={setCurrency} options={[["USD","USD"],["IRR","IRR"],["EUR","EUR"]]}/></label>
+        <small>{t("Revenue is self-reported and has not been independently verified. Leave blank if you prefer not to share.")}</small>
+      </fieldset>
       <ProjectImages images={images} onChange={setImages} processing={processing} onProcessing={setProcessing} disabled={pending} />
       <fieldset className={styles.editorSection}>
-        <legend>{t("Category and technologies")}</legend>
-        <div className={styles.pair}>
-          <label>{t("Category")}
-            <FilterSelect variant="field" label={t("Category")} name="category" value={category} onChange={setCategory} required disabled={pending}
-              options={[["", t("Select a category")], ...Object.entries(categoryLabels).map(([key, text]) => [key, t(text)] as const)]} />
-          </label>
+        <legend>{t("Development and technologies")}</legend>
+        <div>
           <label>{t("Development stage")}
             <FilterSelect variant="field" label={t("Development stage")} name="stage" value={stage} onChange={(value) => setStage(value as Project["stage"])} required disabled={pending}
               options={Object.entries(stageLabels).map(([key, text]) => [key, t(text)] as const)} />
           </label>
         </div>
-        <label>{t("Project type")}
-          <FilterSelect variant="field" label={t("Project type")} name="kind" value={kind} onChange={setKind} disabled={pending}
-            options={[["", t("Unspecified")], ...Object.entries(projectKindLabels).map(([key, text]) => [key, t(text)] as const)]} />
-        </label>
         <label>{t("Technologies")}
           <input name="tags" dir="auto" placeholder="React, TypeScript" defaultValue={project?.tags.join(", ")} aria-describedby="tags-hint" />
           <small id="tags-hint">{t("Add up to eight technologies, separated by commas.")}</small>
@@ -189,7 +188,7 @@ export function Submit({ edit }: { edit: string }) {
   const session = useResource<Maker | null>("/auth/me");
   const destination = edit ? `/submit?edit=${encodeURIComponent(edit)}` : "/submit";
   return (
-    <Page title={edit ? t("Edit product") : t("List a product")} description={edit ? undefined : t("Share an idea, show what you are building, or launch a product.")}>
+    <Page narrow title={edit ? t("Edit product") : t("List a product")} description={edit ? undefined : t("Share an idea, show what you are building, or launch a product.")}>
       {edit && <Back href="/dashboard">{t("Builder dashboard")}</Back>}
       {session.error ? <Status error>{t("Could not load your account. Refresh the page.")}</Status> : session.data === undefined ? <Status>{t("Checking your account…")}</Status> : session.data === null ? (
         <div className={styles.actions}>

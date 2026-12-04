@@ -17,9 +17,7 @@ test("discover a launch and find its maker with command search", async ({ page }
   await expect(page.locator('a[href="/projects/hamnevesht"]').first()).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   expect(hydrationWarnings).toEqual([]);
-  await page.getByRole("button", { name: "Design", exact: true }).click();
-  await expect(page.locator('a[href="/projects/pixelbaz"]').first()).toBeVisible();
-  await expect(page.locator('a[href="/projects/hamnevesht"]')).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Design", exact: true })).toHaveCount(0);
 
   await page.keyboard.press("Control+k");
   const search = page.getByRole("dialog", { name: "Search vhouse" });
@@ -34,8 +32,7 @@ test("discover a launch and find its maker with command search", async ({ page }
   await page.goto("/projects?q=Markdown");
   await expect(page.getByRole("heading", { name: "هم‌نوشت" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "کارگاه" })).toHaveCount(0);
-  await page.getByRole("combobox", { name: "Category" }).click();
-  await page.getByRole("option", { name: "Design", exact: true }).click();
+  await page.getByRole("searchbox", { name: "Search projects" }).fill("no-such-project-001");
   await expect(page.getByRole("status")).toContainText("No projects");
 });
 
@@ -49,26 +46,24 @@ test("register, publish, vote, measure visits and edit a project", async ({ page
   await page.getByRole("button", { name: "Sign up", exact: true }).click();
 
   await expect(page).toHaveURL(/\/submit$/);
-  await page.getByLabel("Product name").fill("یادداشت آزمایشی");
+  await page.getByLabel("Project name").fill("یادداشت آزمایشی");
   await page.getByLabel("Short description").fill("یک ابزار آزمایشی برای یادداشت تیم");
-  await page.getByLabel("About the product").fill("این محصول آزمایشی برای بررسی فرم انتشار است.");
-  await page.getByRole("combobox", { name: "Category", exact: true }).click();
-  await page.getByRole("option", { name: "Developer tools", exact: true }).click();
+  await page.getByLabel("About the project").fill("این محصول آزمایشی برای بررسی فرم انتشار است.");
   await page.getByRole("combobox", { name: "Development stage" }).click();
   await page.getByRole("option", { name: "Beta", exact: true }).click();
-  await page.getByLabel("Product link").fill("https://example.com/");
+  await page.getByLabel("Project link").fill("https://example.com/");
   await page.getByLabel("Technologies").fill("TypeScript, SQLite");
 
   const uploads = page.getByLabel("Add images");
   await uploads.setInputFiles([
-    resolve("apps/web/public/sections/projects.webp"),
-    resolve("apps/web/public/sections/resources.webp"),
+    resolve("apps/web/public/sections/projects-v2.webp"),
+    resolve("apps/web/public/sections/resources-v2.webp"),
   ]);
   await expect(page.getByRole("button", { name: "Remove image 2" })).toBeVisible();
   await page.getByRole("button", { name: "Select image 2 as cover" }).click();
 
   const viewResponse = page.waitForResponse((response) => response.url().endsWith("/event") && response.status() === 204);
-  await page.getByRole("button", { name: "Publish product" }).click();
+  await page.getByRole("button", { name: "Publish project" }).click();
   await expect(page.getByRole("heading", { name: "یادداشت آزمایشی", level: 1 })).toBeVisible();
   await viewResponse;
   const gallery = page.getByRole("region", { name: "Project images" });
@@ -90,7 +85,7 @@ test("register, publish, vote, measure visits and edit a project", async ({ page
   await page.route("https://example.com/", (route) => route.fulfill({ body: "vhouse test destination" }));
   const clickResponse = page.waitForResponse((response) =>
     response.url().endsWith("/event") && response.request().postDataJSON().kind === "click");
-  await page.getByRole("link", { name: "Visit product", exact: true }).click();
+  await page.getByRole("link", { name: "Visit project", exact: true }).click();
   expect((await clickResponse).status()).toBe(204);
 
   await page.goto("/dashboard");
@@ -106,7 +101,7 @@ test("register, publish, vote, measure visits and edit a project", async ({ page
   expect(await dailyStats.evaluate((table) => table.getBoundingClientRect().right)).toBeLessThanOrEqual(320);
   await page.setViewportSize({ width: 1280, height: 720 });
   await page.locator('a[href^="/submit?edit="]').click();
-  await page.getByLabel("Product name").fill("یادداشت تیمی آزمایشی");
+  await page.getByLabel("Project name").fill("یادداشت تیمی آزمایشی");
   await page.getByRole("button", { name: "Remove image 2" }).click();
   await page.getByRole("button", { name: "Save changes" }).click();
   await expect(page).toHaveURL(new RegExp(`${projectPath}$`));

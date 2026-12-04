@@ -14,7 +14,7 @@ export function Thread({ id, initialPost }: { id: string; initialPost: Post | nu
   const state = useResource<Post>(initialPost ? null : `/posts/${encodeURIComponent(id)}`, attempt);
   const session = useResource<Maker | null>("/auth/me");
   const post = state.data ?? initialPost;
-  const parent = (post?.kind === "help" || post?.topic === "help") ? "/help" : post?.kind === "update" ? "/community?tab=updates" : "/community";
+  const parent = (post?.kind === "help" || post?.topic === "help") ? "/community?tab=help" : post?.kind === "update" ? "/community?tab=updates" : "/community";
 
   return (
     <div className={`shell ${forum.page} ${forum.threadPage}`}>

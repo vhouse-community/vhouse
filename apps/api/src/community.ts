@@ -36,7 +36,7 @@ export class MakersController {
       select: {
         ...makerSelect,
         projects: { include: projectInclude(user?.id), orderBy: { createdAt: "desc" } },
-        posts: { include: postInclude, orderBy: [{ createdAt: "desc" }, { id: "desc" }] },
+        posts: { where: { hidden: false }, include: postInclude, orderBy: [{ createdAt: "desc" }, { id: "desc" }] },
       },
     });
     if (!maker) throw new NotFoundException("این سازنده پیدا نشد.");
@@ -90,6 +90,7 @@ export class PostsController {
     const kind = rawKind === undefined ? undefined : read(postKind, rawKind);
     const posts = await this.database.post.findMany({
       where: {
+        hidden: false,
         ...(kind === "help" ? { OR: [{ kind: "help" }, { kind: "discussion", topic: "help" }] } : { kind }),
         project: typeof projectSlug === "string" ? { slug: projectSlug } : undefined,
       },
@@ -101,7 +102,7 @@ export class PostsController {
 
   @Get(":id")
   async one(@Param("id") id: string) {
-    const post = await this.database.post.findUnique({ where: { id }, include: postInclude });
+    const post = await this.database.post.findUnique({ where: { id, hidden: false }, include: postInclude });
     if (!post) throw new NotFoundException("این نوشته پیدا نشد.");
     return formatPost(post);
   }
@@ -116,9 +117,9 @@ export class PostsController {
         where: { slug: projectSlug },
         select: { id: true, makerId: true },
       });
-      if (!project) throw new NotFoundException("این محصول پیدا نشد.");
+      if (!project) throw new NotFoundException("این پروژه پیدا نشد.");
       if (content.kind === "update" && project.makerId !== user.id) {
-        throw new ForbiddenException("تنها سازنده می‌تواند پیشرفت محصول را ثبت کند.");
+        throw new ForbiddenException("تنها سازنده می‌تواند پیشرفت پروژه را ثبت کند.");
       }
       projectId = project.id;
     }
@@ -127,6 +128,8 @@ export class PostsController {
       data: { ...content, makerId: user.id, projectId },
       include: postInclude,
     });
+    const followers = await this.database.follow.findMany({ where: { followedId: user.id }, select: { followerId: true } });
+    if (followers.length) await this.database.notification.createMany({ data: followers.map(f => ({ userId: f.followerId, text: `${user.name} published ${post.title}`, href: `/community/posts/${post.id}` })) });
     return formatPost(post);
   }
 
@@ -169,7 +172,7 @@ export class PostsController {
   }
 
   private async requirePost(id: string) {
-    const post = await this.database.post.findUnique({ where: { id }, select: { id: true } });
+    const post = await this.database.post.findUnique({ where: { id, hidden: false }, select: { id: true } });
     if (!post) throw new NotFoundException("این نوشته پیدا نشد.");
   }
 }

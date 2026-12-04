@@ -17,7 +17,7 @@ import { ProjectRank } from "../ranking/project-rank";
 import rankStyles from "../ranking/ranking.module.css";
 import styles from "./feature.module.css";
 
-export function Page({ title, description, action, label, beforeHeading, artwork, wide, children }: {
+export function Page({ title, description, action, label, beforeHeading, artwork, wide, narrow, children }: {
   title: string;
   description?: ReactNode;
   action?: ReactNode;
@@ -25,10 +25,11 @@ export function Page({ title, description, action, label, beforeHeading, artwork
   beforeHeading?: ReactNode;
   artwork?: string;
   wide?: boolean;
+  narrow?: boolean;
   children: ReactNode;
 }) {
   return (
-    <div className={`shell ${styles.page} ${wide ? styles.widePage : ""}`}>
+    <div className={`shell ${styles.page} ${wide ? styles.widePage : ""} ${narrow ? styles.narrowPage : ""}`}>
       {beforeHeading}
       <header className={artwork ? `${styles.heading} ${styles.illustratedHeading}` : styles.heading}>
         <div>
@@ -121,12 +122,9 @@ export function OpenSourceBadge() {
   return <span className={styles.openSource}><Code2 size={14} aria-hidden />{t("Open source")}</span>;
 }
 
-export function ProjectKindLabel({ project }: { project: Project }) {
-  const t = useTranslator();
-  const Icon = project.kind === "game" ? Gamepad2 : project.kind === "mobile" ? Smartphone : Globe;
-  return <span className={styles.projectKind} data-kind={project.kind ?? undefined}>
-    <Icon size={14} aria-hidden="true" /> {t(project.kind ? projectKindLabels[project.kind] : categoryLabels[project.category])}
-  </span>;
+export function ProjectKindLabel({ project: _project }: { project: Project }) {
+  // Project categories and types are temporarily hidden from the interface.
+  return null;
 }
 
 export function ProjectArt({ project, describe = false }: { project: Project; describe?: boolean }) {
@@ -217,6 +215,7 @@ export function ProjectCard({ project, rank, hot, weekly, monthlyWinner, heading
           </div>
           <Vote project={current} onVote={onVote ?? setLocalVote} />
         </div>
+        {project.monthlyRevenue != null && <p><strong dir="ltr">{project.monthlyRevenue.toLocaleString("en-US")} {project.revenueCurrency}</strong> · {t("Monthly revenue (self-reported)")}</p>}
         {project.tags.length > 0 && <Tags tags={project.tags} />}
         <DemoCardStats project={project} />
         <div className={styles.cardFooter}>

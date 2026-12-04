@@ -42,7 +42,7 @@ export function ProfileHub() {
             </div>
           )}
         <nav className={styles.group} aria-label={t("More sections")}>
-          <ProfileLink href="/help" icon={CircleHelp}>{t("Help requests")}</ProfileLink>
+          <ProfileLink href="/community?tab=help" icon={CircleHelp}>{t("Help requests")}</ProfileLink>
           <ProfileLink href="/resources" icon={BookOpen}>{t("Resources")}</ProfileLink>
         </nav>
       </div>

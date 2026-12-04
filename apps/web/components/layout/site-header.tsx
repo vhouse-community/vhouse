@@ -14,11 +14,9 @@ import { CommandSearch } from "./command-search";
 import { MobileNavigation } from "./mobile-navigation";
 
 const links = [
-  ["/#launches", "Launches"],
   ["/projects", "Products"],
   ["/community", "Community"],
   ["/makers", "Builders"],
-  ["/help", "Help requests"],
 ];
 
 export function SiteHeader() {
@@ -29,9 +27,7 @@ export function SiteHeader() {
   const searchTrigger = useRef<HTMLButtonElement>(null);
   const accountHref = maker ? "/dashboard" : "/login";
   const accountLabel = maker ? t("Builder dashboard") : t("Sign in");
-  const navigation = links.map(([href, label]) => path === "/" && href === "/#launches" ? (
-    <a key={href} href="#launches">{t(label)}</a>
-  ) : (
+  const navigation = links.map(([href, label]) => (
     <Link key={href} href={href} aria-current={path === href ? "page" : path.startsWith(`${href}/`) ? "location" : undefined}>{t(label)}</Link>
   ));
 

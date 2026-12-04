@@ -32,7 +32,7 @@
 
 .tabs {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   border-block-end: 1px solid var(--forum-line);
 }
 
@@ -227,7 +227,6 @@
 
 @media (max-width: 520px) {
   .page {
-    width: min(730px, calc(100% - 20px));
     margin-block: 27px 60px;
   }
 
@@ -366,3 +365,18 @@
 :global([data-theme="light"]) .postTopic[data-topic="help"] { color: var(--orange); }
 :global([data-theme="light"]) .postTopic[data-topic="feedback"] { color: var(--violet); }
 :global([data-theme="light"]) .postTopic[data-topic="idea"] { color: var(--lime); }
+
+.tabs { margin-block-end: 14px; }
+.tabs a { min-inline-size: 0; text-align: center; }
+.createRow { flex-wrap: wrap; }
+.composer :is(input, textarea, [data-slot="select-trigger"]) { min-block-size: 44px; }
+@media (max-width: 600px) {
+  .tabs { display: flex; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: thin; scroll-padding-inline: 8px; }
+  .tabs a { flex: 0 0 auto; padding-inline: 13px; white-space: nowrap; }
+  .tabs a:focus-visible { outline-offset: -3px; }
+  .joinBanner { grid-template-columns: minmax(0, 1fr); }
+  .joinBanner img { justify-self: center; max-inline-size: 100%; max-block-size: 180px; }
+  .composer { padding-inline: 12px; }
+  .composer > .avatar { display: none; }
+  .createRow a { min-block-size: 44px; }
+}

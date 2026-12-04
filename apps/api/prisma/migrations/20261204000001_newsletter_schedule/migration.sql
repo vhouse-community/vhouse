@@ -1,0 +1,1 @@
+CREATE TABLE "NewsletterSchedule" ("id" TEXT NOT NULL DEFAULT 'weekly', "enabled" BOOLEAN NOT NULL DEFAULT false, "nextRunAt" TIMESTAMP(3) NOT NULL, "lastRunAt" TIMESTAMP(3), CONSTRAINT "NewsletterSchedule_pkey" PRIMARY KEY ("id"));

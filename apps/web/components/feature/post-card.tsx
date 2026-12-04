@@ -9,115 +9,10 @@ import { postTopicLabels, type Maker, type Post, type Reply, type ReplyPage } fr
 import { MakerAvatar, MakerLink, OpenSourceBadge, Status, useResource } from "./shared";
 import styles from "./feature.module.css";
 import { ProjectPreview } from "../home/project-preview";
+import { PostActions, ThreadReplies } from "../hub/hub";
 import forum from "./forum.module.css";
 
-function Replies({ post, session, returnTo, onReply, composerFirst = false }: {
-  post: Post;
-  session?: Maker | null;
-  returnTo: string;
-  onReply: () => void;
-  composerFirst?: boolean;
-}) {
-  const { formatDate } = useFormats();
-  const t = useTranslator();
-  const path = `/posts/${encodeURIComponent(post.id)}/replies`;
-  const [attempt, setAttempt] = useState(0);
-  const firstPage = useResource<ReplyPage>(path, attempt);
-  const [older, setOlder] = useState<ReplyPage>();
-  const [published, setPublished] = useState<Reply[]>([]);
-  const [loadingOlder, setLoadingOlder] = useState(false);
-  const [olderError, setOlderError] = useState(false);
-  const [sending, setSending] = useState(false);
-  const [notice, setNotice] = useState("");
-  const [sendError, setSendError] = useState("");
-  const cursor = (older ?? firstPage.data)?.nextCursor;
-  const replies = new Map<string, Reply>();
-  for (const item of [...(older?.items ?? []), ...(firstPage.data?.items ?? []), ...published]) {
-    replies.set(item.id, item);
-  }
-
-  async function loadOlder(before: string) {
-    setLoadingOlder(true);
-    setOlderError(false);
-    try {
-      const page = await api<ReplyPage>(`${path}?before=${encodeURIComponent(before)}`);
-      setOlder({ ...page, items: [...page.items, ...(older?.items ?? [])] });
-    } catch {
-      setOlderError(true);
-    } finally {
-      setLoadingOlder(false);
-    }
-  }
-
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const form = event.currentTarget;
-    setSending(true);
-    setSendError("");
-    setNotice("");
-    try {
-      const item = await api<Reply>(path, {
-        method: "POST",
-        body: JSON.stringify({ body: new FormData(form).get("body") }),
-      });
-      setPublished((current) => [...current, item]);
-      onReply();
-      form.reset();
-      setNotice(t("Your reply is live."));
-    } catch (error) {
-      if (error instanceof ApiError && error.status === 401) {
-        setSendError(t("Sign in again to publish."));
-      } else {
-        setSendError(error instanceof ApiError ? error.message : t("Could not post your reply. Try again."));
-      }
-    } finally {
-      setSending(false);
-    }
-  }
-
-  const replyDestination = returnTo.startsWith("/community/posts/") ? `${returnTo}#replies` : `${returnTo}#post-${post.id}`;
-  const login = `/login?next=${encodeURIComponent(replyDestination)}`;
-  const composer = session ? (
-    <form method="post" className={styles.form} onSubmit={submit}>
-      <label>{t("Your reply")}
-        <textarea name="body" dir="auto" rows={3} minLength={2} maxLength={2000} required />
-      </label>
-      {sendError && <Status error>{sendError}</Status>}
-      {notice && <p className={styles.success} role="status">{notice}</p>}
-      <button className="button primary" type="submit" disabled={sending}>{sending ? t("Sending…") : t("Post reply")}</button>
-    </form>
-  ) : session === null ? (
-    <Link className={styles.textLink} href={login}>{t("Sign in to reply")}</Link>
-  ) : null;
-  return (
-    <div className={styles.replies}>
-      {composerFirst && composer}
-      {firstPage.error ? (
-        <div className={styles.actions}>
-          <Status error>{t("Could not load replies.")}</Status>
-          <button className="button" type="button" onClick={() => setAttempt((value) => value + 1)}>{t("Try again")}</button>
-        </div>
-      ) : !firstPage.data ? <Status>{t("Loading replies…")}</Status> : !replies.size ? <Status>{t("No replies yet.")}</Status> : null}
-      {cursor && <button className="button" type="button" disabled={loadingOlder} onClick={() => void loadOlder(cursor)}>
-        {loadingOlder ? t("Loading…") : t("Older replies")}
-      </button>}
-      {olderError && <Status error>{t("Could not load older replies.")}</Status>}
-      {replies.size > 0 && <ul className={styles.replyList} aria-label={t("Replies")}>
-        {Array.from(replies.values(), (item) => (
-          <li key={item.id}>
-            <div className={styles.meta}>
-              <MakerAvatar maker={item.maker} className={styles.commentAvatar} />
-              <MakerLink maker={item.maker} />
-              <time dateTime={item.createdAt}>{formatDate(item.createdAt)}</time>
-            </div>
-            <p className={styles.longText} dir="auto">{item.body}</p>
-          </li>
-        ))}
-      </ul>}
-      {!composerFirst && composer}
-    </div>
-  );
-}
+function Replies({post,onReply}:{post: Post;session?: Maker|null;returnTo:string;onReply:()=>void;composerFirst?:boolean}) { return <ThreadReplies id={post.id} onReply={onReply}/>; }
 
 export function PostCard({ post, session, returnTo, projectPage = false, timeline = false, detail = false }: {
   post: Post;
@@ -178,6 +73,7 @@ export function PostCard({ post, session, returnTo, projectPage = false, timelin
         {timeline && title}
         <p className={timeline ? forum.body : styles.longText} dir="auto">{post.body}</p>
         {project}
+        <PostActions id={post.id}/>
         {detail ? (
           <section id="replies" className={forum.threadReplies} aria-labelledby="replies-title">
             <h2 id="replies-title"><MessagesSquare size={19} aria-hidden /> {t("Replies")}{replyCount ? ` (${formatNumber(replyCount)})` : ""}</h2>

@@ -31,14 +31,14 @@ export const credentials = z.object({ email, password });
 export const category = z.enum(["dev", "productivity", "design", "ai", "other"]);
 export const stage = z.enum(["idea", "building", "beta", "live", "growing", "open-source"]);
 
-const website = text(1, 2048, "نشانی محصول را وارد کنید.").refine((value) => {
+const website = text(1, 2048, "نشانی پروژه را وارد کنید.").refine((value) => {
   try {
     const url = new URL(value);
     return /^(https?):\/\//i.test(value) && Boolean(url.hostname) && !url.username && !url.password;
   } catch {
     return false;
   }
-}, { error: "نشانی محصول باید با https:// یا http:// آغاز شود." });
+}, { error: "نشانی پروژه باید با https:// یا http:// آغاز شود." });
 
 export function isGitHubRepository(value: string) {
   try {
@@ -72,10 +72,14 @@ const uploadedImage = z.object({
 });
 
 export const projectInput = z.object({
-  name: text(2, 80, "نام محصول باید ۲ تا ۸۰ نویسه داشته باشد."),
+  name: text(2, 80, "نام پروژه باید ۲ تا ۸۰ نویسه داشته باشد."),
   tagline: text(5, 160, "معرفی کوتاه باید ۵ تا ۱۶۰ نویسه داشته باشد."),
   description: text(10, 4000, "توضیحات باید ۱۰ تا ۴۰۰۰ نویسه داشته باشد."),
-  category,
+  category: category.default("other"),
+  businessModel: z.enum(["free", "advertising", "affiliate", "transactional", "subscription"]).default("free"),
+  monthlyRevenue: z.number().int().min(0).max(2000000000).nullable().optional(),
+  revenueCurrency: z.enum(["USD", "IRR", "EUR"]).default("USD"),
+  businessCategory: z.enum(["software", "marketing", "education", "finance", "health", "ecommerce", "media", "community", "games", "design", "productivity", "developer-tools", "other"]).default("software"),
   kind: z.enum(["web", "mobile", "game"]).nullish(),
   stage,
   website: z.union([website, z.literal("")]).optional().default(""),
@@ -102,7 +106,7 @@ export const postInput = z.object({
   body: text(8, 4000, "متن باید ۸ تا ۴۰۰۰ نویسه داشته باشد."),
   projectSlug: z.string().trim().min(1).max(120).optional(),
 }).refine((value) => value.kind !== "update" || Boolean(value.projectSlug), {
-  error: "برای ثبت پیشرفت یک محصول انتخاب کنید.",
+  error: "برای ثبت پیشرفت یک پروژه انتخاب کنید.",
 }).refine(({ kind, topic }) => kind === "discussion" || topic === undefined, {
   error: "Choose a topic for discussion posts only.",
 });

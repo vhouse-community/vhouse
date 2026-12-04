@@ -168,8 +168,7 @@
   27% { translate: -7px 1px; opacity: .42; }
 }
 
-.launches.launches {
-  width: calc(100% - clamp(28px, 5.6vw, 92px));
+.launches {
   padding-top: 47px;
 }
 
@@ -617,6 +616,7 @@
 
 :global([data-theme="light"]) .hero { background: radial-gradient(ellipse at 94% 8%, #ddd3f3, transparent 57%), radial-gradient(ellipse at 6% 93%, #e0edce, transparent 54%), #eef1e8; box-shadow: inset 0 1px #fff, 0 15px 40px #26331212; }
 :global([data-theme="light"]) :is(.eyebrow, .intro, .sectionLink) { color: var(--muted); }
+:global([data-theme="light"]) .secondaryLink { color: var(--ink); }
 :global([data-theme="light"]) .secondaryLink:hover { background: var(--control-hover); }
 :global([data-theme="light"]) .filters button { background: var(--surface); color: var(--muted); }
 :global([data-theme="light"]) .filters button[aria-pressed="true"] { background: #e8f4c6; color: var(--lime); border-color: var(--lime); }

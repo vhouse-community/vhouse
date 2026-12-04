@@ -14,7 +14,8 @@ export function direction(locale: Locale) {
 
 export function translator(locale: Locale): Translate {
   return (message, values) => {
-    const text = locale === "fa" && Object.hasOwn(persian, message) ? persian[message] : message;
+    const translated = locale === "fa" && Object.hasOwn(persian, message) ? persian[message] : message;
+    const text = locale === "en" ? translated.replace(/\bproducts?\b/gi, word => ({ product: "project", products: "projects", Product: "Project", Products: "Projects" }[word] ?? word)) : translated;
     return values ? text.replace(/\{(\w+)\}/g, (token, key: string) => String(values[key] ?? token)) : text;
   };
 }
