@@ -50,6 +50,11 @@ export interface ProjectImage {
 }
 
 export interface Project {
+  businessModel?: string;
+  monthlyRevenue?: number | null;
+  revenueCurrency?: string;
+  businessCategory?: string;
+  updatedAt?: string;
   slug: string;
   name: string;
   tagline: string;

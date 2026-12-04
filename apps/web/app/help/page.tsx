@@ -1,12 +1,12 @@
-import { getTranslator } from "../../lib/locale-server";
-import type { Metadata } from "next";
-import { Community } from "../../components/feature/community";
+import { redirect } from "next/navigation";
 
-export async function generateMetadata(): Promise<Metadata> {
-  const t = await getTranslator();
-  return { title: t("Help requests") };
-}
-
-export default function HelpPage() {
-  return <Community kind="help" />;
+export default async function HelpRedirect({ searchParams }: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const query = new URLSearchParams({ tab: "help" });
+  for (const [key, value] of Object.entries(await searchParams)) {
+    if (key === "tab") continue;
+    for (const item of Array.isArray(value) ? value : value === undefined ? [] : [value]) query.append(key, item);
+  }
+  redirect(`/community?${query}`);
 }

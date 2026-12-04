@@ -1,6 +1,7 @@
 import { getTranslator } from "../lib/locale-server";
 import Link from "next/link";
 import { ArrowDown, ArrowRight, ArrowUpRight, HandHelping, MessageCircle, Users } from "lucide-react";
+import { HomeCommunity } from "../components/hub/hub";
 import { Orbit } from "../components/home/orbit";
 import { LaunchFeed } from "../components/home/launch-feed";
 import { StageWorld } from "../components/home/stage-world";
@@ -21,7 +22,7 @@ const gatheringPlaces = [
     Icon: HandHelping,
     title: "Ask the community",
     label: "Help requests",
-    href: "/help",
+    href: "/community?tab=help",
     accent: "orange",
   },
   {
@@ -54,6 +55,7 @@ export default async function Home() {
         </div>
       </section>
       <LaunchFeed />
+      <HomeCommunity />
       <section className={`shell ${styles.worlds}`} aria-labelledby="worlds-title">
         <div className={styles.sectionHeading}>
           <h2 id="worlds-title">{t("From idea to launch")}</h2>

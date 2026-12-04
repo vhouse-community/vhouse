@@ -10,6 +10,7 @@ import { LoadError, Back, isApiStatus, normalizeSearch, MakerAvatar, ProjectCard
 import { ProjectGrid } from "./project-grid";
 import { FilterSelect } from "../ui/select";
 import featureStyles from "./feature.module.css";
+import { Social } from "../hub/hub";
 import styles from "./makers.module.css";
 
 interface DirectoryMaker extends Maker {
@@ -119,6 +120,7 @@ export function MakerDetail({ handle, initialMaker }: { handle: string; initialM
           </div>
         )}
       </header>
+      {maker && <Social handle={handle}/>}
       {error ? <Status error>{isApiStatus(error, 404) ? t("Builder not found.") : t("Could not load this builder.")}</Status> : !maker ? <LoadingIndicator label={t("Loading profile…")} /> : (
         <div className={styles.profileContent}>
           <section aria-labelledby="maker-projects-title">

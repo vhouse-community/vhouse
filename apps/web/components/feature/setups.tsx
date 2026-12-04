@@ -1,5 +1,6 @@
 "use client";
 
+import { FilterSelect } from "../ui/select";
 import { useFormats, useTranslator } from "../ui/locale-provider";
 import { LoadingIndicator } from "../ui/loading-indicator";
 import { ArrowUpRight, BookOpen, Github, Heart, Layers3, Link2, PenTool, Plus, Search, Sparkles, Terminal, X } from "lucide-react";
@@ -302,9 +303,9 @@ export function SetupComposer() {
               <fieldset>
                 <legend>{t("Describe your setup")}</legend>
                 <label>{t("Category")}
-                  <select name="category" value={category} onChange={(event) => setCategory(event.target.value as SetupCategory)}>
-                    {categories.map((key) => <option key={key} value={key}>{t(setupCategories[key])}</option>)}
-                  </select>
+                  <FilterSelect variant="field" label={t("Category")} name="category" value={category}
+                    onChange={value => setCategory(value as SetupCategory)}
+                    options={categories.map(key => [key, t(setupCategories[key])])} />
                 </label>
                 <label>{t("Title")}<input name="title" dir="auto" minLength={4} maxLength={100} required /></label>
                 <label>{t("Summary")}

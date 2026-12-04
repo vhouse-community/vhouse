@@ -16,9 +16,9 @@ test("mobile profile tab and launch jump support keyboard navigation", async ({ 
   await expect(page.getByRole("region", { name: "This week's launches" })).toBeFocused();
   await page.keyboard.press("Tab");
   await expect(page.getByRole("link", { name: "All projects" })).toBeFocused();
-  await tabs.getByRole("link", { name: "Products" }).click();
+  await tabs.getByRole("link", { name: "Projects" }).click();
   await expect(page).toHaveURL(/\/projects$/);
-  await expect(tabs.getByRole("link", { name: "Products" })).toHaveAttribute("aria-current", "page");
+  await expect(tabs.getByRole("link", { name: "Projects" })).toHaveAttribute("aria-current", "page");
   const profile = tabs.getByRole("link", { name: "Profile" });
   await profile.focus();
   await page.keyboard.press("Enter");
@@ -46,7 +46,7 @@ test("mobile navigation moves the indicator while the destination is loading", a
 
   const tabs = page.getByRole("navigation", { name: "Bottom navigation" });
   const home = tabs.getByRole("link", { name: "Home" });
-  const products = tabs.getByRole("link", { name: "Products" });
+  const products = tabs.getByRole("link", { name: "Projects" });
   const indicator = tabs.locator(".mobile-tab-indicator");
   await expect(products).toHaveCSS("-webkit-tap-highlight-color", "rgba(0, 0, 0, 0)");
 
@@ -126,7 +126,7 @@ test("dark English home fits supported widths and suppresses decorative motion",
   for (const width of [320, 390, 768, 1440]) {
     await page.setViewportSize({ width, height: 844 });
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
-    await expect(page.locator("header").getByRole("link", { name: "List a product" })).toBeInViewport();
+    await expect(page.locator("header").getByRole("link", { name: "List a project" })).toBeInViewport();
   }
   const orbit = page.locator('[class*="orbitMesh"]');
   await orbit.hover({ position: { x: 30, y: 30 }, force: true });
@@ -183,7 +183,7 @@ test("rankings respond to votes while respecting reduced motion", async ({ page 
   const newer = page.getByRole("article").filter({ has: page.getByRole("heading", { name: "تازه‌تر" }) });
   await expect(newer.getByText("Rank Overall 2", { exact: true })).toBeVisible();
   await expect(winner.getByRole("heading", { name: "تازه‌تر" })).toBeVisible();
-  await page.getByRole("searchbox", { name: "Search products" }).fill("تازه‌تر");
+  await page.getByRole("searchbox", { name: "Search projects" }).fill("تازه‌تر");
   await expect(page.getByRole("article")).toHaveCount(1);
   await expect(newer.getByText("Rank Overall 2", { exact: true })).toBeVisible();
 
@@ -196,90 +196,30 @@ test("rankings respond to votes while respecting reduced motion", async ({ page 
   await expect(winner).toHaveCount(1);
 });
 
-test("project type and category filters show the matching screenshot cards", async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
+test("project discovery hides category and type while retaining all projects", async ({ page }) => {
   await page.goto("/projects?kind=game");
-  const type = page.getByRole("combobox", { name: "Project type" });
-  await expect(type).toContainText("Game");
-  const game = page.getByRole("article").filter({ has: page.getByRole("heading", { name: "مدارگرد" }) });
-  await expect(game.locator('img[src="/previews/madar.webp"]')).toBeVisible();
-  await expect(game.getByRole("link", { name: /نیما کدخدا/ })).toBeVisible();
-  await expect(game.getByRole("group", { name: "Technologies used" })).toContainText("Godot");
-  await expect(game.getByRole("button", { name: /Vote for.*106/ })).toBeVisible();
-  await expect(game.getByRole("img", { name: "Sample revenue tier 4 of 5" })).toBeVisible();
-  await expect(game.getByText("$800", { exact: true })).toBeVisible();
-  await expect(page.getByRole("article")).toHaveCount(3);
-
-  await type.press("ArrowDown");
-  await page.getByRole("option", { name: "Mobile app", exact: true }).click();
-  await page.getByRole("combobox", { name: "Category" }).click();
-  await page.getByRole("option", { name: "Design", exact: true }).click();
-  const mobile = page.getByRole("article").filter({ has: page.getByRole("heading", { name: "سفرک" }) });
-  await expect(page.getByRole("article")).toHaveCount(1);
-  await expect(mobile.locator('img[src="/previews/safar.webp"]')).toBeVisible();
-  await mobile.getByRole("heading", { name: "سفرک" }).click();
-  const back = page.getByRole("link", { name: "All projects" });
-  await expect(back).toBeVisible();
-  const headerPreceded = await back.evaluate((link) => Boolean(link.compareDocumentPosition(
-    document.querySelector("main h1")!,
-  ) & Node.DOCUMENT_POSITION_FOLLOWING));
-  expect(headerPreceded).toBe(true);
-  await expect(page.getByRole("navigation", { name: "Project sections" })).toBeVisible();
-  await expect(page.locator("[data-crest-apex]")).toBeVisible();
-  await expect(page.getByRole("img", { name: "Safar travel planner and saved places map" })).toBeVisible();
-  await page.getByRole("button", { name: "Nature and hiking trails" }).click();
-  const photo = page.getByRole("img", { name: "Nature and hiking trails" });
-  await expect(photo).toBeVisible();
-  await expect.poll(() => photo.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
-  await expect(page.getByRole("img", { name: /Month 6, \$400/ })).toBeVisible();
-  const thread = page.getByRole("article").filter({ has: page.getByRole("heading", { name: "بازخورد آزمایشی برای سفرک" }) });
-  await thread.getByText("2 replies").click();
-  await expect(thread.getByRole("list", { name: "Replies" }).getByRole("listitem")).toHaveCount(2);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Projects");
+  await expect(page.getByRole("combobox", { name: "Category", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("combobox", { name: "Project type", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "مدارگرد", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "هم‌نوشت", exact: true })).toBeVisible();
+  await expect(page.getByRole("banner").getByRole("link", { name: "Launches", exact: true })).toHaveCount(0);
 });
 
-test("custom selects support keyboard, optional reset and form values", async ({ page }) => {
+test("submission omits category and type and keeps accessible stage selection", async ({ page }) => {
   await page.request.post("/api/auth/login", { data: { email: "maker@shipir.local", password: "ShipIR-demo-2026" } });
   await page.setViewportSize({ width: 320, height: 800 });
   await page.goto("/submit");
-  const category = page.getByRole("combobox", { name: "Category", exact: true });
-  await expect(category).toHaveAttribute("aria-required", "true");
-  await page.getByLabel("Product name", { exact: true }).fill("Select validation check");
-  await page.getByLabel("Short description", { exact: true }).fill("A project for checking validation");
-  await page.getByLabel("About the product", { exact: true }).fill("Checking required category selection and keyboard focus.");
-  await page.getByRole("button", { name: "Publish product", exact: true }).click();
-  await expect(category).toHaveAttribute("aria-invalid", "true");
-  await expect(category).toBeFocused();
-  await category.focus();
+  await expect(page.locator('[name="category"], [name="kind"], [name="businessCategory"]')).toHaveCount(0);
+  const stage = page.getByRole("combobox", { name: "Development stage", exact: true });
+  await stage.focus();
   await page.keyboard.press("Enter");
-  await page.getByRole("option", { name: "Developer tools", exact: true }).focus();
-  await page.keyboard.press("Enter");
-  await expect(category).toBeFocused();
-  await expect.poll(() => page.locator("form").evaluate((form: HTMLFormElement) => new FormData(form).get("category"))).toBe("dev");
-  const kind = page.getByRole("combobox", { name: "Project type", exact: true });
-  await kind.click();
-  await page.getByRole("option", { name: "Mobile app", exact: true }).click();
-  await expect.poll(() => page.locator("form").evaluate((form: HTMLFormElement) => new FormData(form).get("kind"))).toBe("mobile");
-  await kind.click();
-  await page.getByRole("option", { name: "Unspecified", exact: true }).click();
-  await expect.poll(() => page.locator("form").evaluate((form: HTMLFormElement) => new FormData(form).get("kind"))).toBe("");
-  await kind.click();
-  const list = page.getByRole("listbox");
-  await expect(list).toBeVisible();
-  const box = await list.boundingBox();
-  expect(box!.x).toBeGreaterThanOrEqual(0);
-  expect(box!.x + box!.width).toBeLessThanOrEqual(320);
-  await page.keyboard.press("Escape");
-  await expect(kind).toBeFocused();
-  expect(await page.locator('select:not([aria-hidden="true"])').count()).toBe(0);
-  for (const native of await page.locator("select").all()) {
-    const hiddenBox = await native.boundingBox();
-    expect(hiddenBox?.width ?? 0).toBeLessThanOrEqual(1);
-    expect(hiddenBox?.height ?? 0).toBeLessThanOrEqual(1);
-  }
+  await page.getByRole("option", { name: "In development", exact: true }).click();
+  await expect.poll(() => page.locator("form").evaluate(form => new FormData(form as HTMLFormElement).get("stage"))).toBe("building");
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
 });
 
-test("product discovery recovers failures and distinguishes an empty catalog", async ({ page }) => {
+test("project discovery recovers failures and distinguishes an empty catalog", async ({ page }) => {
   let fail = true;
   await page.route("**/api/projects", route => fail ? route.fulfill({ status: 503, json: {} }) : route.continue());
   await page.goto("/projects");
@@ -287,13 +227,13 @@ test("product discovery recovers failures and distinguishes an empty catalog", a
   fail = false;
   await page.getByRole("button", { name: "Try again", exact: true }).click();
   await expect(page.getByRole("heading", { name: "هم‌نوشت", exact: true })).toBeVisible();
-  await page.getByRole("searchbox", { name: "Search products" }).fill("nothing-matches-this-search-001");
+  await page.getByRole("searchbox", { name: "Search projects" }).fill("nothing-matches-this-search-001");
   await expect(page.getByRole("status")).toContainText("No projects match");
   await page.getByRole("button", { name: "Clear filters", exact: true }).click();
   await expect(page.getByRole("heading", { name: "هم‌نوشت", exact: true })).toBeVisible();
   await page.unroute("**/api/projects");
   await page.route("**/api/projects", route => route.fulfill({ json: [] }));
   await page.reload();
-  await expect(page.getByRole("status")).toContainText("No products yet.");
+  await expect(page.getByRole("status")).toContainText("No projects yet.");
   await expect(page.getByRole("button", { name: "Clear filters" })).toHaveCount(0);
 });

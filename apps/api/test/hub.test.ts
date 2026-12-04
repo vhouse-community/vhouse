@@ -1,0 +1,55 @@
+import 'reflect-metadata';
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { execFileSync } from 'node:child_process';
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { createApp } from '../src/app';
+
+test('community permissions, nested replies, idempotent votes and premium access', { timeout: 90000 }, async t => {
+ const dir=await mkdtemp(join(tmpdir(),'vhouse-hub-'));
+ t.after(()=>rm(dir,{recursive:true,force:true}));
+ process.env.DATABASE_URL=`file:${join(dir,'test.db')}`;
+ process.env.COMMUNITY_ADMIN_HANDLES='editor-test';
+ process.env.APP_ORIGIN='http://localhost:3000';
+ await writeFile(join(dir,'test.db'),'');
+ execFileSync('prisma',['db','push'],{stdio:'pipe'});
+ const app=await createApp(false);t.after(()=>app.close());await app.listen(0,'127.0.0.1');const base=await app.getUrl();
+ async function request(path:string,method='GET',body?:unknown,cookie='') {return fetch(`${base}${path}`,{method,headers:{'Content-Type':'application/json',Cookie:cookie},body:body===undefined?undefined:JSON.stringify(body)});}
+ async function register(handle:string) {const r=await request('/auth/register','POST',{handle,email:`${handle}@example.test`,name:handle,password:'test-password-123'});assert.equal(r.status,201);return r.headers.get('set-cookie')!.split(';')[0];}
+ const guest=await request('/hub/me');assert.equal(guest.status,200);assert.equal(await guest.json(),null);
+ const editor=await register('editor-test'),member=await register('member-test');
+ const created=await request('/posts','POST',{kind:'discussion',title:'A test discussion',body:'Testing the community API with ownership checks.'},editor);assert.equal(created.status,201);const post=await created.json();
+ assert.equal((await request(`/hub/posts/${post.id}/vote`,'PUT',{active:true})).status,401);
+ for(let i=0;i<2;i++)assert.equal((await request(`/hub/posts/${post.id}/vote`,'PUT',{active:true},member)).status,200);
+ assert.equal((await (await request(`/hub/posts/${post.id}/state`)).json()).votes,1);
+ const root=await (await request(`/hub/posts/${post.id}/thread`,'POST',{body:'Root reply'},member)).json();
+ const nested=await request(`/hub/posts/${post.id}/thread`,'POST',{body:'Nested reply',parentId:root.id},editor);assert.equal(nested.status,201);
+ const other=await (await request('/posts','POST',{kind:'discussion',title:'Another discussion',body:'A different thread for the cross-thread parent check.'},editor)).json();
+ assert.equal((await request(`/hub/posts/${other.id}/thread`,'POST',{body:'Wrong parent',parentId:root.id},member)).status,400);
+ const outsider=await register('outsider-test');
+ const group=await (await request('/hub/groups','POST',{slug:'small-group',name:'Small peer group',description:'Capacity-limited test group.',kind:'peer',capacity:2},editor)).json();
+ assert.ok(group.id);
+ assert.equal((await request('/hub/groups/small-group/membership','PUT',{active:true},member)).status,200);
+ assert.equal((await request('/hub/groups/small-group/membership','PUT',{active:true},outsider)).status,400);
+ assert.equal((await request('/hub/groups/small-group/posts','POST',{title:'Not a member',body:'Cannot post without membership.'},outsider)).status,403);
+ const message=await (await request('/hub/messages','POST',{handle:'editor-test',body:'A private test message'},member)).json();
+ const privateMessages=await (await request('/hub/messages','GET',undefined,outsider)).json();
+ assert.ok(!privateMessages.some((m:{id:string})=>m.id===message.id));
+ const recipientMessages=await (await request('/hub/messages','GET',undefined,editor)).json();
+ assert.ok(recipientMessages.some((m:{id:string})=>m.id===message.id));
+ assert.equal((await request('/hub/makers/member-test/follow','PUT',{active:true},member)).status,400);
+ await request('/hub/makers/editor-test/follow','PUT',{active:true},member);
+ const following=await (await request('/hub/feed?mode=following','GET',undefined,member)).json();assert.ok(following.items.some((p:{id:string})=>p.id===post.id));
+ assert.equal((await request('/hub/admin/articles','POST',{},member)).status,403);
+ const article={slug:'premium-test',title:'Premium research',summary:'A useful summary for this test.',body:'A premium body that should remain private.',kind:'idea',published:true,premium:true};
+ assert.equal((await request('/hub/admin/articles','POST',article,editor)).status,201);
+ const locked=await (await request('/hub/articles/premium-test')).json();assert.equal(locked.locked,true);assert.equal(locked.body,'');
+ await request('/hub/subscription/trial','POST',undefined,member);
+ const open=await (await request('/hub/articles/premium-test','GET',undefined,member)).json();assert.equal(open.locked,false);assert.equal(open.body,article.body);
+ assert.equal((await request('/hub/subscription/trial','POST',undefined,member)).status,400);
+ await request(`/hub/admin/posts/${post.id}`,'PATCH',{hidden:true},editor);
+ assert.equal((await request(`/posts/${post.id}`)).status,404);
+ assert.equal((await request(`/hub/posts/${post.id}/thread`)).status,404);
+});

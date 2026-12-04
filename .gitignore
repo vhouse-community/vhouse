@@ -16,3 +16,5 @@ test-results/
 .next-e2e/
 apps/api/src/generated/
 .next-e2e-*/
+
+.next-community-build

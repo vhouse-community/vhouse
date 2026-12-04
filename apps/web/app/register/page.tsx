@@ -22,7 +22,7 @@ export default async function RegisterPage({ searchParams }: { searchParams: Pro
       </section>
       <div className={styles.artwork}>
         <Image
-          src="/auth/signup-studio.webp"
+          src="/auth/signup-studio-v2.webp"
           alt={t("Illustration of builders collaborating in a workshop")}
           fill
           loading="eager"

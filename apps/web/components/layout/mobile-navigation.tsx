@@ -13,7 +13,7 @@ const destinations = [
   { href: "/makers", label: "Builders", icon: Users },
   { href: "/profile", label: "Profile", icon: UserRound },
 ];
-const profileSections = ["/dashboard", "/login", "/register", "/resources", "/help", "/submit"];
+const profileSections = ["/dashboard", "/login", "/register", "/resources", "/submit"];
 
 function isWithin(path: string, href: string) {
   return path === href || (href !== "/" && path.startsWith(`${href}/`));

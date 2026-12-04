@@ -622,7 +622,7 @@
   font-weight: 720;
 }
 
-.page.widePage { width: calc(100% - clamp(28px, 5.6vw, 92px)); }
+.page.widePage { min-inline-size: 0; }
 .headingLabel, .productActions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
 .headingLabel { margin-block-end: 7px; }
 .productActions > a, .productActions button { min-height: 44px; }
@@ -729,3 +729,13 @@
 :global([data-theme="light"]) .makerInitial { background: var(--control-hover); border-color: var(--line); color: var(--project-accent, var(--ink)); }
 /* Preserve interaction feedback above the light surface overrides. */
 :global([data-theme="light"]) .vote:is(:hover, [aria-pressed="true"]) { border-color: var(--lime); color: var(--lime); background: #e8f4c6; }
+
+/* Keep form headings and fields on the same readable column. */
+.page.narrowPage { max-inline-size: 760px; }
+.narrowPage .projectEditor { max-inline-size: none; }
+.heading > div { max-inline-size: 100%; }
+.heading p { max-inline-size: 70ch; line-height: 1.8; }
+.toolbar { min-inline-size: 0; }
+.toolbar > * { max-inline-size: 100%; }
+.launchFacts > div { flex-wrap: wrap; }
+.launchFacts dd { overflow-wrap: anywhere; min-inline-size: 0; }

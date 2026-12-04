@@ -9,7 +9,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function CommunityPage({ searchParams }: { searchParams: Promise<{ tab?: string | string[]; project?: string | string[] }> }) {
   const { tab, project } = await searchParams;
-  const kind = tab === "updates" ? "update" : "discussion";
+  const kind = tab === "help" ? "help" : tab === "updates" ? "update" : tab === "discussions" || tab === "discussion" ? "discussion" : "all";
   const projectSlug = typeof project === "string" ? project : undefined;
   return <Community key={`${kind}:${projectSlug ?? ""}`} kind={kind} projectSlug={projectSlug} />;
 }

@@ -27,7 +27,7 @@ const directories = [
 export default async function ResourcesPage() {
   const t = await getTranslator();
   return (
-    <Page artwork="/sections/resources.webp" title={t("Resources")} description={t("Discover projects, get feedback, and meet other builders.")}>
+    <Page artwork="/sections/resources-v2.webp" title={t("Resources")} description={t("Discover projects, get feedback, and meet other builders.")}>
       {directories.map((directory) => (
         <section key={directory.title} className={styles.resources}>
           <h2 className={styles.subheading}>{t(directory.title)}</h2>

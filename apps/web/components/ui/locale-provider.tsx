@@ -25,11 +25,13 @@ export function useFormats() {
     const percent = new Intl.NumberFormat(locale, { style: "percent", maximumFractionDigits: 1 });
     const dateOptions = { month: "long", day: "numeric", year: "numeric" } as const;
     const dates = new Intl.DateTimeFormat(locale, { ...dateOptions, timeZone: "Asia/Tehran" });
+    const times = new Intl.DateTimeFormat(locale, { ...dateOptions, hour: "2-digit", minute: "2-digit", timeZone: "Asia/Tehran" });
     const days = new Intl.DateTimeFormat(locale, { ...dateOptions, timeZone: "UTC" });
     const shortDays = new Intl.DateTimeFormat(locale, { month: "numeric", day: "numeric", timeZone: "UTC" });
     return {
       formatNumber: numbers.format,
       formatPercent: percent.format,
+      formatDateTime: (value: string) => times.format(new Date(value)),
       formatDate: (value: string) => dates.format(new Date(value)),
       formatDay: (day: string, short = false) => (short ? shortDays : days).format(new Date(`${day}T00:00:00Z`)),
     };

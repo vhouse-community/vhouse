@@ -26,6 +26,11 @@ export function formatProject(project: Prisma.ProjectGetPayload<{ include: Retur
     slug: project.slug,
     name: project.name,
     tagline: project.tagline,
+    businessModel: project.businessModel,
+    monthlyRevenue: project.monthlyRevenue,
+    revenueCurrency: project.revenueCurrency,
+    businessCategory: project.businessCategory,
+    updatedAt: project.updatedAt,
     description: project.description,
     category: project.category,
     kind: project.kind,
@@ -83,7 +88,7 @@ export class ProjectsController {
       where: { slug },
       include: projectInclude(user?.id),
     });
-    if (!project) throw new NotFoundException("این محصول پیدا نشد.");
+    if (!project) throw new NotFoundException("این پروژه پیدا نشد.");
     return formatProject(project);
   }
 
@@ -102,7 +107,7 @@ export class ProjectsController {
     const user = await this.auth.require(request);
     const { images = [], ...input } = read(projectInput, body);
     const create = images.map((image, position) => {
-      if ("id" in image) throw new BadRequestException("برای محصول تازه باید تصویر جدید اضافه کنی.");
+      if ("id" in image) throw new BadRequestException("برای پروژه تازه باید تصویر جدید اضافه کنی.");
       return { ...image, position };
     });
     const fields = projectFields(input);
@@ -121,12 +126,12 @@ export class ProjectsController {
       where: { slug },
       select: { id: true, makerId: true, kind: true, images: { select: { id: true } } },
     });
-    if (!existing) throw new NotFoundException("این محصول پیدا نشد.");
-    if (existing.makerId !== user.id) throw new ForbiddenException("تنها سازنده می‌تواند محصول را ویرایش کند.");
+    if (!existing) throw new NotFoundException("این پروژه پیدا نشد.");
+    if (existing.makerId !== user.id) throw new ForbiddenException("تنها سازنده می‌تواند پروژه را ویرایش کند.");
 
     const keep = images?.flatMap((image) => "id" in image ? [image.id] : []) ?? [];
     if (new Set(keep).size !== keep.length || keep.some((id) => !existing.images.some((image) => image.id === id))) {
-      throw new BadRequestException("تصویر انتخاب‌شده متعلق به این محصول نیست یا تکراری است.");
+      throw new BadRequestException("تصویر انتخاب‌شده متعلق به این پروژه نیست یا تکراری است.");
     }
 
     const project = await this.database.project.update({
@@ -142,7 +147,7 @@ export class ProjectsController {
       include: projectInclude(user.id),
     }).catch((error: unknown) => {
       if (error && typeof error === "object" && "code" in error && error.code === "P2025") {
-        throw new BadRequestException("تصاویر محصول تغییر کرده‌اند. صفحه را تازه کن.");
+        throw new BadRequestException("تصاویر پروژه تغییر کرده‌اند. صفحه را تازه کن.");
       }
       throw error;
     });
@@ -197,7 +202,7 @@ export class ProjectsController {
       where: { slug },
       select: { id: true, demoVotes: true },
     });
-    if (!project) throw new NotFoundException("این محصول پیدا نشد.");
+    if (!project) throw new NotFoundException("این پروژه پیدا نشد.");
     return project;
   }
 }

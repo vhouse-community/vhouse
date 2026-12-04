@@ -63,7 +63,7 @@ test("light theme controls fit mobile and synchronize between tabs", async ({ pa
   await other.close();
 });
 
-test("light product cards preserve voted feedback", async ({ page }) => {
+test("light project cards preserve voted feedback", async ({ page }) => {
   await page.emulateMedia({ colorScheme: "light" });
   await page.route("**/api/projects", async route => {
     const response = await route.fetch();

@@ -10,7 +10,8 @@
     "db:migrate": "prisma migrate deploy --schema prisma/schema.postgresql.prisma",
     "seed": "tsx prisma/seed.ts",
     "pretest": "prisma generate --schema prisma/schema.prisma",
-    "test": "tsx --test test/*.test.ts"
+    "test": "tsx --test test/*.test.ts",
+    "seed:community": "tsx seed-community.ts"
   },
   "dependencies": {
     "@nestjs/common": "^11.1.0",
