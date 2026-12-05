@@ -14,7 +14,8 @@ export function direction(locale: Locale) {
 
 export function translator(locale: Locale): Translate {
   return (message, values) => {
-    const translated = locale === "fa" && Object.hasOwn(persian, message) ? persian[message] : message;
+    const label = message.startsWith('Agent value: ') ? message.slice(13).replaceAll('_',' ').replaceAll('-',' ') : message.startsWith('Agent action: ') ? message.slice(14).replaceAll('_', ' ') : message.startsWith('Agent field: ') ? message.slice(13).replace(/([a-z])([A-Z])/g, '$1 $2') : message.startsWith('Agent status: ') ? ({pending:'Pending review',publishing:'Applying',published:'Applied',rejected:'Rejected'}[message.slice(14)] ?? message.slice(14)) : message;
+    const translated = locale === "fa" && Object.hasOwn(persian, message) ? persian[message] : message.startsWith('Agent ') ? label.replace(/^./, c => c.toUpperCase()) : label;
     const text = locale === "en" ? translated.replace(/\bproducts?\b/gi, word => ({ product: "project", products: "projects", Product: "Project", Products: "Projects" }[word] ?? word)) : translated;
     return values ? text.replace(/\{(\w+)\}/g, (token, key: string) => String(values[key] ?? token)) : text;
   };

@@ -77,3 +77,7 @@ docker compose -f compose.fullstack.yaml --env-file deploy/.env run --rm migrate
 Use the README's local commands to work with SQLite. The default `file:./shipir.db` resolves to `apps/api/prisma/shipir.db`. Run `npm run db:setup` to regenerate the SQLite client and apply the Reply table and nullable project-kind column to an existing local database. The SQLite adapter uses the same millisecond timestamp format as the earlier Prisma client.
 
 Update both Prisma schemas when changing the data model and check in the PostgreSQL migration. The API build selects the client provider from `DATABASE_URL`. Compose builds for PostgreSQL, and the default local build uses SQLite.
+
+## OAuth for the bundled MCP API
+
+The MCP integration requires the API from this checkout and the new OAuth/draft migrations. Generate production OAuth signing/cookie keys with `scripts/oauth-keys.mjs` into a private file, load `OAUTH_JWKS` and `OAUTH_COOKIE_KEYS` into the API environment, and preserve the well-known discovery routes. The standalone backend deployment described above needs the same implementation before it can serve MCP. See [MCP production setup](MCP.md#production-setup).

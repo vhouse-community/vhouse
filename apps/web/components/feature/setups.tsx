@@ -1,4 +1,5 @@
 "use client";
+import { AgentHint } from "./agent-hint";
 
 import { FilterSelect } from "../ui/select";
 import { useFormats, useTranslator } from "../ui/locale-provider";
@@ -181,6 +182,7 @@ export function SetupsBoard() {
 
   return (
     <div className={`shell ${styles.shell}`}>
+      <AgentHint task="setup" />
       <Back href="/community">{t("Community")}</Back>
       <header className={styles.banner}>
         <div>
@@ -291,6 +293,7 @@ export function SetupComposer() {
 
   return (
     <div className={`shell ${styles.shell} ${styles.narrow}`}>
+      <AgentHint task="setup" />
       <Back href="/setups">{t("All setups")}</Back>
       <header className={styles.entryHeader}>
         <h1>{t("Share a setup")}</h1>
@@ -421,6 +424,7 @@ export function SetupExampleDetail({ example }: { example: SetupExample }) {
   const t = useTranslator();
   return (
     <div className={`shell ${styles.shell} ${styles.narrow}`}>
+      <AgentHint task="setup" />
       <Back href="/setups">{t("All setups")}</Back>
       <header className={styles.entryHeader}>
         <CategoryLabel category={example.category} />
@@ -471,6 +475,7 @@ export function SetupDetail({ id, initialSetup }: { id: string; initialSetup: Se
 
   return (
     <div className={`shell ${styles.shell} ${styles.narrow}`}>
+      <AgentHint task="setup" />
       <Back href="/setups">{t("All setups")}</Back>
       {resource.error ? <Status error>{isApiStatus(resource.error, 404) ? t("Setup not found.") : t("Could not load this setup.")}</Status> :
         !entry ? <LoadingIndicator label={t("Loading setup…")} /> : (

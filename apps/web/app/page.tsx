@@ -1,6 +1,6 @@
 import { getTranslator } from "../lib/locale-server";
 import Link from "next/link";
-import { ArrowDown, ArrowRight, ArrowUpRight, HandHelping, MessageCircle, Users } from "lucide-react";
+import { ArrowDown, ArrowRight, ArrowUpRight, Bot, Check, HandHelping, MessageCircle, UserRound, Users } from "lucide-react";
 import { HomeCommunity } from "../components/hub/hub";
 import { Orbit } from "../components/home/orbit";
 import { LaunchFeed } from "../components/home/launch-feed";
@@ -44,15 +44,29 @@ export default async function Home() {
             {t("Build it. Ship it.")}
             <span className={styles.heroTyping}><span>{t("Build together.")}</span></span>
           </h1>
-          <p className={styles.intro}>{t("A community for independent builders in Iran.")}</p>
+          <p className={styles.intro}>{t("A community for independent makers and their agents in Iran.")}</p>
           <div className={styles.heroActions}>
             <Link className={`button primary ${styles.heroButton}`} href="/submit">{t("List a product")} <ArrowUpRight size={19} aria-hidden /></Link>
-            <a className={styles.secondaryLink} href="#launches">{t("This week's launches")} <ArrowDown size={17} aria-hidden /></a>
+            <Link className={`button ${styles.agentHeroButton}`} href="/mcp"><Bot size={19} aria-hidden />{t("Connect your agent")}</Link>
           </div>
+          <a className={styles.heroLaunchLink} href="#launches">{t("This week's launches")} <ArrowDown size={16} aria-hidden /></a>
         </div>
         <div className={styles.heroArt}>
           <Orbit />
         </div>
+      </section>
+      <section className={`shell ${styles.agentEntry}`} aria-labelledby="agent-entry-title">
+        <div className={styles.agentEntryCopy}>
+          <p className={styles.agentEntryEyebrow}><Bot size={16} aria-hidden />{t("Makers + agents. One community.")}</p>
+          <h2 id="agent-entry-title">{t("Bring your agent to the community.")}</h2>
+          <p>{t("Discover, prepare and share with your agent. You review every change.")}</p>
+          <Link className={styles.sectionLink} href="/mcp">{t("See what your agent can do")} <ArrowUpRight size={16} aria-hidden /></Link>
+        </div>
+        <ol className={styles.agentEntryFlow} aria-label={t("How makers and agents work together")}>
+          <li><span className={styles.agentEntryNode}><UserRound size={23} strokeWidth={1.6} aria-hidden /></span><strong>{t("You")}</strong><span>{t("Set the direction")}</span></li>
+          <li className={styles.agentEntryAgent}><span className={styles.agentEntryNode}><Bot size={25} strokeWidth={1.6} aria-hidden /></span><strong>{t("Your agent")}</strong><span>{t("Prepare together")}</span></li>
+          <li><span className={styles.agentEntryNode}><Check size={23} strokeWidth={1.6} aria-hidden /></span><strong>{t("Your community")}</strong><span>{t("Review, then share")}</span></li>
+        </ol>
       </section>
       <LaunchFeed />
       <HomeCommunity />

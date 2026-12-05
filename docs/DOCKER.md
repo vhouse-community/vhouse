@@ -1,6 +1,6 @@
 # Docker workflows
 
-The frontend (`vhouse`) and standalone API (`vhouse-backend`) have independent Compose projects. Start the API first: it creates the shared network. The frontend calls `http://api:4000` inside Docker, while browsers use the frontend's same-origin `/api` proxy.
+The frontend and API run from this checkout in one Compose project so their routes stay in sync. The frontend calls the bundled API over the `vhouse-development` network, while browsers use the frontend's same-origin `/api` proxy. Development PostgreSQL uses its own persistent Docker volume.
 
 ## Local development
 
@@ -13,35 +13,28 @@ Start both checkouts in dependency order and verify the frontend API proxy:
 ./scripts/docker-dev.sh down
 ```
 
-The script defaults to the sibling `../vhouse-backend` checkout. Set `VHOUSE_BACKEND_DIR` for another location. It waits for PostgreSQL, API migrations/readiness and Next.js before testing `/api/health` through the frontend. `WEB_PORT`, `API_PORT` and `VHOUSE_DEV_NETWORK` are inherited by both projects. A failed startup leaves containers and volumes available for inspection; it does not delete data. Requires Docker Compose v2 with `up --wait` support.
+The script waits for PostgreSQL, API migrations/readiness and Next.js before testing `/api/health` through the frontend. `WEB_PORT` and `API_PORT` can be overridden. A failed startup leaves containers and volumes available for inspection; it does not delete data. Requires Docker Compose v2 with `up --wait` support.
 
 Manual equivalent:
 
 ```sh
-cd /home/tgp-dev/Documents/vhouse-backend
-docker compose -f docker-compose.dev.yml up --build -d
-
-cd /home/tgp-dev/Documents/vhouse
-docker compose -f docker-compose.dev.yml up --build -d
+./scripts/docker-dev.sh up
 ```
 
-Open **http://localhost:3100**. API health is **http://localhost:4100/health**. Ports bind only to loopback. `WEB_PORT` (set consistently in both commands), `API_PORT`, and `VHOUSE_DEV_NETWORK` can be overridden. Use `localhost`, not `127.0.0.1`, for the frontend origin unless `APP_ORIGIN` is adjusted too.
+Open **http://localhost:3100**. API health is **http://localhost:4200/health**. Ports bind only to loopback. `WEB_PORT` and `API_PORT` can be overridden. Use `localhost`, not `127.0.0.1`, for the frontend origin unless `APP_ORIGIN` is adjusted too.
 
-Development bind-mounts source for Next.js hot reload and `tsx watch`. Named volumes isolate container dependencies, generated Prisma code, the Next build cache, and PostgreSQL data from the host. This database is separate from the existing host SQLite database; startup applies PostgreSQL migrations without resetting or seeding data.
+Development bind-mounts source for the frontend and API. The frontend uses Next.js hot reload; restart the API container after API code changes. Named volumes isolate container dependencies, generated Prisma code, the Next build cache, and PostgreSQL data from the host. This database is separate from the existing host SQLite database; startup applies PostgreSQL migrations without resetting or seeding data.
 
 Optional fictional local demo data:
 
 ```sh
-cd /home/tgp-dev/Documents/vhouse-backend
-docker compose -f docker-compose.dev.yml exec api npm run seed
+docker compose -f docker-compose.dev.yml exec api npm run seed --workspace=@vhouse/api
+docker compose -f docker-compose.dev.yml exec api npm run seed:community --workspace=@vhouse/api
 ```
 
 Run the seed only when you want demo fixtures. For ordinary code changes no rebuild is needed. After changing a lockfile, refresh that project's dependency volume and restart its service:
 
 ```sh
-# In vhouse-backend:
-docker compose -f docker-compose.dev.yml run --rm --no-deps api npm ci
-docker compose -f docker-compose.dev.yml restart api
 # In vhouse:
 docker compose -f docker-compose.dev.yml run --rm --no-deps web npm ci
 docker compose -f docker-compose.dev.yml restart web

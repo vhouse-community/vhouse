@@ -53,4 +53,4 @@ The browser suite uses a separate SQLite database and separate ports. See [verif
 
 ## Docker
 
-For hot reload with the standalone API, start `docker compose -f docker-compose.dev.yml up --build -d` in `vhouse-backend` first, then run the same command here. Open http://localhost:3100; API health is http://localhost:4100/health. Containers use a separate persistent PostgreSQL development database, not the host SQLite database. See [Docker workflows](docs/DOCKER.md) for image builds, demo fixtures, dependency updates, and production setup. The previous all-in-one deployment is preserved in `compose.fullstack.yaml`.
+For hot reload with the API bundled in this checkout, run `./scripts/docker-dev.sh up`. Open http://localhost:3100; API health is http://localhost:4200/health. Containers use a separate persistent PostgreSQL development database, not the host SQLite database. See [Docker workflows](docs/DOCKER.md) for demo fixtures, dependency updates, and production setup. The previous all-in-one deployment is preserved in `compose.fullstack.yaml`.

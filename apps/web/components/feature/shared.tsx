@@ -2,6 +2,9 @@
 
 import { useFormats, useTranslator } from "../ui/locale-provider";
 import Image from "next/image";
+import { usePathname } from "next/navigation";
+import { AgentHint } from "./agent-hint";
+import { agentTaskForPath, type AgentTask } from "../../lib/agent-tasks";
 import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
 import { ArrowLeft, ArrowUpRight, ChevronDown, Code2, Gamepad2, Globe, Smartphone } from "lucide-react";
@@ -18,7 +21,7 @@ import { ProjectRank } from "../ranking/project-rank";
 import rankStyles from "../ranking/ranking.module.css";
 import styles from "./feature.module.css";
 
-export function Page({ title, description, action, label, beforeHeading, artwork, wide, narrow, children }: {
+export function Page({ title, description, action, label, beforeHeading, artwork, wide, narrow, agentTask: suggestedTask, children }: {
   title: string;
   description?: ReactNode;
   action?: ReactNode;
@@ -27,10 +30,14 @@ export function Page({ title, description, action, label, beforeHeading, artwork
   artwork?: string;
   wide?: boolean;
   narrow?: boolean;
+  agentTask?: AgentTask;
   children: ReactNode;
 }) {
+  const path = usePathname();
+  const agentTask = suggestedTask ?? agentTaskForPath(path);
   return (
     <div className={`shell ${styles.page} ${wide ? styles.widePage : ""} ${narrow ? styles.narrowPage : ""}`}>
+      {agentTask && <AgentHint task={agentTask} />}
       {beforeHeading}
       <header className={artwork ? `${styles.heading} ${styles.illustratedHeading}` : styles.heading}>
         <div>

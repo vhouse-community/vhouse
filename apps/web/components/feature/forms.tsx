@@ -195,7 +195,7 @@ export function Submit({ edit }: { edit: string }) {
   const session = useResource<Maker | null>("/auth/me");
   const destination = edit ? `/submit?edit=${encodeURIComponent(edit)}` : "/submit";
   return (
-    <Page narrow title={edit ? t("Edit product") : t("List a product")} description={edit ? undefined : t("Share an idea, show what you are building, or launch a product.")}>
+    <Page narrow agentTask={edit ? "project_update" : "project"} title={edit ? t("Edit product") : t("List a product")} description={edit ? undefined : t("Share an idea, show what you are building, or launch a product.")}>
       {edit && <Back href="/profile">{t("Back to profile")}</Back>}
       {session.error ? <Status error>{t("Could not load your account. Refresh the page.")}</Status> : session.data === undefined ? <Status>{t("Checking your account…")}</Status> : session.data === null ? (
         <div className={styles.actions}>

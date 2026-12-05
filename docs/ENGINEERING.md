@@ -30,3 +30,7 @@ Maker profiles now expose optional `skills`, `lookingFor`, `availability` and `c
 Idea and building projects may omit a website. Beta, live, growing and legacy open-source projects still require a valid product URL. Cards and detail pages offer feedback instead of a broken external link for projects without a website. In weeks with no launches, the homepage displays up to six recent matching projects under a separate heading without weekly rankings.
 
 Apply `20261203000002_add_maker_collaboration` before deploying the updated API to an existing PostgreSQL database. The fields have defaults so existing profiles remain readable. The standalone backend and `apps/api` contain the same schema, validation and API changes.
+
+## Agent integration
+
+The bundled API exposes OAuth-protected MCP through the official SDK. Agents prepare changes in `AgentDraft`; browser-session confirmation revalidates ownership/roles and applies the change atomically. See [MCP](MCP.md) for scopes, tools, OAuth configuration, migrations and verification.

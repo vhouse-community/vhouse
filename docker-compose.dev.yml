@@ -8,7 +8,7 @@ services:
     command: ["npm", "run", "dev", "-w", "@vhouse/web", "--", "--hostname", "0.0.0.0", "--port", "3000"]
     environment:
       NODE_ENV: development
-      API_ORIGIN: http://api:4000
+      API_ORIGIN: http://vhouse-api:4000
       NEXT_TELEMETRY_DISABLED: "1"
       WATCHPACK_POLLING: "true"
     ports:
@@ -20,6 +20,9 @@ services:
       - api_workspace_modules:/app/apps/api/node_modules
       - web_next:/app/apps/web/.next
     networks: [backend]
+    depends_on:
+      api:
+        condition: service_healthy
     init: true
     stop_grace_period: 30s
     restart: unless-stopped
@@ -29,12 +32,68 @@ services:
       interval: 15s
       timeout: 10s
       retries: 8
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: vhouse_dev
+      POSTGRES_USER: vhouse
+      POSTGRES_PASSWORD: vhouse_local_only
+    volumes:
+      - postgres_dev_data:/var/lib/postgresql/data
+    networks: [database]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U vhouse -d vhouse_dev"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    restart: unless-stopped
+  api:
+    image: vhouse-dev-web:latest
+    build:
+      context: .
+      dockerfile: Dockerfile.dev
+    working_dir: /app
+    command: ["sh", "-c", "npx prisma generate --schema apps/api/prisma/schema.postgresql.prisma && npm run db:migrate --workspace=@vhouse/api && cd apps/api && ../../node_modules/.bin/tsx src/main.ts"]
+    environment:
+      NODE_ENV: development
+      DATABASE_URL: postgresql://vhouse:vhouse_local_only@postgres:5432/vhouse_dev
+      APP_ORIGIN: http://localhost:${WEB_PORT:-3100}
+      COOKIE_SECURE: "false"
+      TRUST_PROXY_HOPS: "1"
+      HOST: 0.0.0.0
+      PORT: "4000"
+    ports:
+      - "127.0.0.1:${API_PORT:-4200}:4000"
+    volumes:
+      - .:/app
+      - web_node_modules:/app/node_modules
+      - api_workspace_modules:/app/apps/api/node_modules
+      - api_generated:/app/apps/api/src/generated/prisma
+    networks:
+      backend:
+        aliases: [vhouse-api]
+      database: {}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    init: true
+    stop_grace_period: 30s
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4000/health').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"]
+      start_period: 90s
+      interval: 10s
+      timeout: 5s
+      retries: 10
 volumes:
   web_node_modules:
   web_workspace_modules:
   api_workspace_modules:
   web_next:
+  api_generated:
+  postgres_dev_data:
 networks:
   backend:
-    external: true
-    name: ${VHOUSE_DEV_NETWORK:-vhouse-development}
+    driver: bridge
+  database:
+    internal: true

@@ -18,3 +18,5 @@ apps/api/src/generated/
 .next-e2e-*/
 
 .next-community-build
+
+.next-mcp-build/

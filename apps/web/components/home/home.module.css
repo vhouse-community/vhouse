@@ -626,3 +626,32 @@
 :global([data-theme="light"]) .gatheringIcon { color: var(--violet); }
 :global([data-theme="light"]) .gatheringItem[data-accent="orange"] .gatheringIcon { color: var(--orange); }
 :global([data-theme="light"]) .gatheringItem[data-accent="blue"] .gatheringIcon { color: var(--cyan); }
+
+/* One shared workbench: a maker sets direction, an agent prepares, the maker shares. */
+.agentHeroButton { min-block-size: 47px; max-inline-size: 100%; gap: 9px; font-size: .92rem; color: var(--ink); border-color: color-mix(in srgb, var(--lime) 45%, var(--line)); background: color-mix(in srgb, var(--lime) 6%, transparent); white-space: normal; text-align: start; }
+.agentHeroButton:is(:hover, :focus-visible) { border-color: var(--lime); background: color-mix(in srgb, var(--lime) 12%, transparent); }
+.heroLaunchLink { display: inline-flex; align-items: center; gap: 8px; min-block-size: 44px; margin-block-start: 8px; color: var(--muted); font-size: .83rem; }
+.heroLaunchLink:hover { color: var(--lime); }
+.agentEntry { display: grid; grid-template-columns: minmax(0, 1fr) minmax(340px, .92fr); gap: clamp(24px, 5vw, 72px); align-items: center; padding-block: 34px 32px; border-block-end: 1px solid var(--line); }
+.agentEntryCopy { min-inline-size: 0; }
+.agentEntryEyebrow { display: flex; align-items: center; gap: 8px; color: var(--lime); font-size: .78rem; font-weight: 700; margin: 0 0 9px; }
+.agentEntryCopy h2 { font-size: clamp(1.35rem, 2.2vw, 1.8rem); line-height: 1.35; margin: 0 0 10px; text-wrap: balance; }
+.agentEntryCopy > p:not(.agentEntryEyebrow) { color: var(--muted); font-size: .88rem; line-height: 1.8; max-inline-size: 58ch; margin: 0 0 8px; }
+.agentEntryCopy .sectionLink { min-block-size: 44px; font-size: .85rem; }
+.agentEntryFlow { list-style: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; padding: 0; margin: 0; }
+.agentEntryFlow li { position: relative; display: grid; justify-items: center; align-content: start; gap: 8px; min-inline-size: 0; text-align: center; }
+.agentEntryFlow li:not(:last-child)::after { content: ''; position: absolute; inset-block-start: 25px; inset-inline-start: calc(50% + 33px); inline-size: calc(100% - 54px); border-block-start: 1px dashed var(--control-line); }
+.agentEntryNode { display: grid; place-items: center; inline-size: 52px; block-size: 52px; border: 1px solid var(--line); border-radius: 14px; color: var(--muted); background: var(--surface); }
+.agentEntryAgent .agentEntryNode { color: var(--lime); border-color: color-mix(in srgb, var(--lime) 48%, var(--line)); background: color-mix(in srgb, var(--lime) 7%, var(--surface)); }
+.agentEntryFlow strong { font-size: .86rem; font-weight: 650; line-height: 1.5; }
+.agentEntryFlow li > span:last-child { color: var(--muted); font-size: .72rem; line-height: 1.6; }
+@media (max-width: 850px) {
+  .agentEntry { grid-template-columns: 1fr; gap: 22px; padding-block: 28px; }
+  .agentEntryFlow { max-inline-size: 440px; inline-size: 100%; justify-self: center; }
+}
+@media (max-width: 420px) {
+  .agentHeroButton { min-block-size: 44px; padding-inline: 12px; font-size: .86rem; }
+  .agentEntryFlow { gap: 8px; }
+  .agentEntryFlow strong { font-size: .8rem; }
+  .agentEntryFlow li > span:last-child { font-size: .7rem; }
+}
