@@ -33,4 +33,4 @@ Apply `20261203000002_add_maker_collaboration` before deploying the updated API 
 
 ## Agent integration
 
-The bundled API exposes OAuth-protected MCP through the official SDK. Agents prepare changes in `AgentDraft`; browser-session confirmation revalidates ownership/roles and applies the change atomically. See [MCP](MCP.md) for scopes, tools, OAuth configuration, migrations and verification.
+The bundled API exposes OAuth and per-agent API-key authentication for MCP through the official SDK. API-key secrets are stored as hashes; keys have named scopes and can be individually revoked. Agents prepare changes in `AgentDraft`; browser-session confirmation revalidates ownership/roles and applies the change atomically. See [MCP](MCP.md) for scopes, tools, OAuth configuration, migrations and verification.

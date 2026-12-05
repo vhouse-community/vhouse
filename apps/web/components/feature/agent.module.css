@@ -86,6 +86,40 @@
 .connectionIdentity p { color:var(--muted); font-size:.77rem; margin:5px 0 0; line-height:1.75; }
 .connectionStatus { color:var(--lime); }
 .connectionRow :global(.button) { min-block-size:44px; font-size:.78rem; }
+.keyBadge { display:inline-flex; align-items:center; gap:7px; padding:7px 10px; border:1px solid var(--line); border-radius:999px; color:var(--muted); font-size:.75rem; white-space:nowrap; }
+.keyBadge svg { color:var(--lime); }
+.createdKey { margin-block:20px; padding:clamp(16px,2.4vw,24px); border:1px solid color-mix(in srgb,var(--lime) 36%,var(--line)); border-radius:12px; background:color-mix(in srgb,var(--lime) 4%,var(--canvas)); }
+.createdKeyHeading { display:flex; align-items:start; gap:12px; margin-block-end:18px; }
+.createdKeyHeading > svg { flex:none; margin-block-start:3px; color:var(--lime); }
+.createdKeyHeading > div { flex:1; min-inline-size:0; }
+.createdKeyHeading h3 { margin:0; font-size:1rem; }
+.createdKeyHeading p { margin:4px 0 0; color:var(--muted); font-size:.82rem; line-height:1.75; }
+.createdKeyHeading .icon-button { flex:none; }
+.createdKeyHeading .button { flex:none; max-inline-size:100%; white-space:normal; }
+.keyLabel { display:block; margin-block-end:8px; font-size:.82rem; font-weight:600; }
+.keyExpiry { margin:8px 0 0; color:var(--muted); font-size:.78rem; }
+.keyForm { margin-block-start:22px; padding-block-start:22px; border-block-start:1px solid var(--line); }
+.keyCreateRow { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:10px; align-items:start; }
+.keyCreateRow input { inline-size:100%; min-inline-size:0; min-block-size:46px; padding:11px 12px; border:1px solid var(--line); border-radius:8px; color:var(--ink); background:var(--canvas); font:inherit; }
+.keyCreateRow .button { min-block-size:46px; }
+.scopeChoices { display:grid; gap:4px; min-inline-size:0; margin:20px 0 0; padding:12px; border:1px solid var(--line); border-radius:10px; }
+.scopeChoices legend { padding-inline:6px; color:var(--muted); font-size:.8rem; font-weight:600; }
+.scopeChoices label { display:flex; align-items:start; gap:10px; min-block-size:48px; padding:8px; border-radius:7px; cursor:pointer; }
+.scopeChoices label:has(input:checked) { background:color-mix(in srgb,var(--lime) 4%,var(--surface)); }
+.scopeChoices input { flex:none; inline-size:16px; block-size:16px; margin-block-start:4px; accent-color:var(--lime); }
+.scopeChoices input:disabled { opacity:1; }
+.scopeChoices span { display:grid; gap:3px; min-inline-size:0; }
+.scopeChoices bdi { font:500 .78rem/1.5 var(--mono); }
+.scopeChoices small { color:var(--muted); font-size:.76rem; line-height:1.6; }
+.keySafety { display:flex; align-items:start; gap:7px; margin:14px 0 0; color:var(--muted); font-size:.77rem; line-height:1.7; }
+.keySafety svg { flex:none; margin-block-start:2px; color:var(--lime); }
+.keyListHeading { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-block:24px 6px; padding-block-start:18px; border-block-start:1px solid var(--line); }
+.keyListHeading h3 { margin:0; font-size:.95rem; }
+.keyList { display:grid; }
+.keyRow { display:grid; grid-template-columns:40px minmax(0,1fr) auto; align-items:center; gap:14px; padding-block:16px; border-block-start:1px solid var(--line); }
+.keyRow code { font:400 .72rem/1.6 var(--mono); color:var(--ink); }
+.keyRow > :global(.button) { min-block-size:42px; font-size:.78rem; }
+.revokedStatus { color:var(--muted); }
 .compactDrafts, .draftList { display:grid; min-inline-size:0; }
 .draftList { border:1px solid var(--line); border-radius:12px; background:var(--surface); padding:0 20px; margin-block:20px; }
 .draftRow { display:grid; grid-template-columns:24px minmax(0,1fr) 16px; align-items:center; gap:12px; padding-block:12px; border-block-end:1px solid var(--line); min-inline-size:0; }
@@ -96,6 +130,9 @@
 .draftRow h3 a:hover { color:var(--lime); }
 .draftRow h3 bdi { overflow-wrap:anywhere; }
 .draftRow p { font-size:.72rem; color:var(--muted); line-height:1.7; margin:0; }
+.draftRow .draftAgent { display:flex; align-items:center; gap:5px; margin-block-start:4px; overflow-wrap:anywhere; }
+.draftAgent svg { flex:none; color:var(--lime); }
+.clientNameNote { color:var(--muted); font-size:.75rem; line-height:1.7; margin-block-start:-8px; }
 .draftRow p [data-status=pending] { color:var(--lime); }
 .draftRow > svg { color:var(--muted); }
 /* Shared draft review and contextual agent invitation. */
@@ -153,6 +190,7 @@
   .taskButton > svg { display:none; }
   .requestPanel { position:static; }
   .connectionRow { gap:10px; grid-template-columns:32px minmax(0,1fr) auto; }
+  .keyRow { gap:10px; grid-template-columns:32px minmax(0,1fr) auto; }
   .agentAvatar { inline-size:32px; block-size:36px; }
   .hintIntro { padding:18px; gap:12px; }
   .hintDuo > span { inline-size:34px; block-size:40px; border-radius:10px; }
@@ -162,11 +200,14 @@
   .hintDetails summary { padding-inline:18px; }
   .hintRequest { padding-inline:18px; }
   .connectionRow :global(.button) { padding-inline:10px; }
+  .keyRow :global(.button) { padding-inline:10px; }
 }
 @media (max-width:450px) {
   .endpointControl { grid-template-columns:minmax(0,1fr); }
   .endpointControl .copyAction { justify-items:stretch; }
   .endpointControl :global(.button) { justify-content:center; }
+  .keyCreateRow { grid-template-columns:minmax(0,1fr); }
+  .keyCreateRow :global(.button) { justify-content:center; }
   .taskGrid { grid-template-columns:minmax(0,1fr); }
   .taskButton { grid-template-columns:28px minmax(0,1fr) 16px; min-block-size:60px; }
   .taskButton > svg { display:block; }

@@ -8,20 +8,28 @@ import { Auth } from './auth';
 import { Database, makerSelect } from './database';
 import { AgentOAuth, mcpResource, publicOrigin } from './agent-oauth';
 import { AgentActions, actionKind, actionSchemas } from './agent-actions';
+import { AgentApiKeys } from './agent-api-keys';
 import { HubController } from './hub';
 import { ProjectsController, DashboardController, projectOwnedBy } from './projects';
 import { MakersController } from './community';
 import { SetupsController } from './setups';
 import { read } from './validation';
 
-export function mountMcp(app: Application, oauth: AgentOAuth, actions: AgentActions, db: Database) {
+export function mountMcp(app: Application, oauth: AgentOAuth, actions: AgentActions, db: Database, apiKeys: AgentApiKeys) {
   const preparedTools = Object.entries(actionSchemas).map(([kind, schema]) => {
     // These Zod-specific formats are revalidated by the domain schema before staging.
     const data = JSON.parse(JSON.stringify(z.toJSONSchema(schema,{io:'input'}), (key,value) => key==='format' && ['cuid','base64'].includes(value) ? undefined : value));
     return { kind, inputSchema:fromJsonSchema({type:'object',properties:{requestKey:{type:'string',minLength:8,maxLength:100},data},required:['requestKey','data'],additionalProperties:false}) };
   });
   const verifier = { async verifyAccessToken(token: string) {
-    try { const principal = await oauth.verify(token); return { token, clientId: principal.clientId, scopes:principal.scopes, expiresAt: principal.expiresAt, resource:new URL(mcpResource()), extra:{userId:principal.userId} }; }
+    try {
+      if (token.startsWith('vhak_')) {
+        const principal = await apiKeys.verify(token);
+        return { token, clientId:`api-key:${principal.id}`, scopes:principal.scopes, expiresAt:principal.expiresAt, resource:new URL(mcpResource()), extra:{userId:principal.userId,agentApiKeyId:principal.id,agentName:principal.name} };
+      }
+      const principal = await oauth.verify(token);
+      return { token, clientId: principal.clientId, scopes:principal.scopes, expiresAt: principal.expiresAt, resource:new URL(mcpResource()), extra:{userId:principal.userId} };
+    }
     catch (error) { if (error instanceof UnauthorizedException) throw new OAuthError(OAuthErrorCode.InvalidToken, 'Invalid or expired access token'); throw error; }
   } };
   const gate = requireBearerAuth({ verifier, expectedResource:new URL(mcpResource()), resourceMetadataUrl:`${publicOrigin()}/.well-known/oauth-protected-resource/api/mcp` });
@@ -72,19 +80,36 @@ export function mountMcp(app: Application, oauth: AgentOAuth, actions: AgentActi
 
 @Controller('agent')
 export class McpController {
-  constructor(@Inject(Database) private readonly db:Database,@Inject(Auth) private readonly auth:Auth,@Inject(AgentActions) private readonly actions:AgentActions){}
+  constructor(@Inject(Database) private readonly db:Database,@Inject(Auth) private readonly auth:Auth,@Inject(AgentActions) private readonly actions:AgentActions,@Inject(AgentApiKeys) private readonly apiKeys:AgentApiKeys){}
   @Get('connections')
   async connections(@Req() req:Request){const u=await this.auth.require(req);const grants=await this.db.oAuthRecord.findMany({where:{kind:'Grant',userId:u.id,OR:[{expiresAt:null},{expiresAt:{gt:new Date()}}]}});return Promise.all(grants.map(async g=>{const payload=g.payload as {clientId:string};const c=await this.db.oAuthRecord.findUnique({where:{id:`Client:${payload.clientId}`}});return {id:g.id.slice('Grant:'.length),name:(c?.payload as {client_name?:string}|undefined)?.client_name??payload.clientId,expiresAt:g.expiresAt};}));}
   @Delete('connections/:id')
   async revoke(@Param('id') id:string,@Req() req:Request){const u=await this.auth.require(req);const g=await this.db.oAuthRecord.findUnique({where:{id:`Grant:${id}`}});if(!g||g.userId!==u.id)throw new NotFoundException();await this.db.oAuthRecord.deleteMany({where:{OR:[{id:g.id},{grantId:id}]}});return {revoked:true};}
+  @Get('api-keys')
+  async apiKeyList(@Req() req:Request){const u=await this.auth.require(req);return this.apiKeys.list(u.id);}
+  @Post('api-keys')
+  async apiKeyCreate(@Body() body:unknown,@Req() req:Request){const u=await this.auth.require(req);return this.apiKeys.create(u.id,body);}
+  @Delete('api-keys/:id')
+  async apiKeyRevoke(@Param('id') id:string,@Req() req:Request){const u=await this.auth.require(req);return this.apiKeys.revoke(u.id,id);}
   @Get('drafts')
-  async drafts(@Req() req:Request){const u=await this.auth.require(req);return this.db.agentDraft.findMany({where:{userId:u.id},orderBy:{createdAt:'desc'},take:100});}
+  async drafts(@Req() req:Request){const u=await this.auth.require(req);const drafts=await this.db.agentDraft.findMany({where:{userId:u.id},orderBy:{createdAt:'desc'},take:100});return this.withAgentNames(drafts);}
   @Get('drafts/:id')
-  async draft(@Param('id') id:string,@Req() req:Request){const u=await this.auth.require(req);const d=await this.db.agentDraft.findFirst({where:{id,userId:u.id}});if(!d)throw new NotFoundException();return d;}
+  async draft(@Param('id') id:string,@Req() req:Request){return this.withAgentNames([await this.getDraft(id,req)]).then(rows=>rows[0]);}
   @Patch('drafts/:id')
-  async edit(@Param('id') id:string,@Body() body:unknown,@Req() req:Request){const d=await this.draft(id,req);const {payload,revision}=read(z.object({payload:z.unknown(),revision:z.number().int().positive()}),body);this.actions.validate(read(actionKind,d.kind),payload);const changed=await this.db.agentDraft.updateMany({where:{id,userId:d.userId,status:'pending',revision,expiresAt:{gt:new Date()}},data:{payload:JSON.parse(JSON.stringify(payload)),revision:{increment:1}}});if(!changed.count)throw new ConflictException('The draft changed or expired. Refresh and review it again.');return this.draft(id,req);}
+  async edit(@Param('id') id:string,@Body() body:unknown,@Req() req:Request){const d=await this.getDraft(id,req);const {payload,revision}=read(z.object({payload:z.unknown(),revision:z.number().int().positive()}),body);this.actions.validate(read(actionKind,d.kind),payload);const changed=await this.db.agentDraft.updateMany({where:{id,userId:d.userId,status:'pending',revision,expiresAt:{gt:new Date()}},data:{payload:JSON.parse(JSON.stringify(payload)),revision:{increment:1}}});if(!changed.count)throw new ConflictException('The draft changed or expired. Refresh and review it again.');return this.draft(id,req);}
   @Post('drafts/:id/confirm')
   async confirm(@Param('id') id:string,@Body() body:unknown,@Req() req:Request){const u=await this.auth.require(req);const {revision}=read(z.object({revision:z.number().int().positive()}),body);return this.actions.confirm(u.id,id,revision);}
   @Post('drafts/:id/reject')
   async reject(@Param('id') id:string,@Req() req:Request){const u=await this.auth.require(req);await this.db.agentDraft.updateMany({where:{id,userId:u.id,status:'pending'},data:{status:'rejected'}});return this.draft(id,req);}
+
+  private async getDraft(id:string,req:Request){const u=await this.auth.require(req);const d=await this.db.agentDraft.findFirst({where:{id,userId:u.id}});if(!d)throw new NotFoundException();return d;}
+  private async withAgentNames<T extends {clientId:string;userId:string;idempotencyKey:string;requestHash:string}>(drafts:T[]){
+    const apiKeyIds=[...new Set(drafts.flatMap(d=>d.clientId.startsWith('api-key:')?[d.clientId.slice('api-key:'.length)]:[]))];
+    const oauthIds=[...new Set(drafts.filter(d=>!d.clientId.startsWith('api-key:')).map(d=>`Client:${d.clientId}`))];
+    const clients=oauthIds.length?await this.db.oAuthRecord.findMany({where:{id:{in:oauthIds}},select:{id:true,payload:true}}):[];
+    const names=new Map(clients.map(c=>{const data=c.payload as {client_name?:unknown};return [c.id.slice('Client:'.length),typeof data.client_name==='string'&&data.client_name.trim()?data.client_name.trim().slice(0,120):'MCP client'] as const;}));
+    const keys=apiKeyIds.length?await this.db.agentApiKey.findMany({where:{id:{in:apiKeyIds}},select:{id:true,name:true}}):[];
+    for(const key of keys)names.set(`api-key:${key.id}`,key.name);
+    return drafts.map(d=>{const {clientId,userId,idempotencyKey,requestHash,...safe}=d;return {...safe,agentName:names.get(clientId)??'MCP client'};});
+  }
 }

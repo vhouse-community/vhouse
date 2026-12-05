@@ -80,4 +80,4 @@ Update both Prisma schemas when changing the data model and check in the Postgre
 
 ## OAuth for the bundled MCP API
 
-The MCP integration requires the API from this checkout and the new OAuth/draft migrations. Generate production OAuth signing/cookie keys with `scripts/oauth-keys.mjs` into a private file, load `OAUTH_JWKS` and `OAUTH_COOKIE_KEYS` into the API environment, and preserve the well-known discovery routes. The standalone backend deployment described above needs the same implementation before it can serve MCP. See [MCP production setup](MCP.md#production-setup).
+The MCP integration requires the API from this checkout and the OAuth, draft and API-key migrations. Generate production OAuth signing/cookie keys with `scripts/oauth-keys.mjs` into a private file, load `OAUTH_JWKS` and `OAUTH_COOKIE_KEYS` into the API environment, and preserve the well-known discovery routes. API keys use the same MCP endpoint and standard bearer header. The standalone backend deployment described above needs the same implementation before it can serve MCP. See [MCP production setup](MCP.md#production-setup).

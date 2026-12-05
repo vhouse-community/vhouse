@@ -12,6 +12,7 @@ import { HubController } from "./hub";
 import { McpController, mountMcp } from "./mcp";
 import { AgentOAuth } from "./agent-oauth";
 import { AgentActions } from "./agent-actions";
+import { AgentApiKeys } from "./agent-api-keys";
 import { limitWrites } from "./write-limits";
 
 @Controller()
@@ -33,7 +34,7 @@ class HealthController {
   controllers: [
     McpController, HubController, AuthController, DashboardController, ProjectsController, MakersController, PostsController, SetupsController, HealthController,
   ],
-  providers: [Auth, Database, AgentOAuth, AgentActions],
+  providers: [Auth, Database, AgentOAuth, AgentActions, AgentApiKeys],
 })
 class AppModule {}
 
@@ -65,8 +66,13 @@ export async function createApp(logger: boolean = true) {
     }
     const safeMethod = request.method === "GET" || request.method === "HEAD" || request.method === "OPTIONS";
     const origin = request.get("Origin");
-    const crossSite = request.get("Sec-Fetch-Site") === "cross-site";
-    if (!safeMethod && (crossSite || (origin !== undefined && !allowed.has(origin)))) {
+    const fetchSite = request.get("Sec-Fetch-Site");
+    const crossSite = fetchSite === "cross-site";
+    const originAllowed = origin !== undefined && allowed.has(origin);
+    const opaqueSameOrigin = origin === "null" && fetchSite === "same-origin";
+    // An exact allowlisted Origin is the primary CSRF signal. Use Fetch Metadata
+    // as a fallback when Origin is omitted or serialized as null by a same-origin form.
+    if (!safeMethod && (origin !== undefined ? !originAllowed && !opaqueSameOrigin : crossSite)) {
       response.status(403).json({ statusCode: 403, message: "درخواست از نشانی دیگری ارسال شده است." });
       return;
     }
@@ -82,6 +88,6 @@ export async function createApp(logger: boolean = true) {
   });
 
   await app.get(AgentOAuth).mount(express);
-  mountMcp(express, app.get(AgentOAuth), app.get(AgentActions), app.get(Database));
+  mountMcp(express, app.get(AgentOAuth), app.get(AgentActions), app.get(Database), app.get(AgentApiKeys));
   return app;
 }

@@ -39,6 +39,7 @@ enum EventKind {
 
 model User {
   agentDrafts AgentDraft[]
+  agentApiKeys AgentApiKey[]
   id           String    @id @default(cuid())
   email        String    @unique
   handle       String    @unique
@@ -407,4 +408,21 @@ model AgentDraft {
   expiresAt DateTime
   @@unique([userId, clientId, idempotencyKey])
   @@index([userId, createdAt])
+}
+
+model AgentApiKey {
+  id         String   @id @default(cuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name       String
+  keyHash    String   @unique
+  prefix     String
+  scopes     Json
+  createdAt  DateTime @default(now())
+  expiresAt  DateTime
+  lastUsedAt DateTime?
+  revokedAt  DateTime?
+
+  @@index([userId, createdAt])
+  @@index([userId, revokedAt])
 }
