@@ -1,5 +1,4 @@
 "use client";
-import { AgentHint } from "./agent-hint";
 
 import { useFormats, useTranslator } from "../ui/locale-provider";
 import { LoadingIndicator } from "../ui/loading-indicator";
@@ -31,7 +30,6 @@ export function Makers() {
 
   return (
     <div className={`shell ${styles.page}`}>
-      <AgentHint task="discover" />
       <header className={styles.directoryHeader}>
         <div>
           <h1 className={styles.title}>{t("Meet the builders")}</h1>
@@ -102,7 +100,6 @@ export function MakerDetail({ handle, initialMaker }: { handle: string; initialM
   if (!maker) {
     return (
       <div className={`shell ${styles.page}`}>
-      <AgentHint task="follow" />
         <Back href="/makers">{t("All builders")}</Back>
         <h1 className={styles.title}>{t("Builder")}</h1>
         {isApiStatus(error, 404) ? <Status error>{t("Builder not found.")}</Status>
@@ -120,7 +117,6 @@ export function MakerDetail({ handle, initialMaker }: { handle: string; initialM
 
   return (
     <div className={`shell ${styles.page}`}>
-      <AgentHint task="follow" />
       <Back href="/makers">{t("All builders")}</Back>
       <header className={styles.profileHeader} data-collaboration={hasCollaboration || undefined}>
         <div className={styles.profileIntro}>

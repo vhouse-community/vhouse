@@ -1,5 +1,4 @@
 "use client";
-import { AgentHint } from "./agent-hint";
 
 import { useTranslator } from "../ui/locale-provider";
 import { LoadingIndicator } from "../ui/loading-indicator";
@@ -19,7 +18,6 @@ export function Thread({ id, initialPost }: { id: string; initialPost: Post | nu
 
   return (
     <div className={`shell ${forum.page} ${forum.threadPage}`}>
-      <AgentHint task="reply" />
       <Back href={parent}>{(post?.kind === "help" || post?.topic === "help") ? t("Help requests") : post?.kind === "update" ? t("Build updates") : t("Community discussions")}</Back>
       {post ? <PostCard post={post} session={session.data} returnTo={`/community/posts/${encodeURIComponent(id)}`} timeline detail /> :
         state.error ? <LoadError onRetry={() => setAttempt((value) => value + 1)}>{t("Could not load this post.")}</LoadError> : <LoadingIndicator label={t("Loading post…")} />}

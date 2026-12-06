@@ -22,11 +22,40 @@ function Fields({value}:{value:Record<string,unknown>}) {
 export function ReviewAgentDraft({id}:{id:string}) {
  const t=useTranslator(),f=useFormats(),[v,setV]=useState(0),state=useResource<AgentDraft>(`/agent/drafts/${encodeURIComponent(id)}`,v);
  const [busy,setBusy]=useState(false),[error,setError]=useState(''),[edit,setEdit]=useState<string|null>(null);
- const d=state.data,active=d?.status==='pending'&&Date.parse(d.expiresAt)>Date.now();
+ const d=state.data,active=d?.status==='pending'&&Date.parse(d.expiresAt)>Date.now(),deletion=d?.kind==='project_delete';
  async function act(action:'confirm'|'reject'|'save') {
   if(!d)return;setBusy(true);setError('');
   try {await api(`/agent/drafts/${encodeURIComponent(id)}${action==='save'?'':`/${action}`}`,{method:action==='save'?'PATCH':'POST',body:JSON.stringify(action==='save'?{revision:d.revision,payload:JSON.parse(edit??'{}')}:{revision:d.revision})});setEdit(null);setV(x=>x+1);}catch(e){setError(e instanceof SyntaxError?t('Enter valid JSON.'):e instanceof Error?e.message:t('Please try again.'));}finally{setBusy(false);}
  }
  const target=d?.result?.url,link=target?.startsWith('/')&&!target.startsWith('//')&&!target.includes('\\')?target:null;
- return <Page narrow title={t('Review before confirming')} description={t('Nothing is published or sent until you confirm here.')}><p><Link href="/mcp/drafts">{t('Review agent drafts')}</Link></p>{error&&<Status error>{error}</Status>}{state.error?<DraftError error={state.error} retry={()=>setV(x=>x+1)}/>:!d?<Status>{t('Loading…')}</Status>:<div className={s.stack}><section className={s.panel}><h2>{t(`Agent action: ${d.kind}`)}</h2><p className={s.draftAgent}><Bot size={15} aria-hidden />{t('Prepared by')} <bdi>{d.agentName ?? t('MCP client')}</bdi></p><p className={s.clientNameNote}>{t('Client name is supplied by the connected app.')}</p><p>{t(`Agent status: ${d.status}`)}</p><p>{t('Expires: {date}',{date:f.formatDateTime(d.expiresAt)})}</p><Fields value={d.payload}/></section>{active?<section className={s.panel}><p>{t('Confirming applies this change to your account. Messages will be sent and public content will be published as shown.')}</p><div className={s.actions}><button className="button primary" disabled={busy||edit!==null} onClick={()=>act('confirm')}>{t('Confirm and apply')}</button><button className="button" disabled={busy} onClick={()=>act('reject')}>{t('Reject draft')}</button><button className="button" disabled={busy} onClick={()=>setEdit(edit===null?JSON.stringify(d.payload,null,2):null)}>{t(edit===null?'Edit details':'Cancel editing')}</button></div>{edit!==null&&<><label className={s.field}>{t('Draft details (JSON)')}<textarea dir="ltr" value={edit} onChange={e=>setEdit(e.target.value)}/></label><button className="button" disabled={busy} onClick={()=>act('save')}>{t('Save draft changes')}</button><p>{t('Save your changes, then review the updated draft before confirming.')}</p></>}</section>:<Status>{t(d.status==='pending'?'This draft has expired. Ask your assistant to prepare a new one.':d.status==='published'?'This change has already been applied.':'This draft is closed.')}</Status>}{link&&<Link className="button primary" href={link}>{t('View result')}</Link>}</div>}</Page>;
+ return (
+  <Page narrow title={t('Review before confirming')} description={t('Nothing is published or sent until you confirm here.')}>
+   <p><Link href="/mcp/drafts">{t('Review agent drafts')}</Link></p>
+   {error&&<Status error>{error}</Status>}
+   {state.error ? <DraftError error={state.error} retry={()=>setV(x=>x+1)}/> : !d ? <Status>{t('Loading…')}</Status> : (
+    <div className={s.stack}>
+     <section className={s.panel}>
+      <h2>{t(`Agent action: ${d.kind}`)}</h2>
+      <p className={s.draftAgent}><Bot size={15} aria-hidden />{t('Prepared by')} <bdi>{d.agentName ?? t('MCP client')}</bdi></p>
+      <p className={s.clientNameNote}>{t('Client name is supplied by the connected app.')}</p>
+      <p>{t(`Agent status: ${d.status}`)}</p>
+      <p>{t('Expires: {date}',{date:f.formatDateTime(d.expiresAt)})}</p>
+      <Fields value={d.payload}/>
+     </section>
+     {active ? (
+      <section className={s.panel}>
+       <p>{t(deletion ? 'Confirming permanently deletes this project, its images, votes and analytics. Existing project updates stay but are unlinked.' : 'Confirming applies this change to your account. It will be published only as shown.')}</p>
+       <div className={s.actions}>
+        <button className="button primary" disabled={busy||edit!==null} onClick={()=>act('confirm')}>{t(deletion ? 'Confirm project deletion' : 'Confirm and apply')}</button>
+        <button className="button" disabled={busy} onClick={()=>act('reject')}>{t('Reject draft')}</button>
+        {!deletion && <button className="button" disabled={busy} onClick={()=>setEdit(edit===null?JSON.stringify(d.payload,null,2):null)}>{t(edit===null?'Edit details':'Cancel editing')}</button>}
+       </div>
+       {edit!==null&&<><label className={s.field}>{t('Draft details (JSON)')}<textarea dir="ltr" value={edit} onChange={e=>setEdit(e.target.value)}/></label><button className="button" disabled={busy} onClick={()=>act('save')}>{t('Save draft changes')}</button><p>{t('Save your changes, then review the updated draft before confirming.')}</p></>}
+      </section>
+     ) : <Status>{t(d.status==='pending'?'This draft has expired. Ask your assistant to prepare a new one.':d.status==='published'?'This change has already been applied.':'This draft is closed.')}</Status>}
+     {link&&<Link className="button primary" href={link}>{t('View result')}</Link>}
+    </div>
+   )}
+  </Page>
+ );
 }

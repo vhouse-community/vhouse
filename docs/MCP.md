@@ -1,6 +1,6 @@
 # vhouse MCP
 
-Open `/mcp` (or the existing `/submit/mcp` shortcut) to connect an assistant, see example requests, manage connections, and review agent drafts. Interface text, consent, dates and task examples support Persian and English. Member content retains its original language and direction.
+Open `/mcp` (or the existing `/submit/mcp` shortcut) to connect an assistant, manage connections, and review agent drafts. MCP is limited to a member’s own projects and profile. Interface text, consent, dates and task examples support Persian and English. Member content retains its original language and direction.
 
 ## Connect
 
@@ -19,7 +19,7 @@ API-key clients use the standard HTTP Authorization header. For example:
 }
 ```
 
-The API stores only a SHA-256 hash of each key. Keys expire after 90 days and can be individually revoked in `/mcp`; the list shows their names, scopes, last use and expiry, never their secrets. `vhouse:read` and `vhouse:draft` are enabled for a new key. `vhouse:private` is optional and grants access to the owner's inbox and notifications. Use a separate key per agent so draft history shows which named key prepared each change. OAuth remains available, and keys do not replace OAuth consent for OAuth clients.
+The API stores only a SHA-256 hash of each key. Keys expire after 90 days and can be individually revoked in `/mcp`; the list shows their names, scope, last use and expiry, never their secrets. Every new key receives the single `vhouse:manage` scope, limited to the member’s own projects and profile. There are no separate private-content or community permissions. Use a separate key per agent so draft history shows which named key prepared each change. OAuth remains available. Existing keys with older scopes must be replaced, and OAuth clients may need to reconnect once to request the new scope.
 
 The official TypeScript SDK v2 handles protocol negotiation, discovery, tool validation and Streamable HTTP. Modern requests use JSON replies; the SDK supports 2025 clients through its stateless legacy transport, which may reply with SSE. The dedicated Next.js route passes protocol and authentication headers and streams responses. Production Caddy can route `/api/mcp` directly to the bundled API.
 
@@ -29,9 +29,7 @@ Scopes:
 
 | Scope | Permission |
 | --- | --- |
-| `vhouse:read` | Public content, your profile, projects, analytics and agent drafts |
-| `vhouse:private` | Your private inbox and notifications; separate consent |
-| `vhouse:draft` | Prepare changes for browser review; cannot publish or confirm |
+| `vhouse:manage` | Read your own projects and profile, and prepare project or profile changes for your review |
 
 Discovery URLs:
 
@@ -43,21 +41,21 @@ The metadata and canonical resource URL use `APP_ORIGIN`. Keep it equal to the e
 
 ## Tools and approval
 
-Read tools: `read_projects`, `read_feed`, `read_article`, `read_articles`, `read_groups`, `read_makers`, `read_setups`, `read_thread`, `read_my_profile`, `read_dashboard`, `read_my_drafts`, and (with private access) `read_messages`, `read_notifications`.
+Read tools: `read_my_projects`, `read_my_project`, `read_my_profile`.
 
-Prepare tools: `prepare_project`, `prepare_project_update`, `prepare_post`, `prepare_reply`, `prepare_profile`, `prepare_group`, `prepare_group_post`, `prepare_article`, `prepare_setup`, `prepare_message`, `prepare_follow`, `prepare_bookmark`, `prepare_membership`, `prepare_project_vote`, `prepare_post_vote`, `prepare_reply_vote`, `prepare_setup_vote`, `prepare_report`.
+Prepare tools: `prepare_project`, `prepare_project_update`, `prepare_project_delete`, `prepare_profile`.
 
-Tools advertise the scope they require. Calling a tool without its scope returns an OAuth scope challenge, allowing OAuth clients to request additional permission. With a static API key, create a new key with the needed scope; private data is never returned before that permission is granted.
+All tools require `vhouse:manage`. Project reads return only projects the authenticated member owns or co-owns. Profile reads return only that member’s public profile fields; email and other account data are excluded. MCP has no tools for feeds, messages, notifications, groups, posts, voting, setups, analytics, or editorial content.
 
-Each prepare tool takes `requestKey` and `data`. Its schema describes the required data. Reuse the same key and payload when retrying; another payload with the same key is rejected. A stable fingerprint preserves retry identity even when a human edits a staged draft. `prepare_post` supports discussion, help and project build updates. Articles include blog, story, guide, idea and podcast types, and require editor privileges.
+Each prepare tool takes `requestKey` and `data`. Its schema describes the required data. Reuse the same key and payload when retrying; another payload with the same key is rejected. A stable fingerprint preserves retry identity even when a human edits a staged draft. Project creation and updates use the normal project validation and ownership rules. Only the primary owner can prepare a project deletion; co-owners can read and update their shared projects. A member profile is created at registration, so MCP can read and update it but cannot create or delete the account.
 
-Preparing returns an owner-only review URL. It does not publish content, update a profile, join a group, vote, or send a message. Draft history keeps the owner and OAuth client ID or API-key identity, and shows the registered MCP client name or API-key name so the member can tell which connected app or agent prepared the change, including after approval. OAuth client names are supplied by the app and are not verified vendor identities. Published content remains attributed to the member who reviewed and approved it. Drafts expire after seven days. The browser review screen shows the payload, supports editing or rejecting it, and requires explicit confirmation. Edits increment a revision so an old confirmation cannot apply new content unseen. Confirmation rechecks current permissions and uses the existing API handlers inside the same transaction that marks the draft applied. Retrying confirmation returns the recorded result without repeating the action. There is deliberately no MCP confirmation tool.
+Preparing returns an owner-only review URL. It does not change a project or profile until the member confirms in the browser. Draft history shows the registered MCP client name or API-key name so the member can tell which connected app or agent prepared the change. OAuth client names are supplied by the app and are not verified vendor identities. Changes remain attributed to the member who reviewed and approved them. Drafts expire after seven days. The browser review screen supports editing or rejecting a draft and requires explicit confirmation. Project deletion is clearly labeled and names the project before confirmation. Confirmation rechecks ownership and uses the existing API handlers inside the same transaction that marks the draft applied. There is deliberately no MCP confirmation tool.
 
-Hints appear in relevant project, community, profile, group, article, setup and message pages. Only site operators with existing editorial permissions can publish articles through review. Payments, subscriptions, bulk moderation and newsletter dispatch are not exposed as MCP actions.
+Agent hints and example requests appear only on project and profile pages. Existing pending drafts for other action types are hidden and cannot be edited or confirmed through the agent review routes.
 
 ## Production setup
 
-These routes live in **this checkout's `apps/api`**. The separately versioned `vhouse-backend` checkout must not be used as their upstream until it includes the same implementation and migrations. `docker-compose.dev.yml` uses the bundled API. For a self-contained production deployment, use `compose.fullstack.yaml` with this checkout's API.
+The MCP and project-delete implementations are kept in both **this checkout's `apps/api`** and the standalone `vhouse-backend` checkout. Keep their API and OAuth changes aligned when deploying either configuration. `docker-compose.dev.yml` uses the bundled API. For a self-contained production deployment, use `compose.fullstack.yaml` with this checkout's API.
 
 1. Apply `20261205000000_agent_oauth_drafts`, `20261205000001_agent_request_fingerprint` and `20261205000002_agent_api_keys` with the normal migration command.
 2. Generate production keys outside the repository: `node scripts/oauth-keys.mjs /private/path/oauth.env`. The helper creates the file with mode 0600 and refuses to overwrite an existing file.
@@ -69,11 +67,11 @@ The current limiter is per-process/per-IP, shared with other API writes. Multipl
 
 ## Verification
 
-`apps/api/test/agent.test.ts` exercises real authorization-code/PKCE exchange, connection through the official MCP client SDK, scoped tool discovery and challenges, owner isolation, browser-only approval, editing revisions, retries after edits, rejected drafts, refresh rotation, revocation, project ownership, editor restrictions, and every prepare action family against an isolated SQLite database. Docker development also checks real OAuth and MCP requests through Next.js against PostgreSQL. API and web type/build checks cover both sides.
+Inspect `tools/list` after connecting: it should contain exactly the three read tools and four prepare tools listed above. Project reads and writes are restricted to the authenticated member; project deletion is limited to the primary owner and requires browser confirmation. Reconnect older OAuth clients and replace keys that do not carry `vhouse:manage`.
 
 ## راهنمای کوتاه فارسی
 
-در صفحهٔ `/mcp` می‌توانید با OAuth وصل شوید یا برای هر ایجنت یک کلید API بسازید. کلید فقط یک‌بار نمایش داده می‌شود؛ آن را در هدر `Authorization: Bearer ...` تنظیم کنید. دسترسی پیام خصوصی اختیاری است و هر کلید را جداگانه می‌توانید لغو کنید. از ایجنت بخواهید کار موردنظر را آماده کند، سپس پیوند بررسی را باز کنید. تا زمانی که در سایت «تأیید و اعمال تغییر» را نزنید، چیزی منتشر یا ارسال نمی‌شود.
+در صفحهٔ `/mcp` می‌توانید با OAuth وصل شوید یا برای هر ایجنت یک کلید API بسازید. کلید فقط یک‌بار نمایش داده می‌شود؛ آن را در هدر `Authorization: Bearer ...` تنظیم کنید. ایجنت فقط پروژه‌ها و پروفایل خودتان را می‌خواند و می‌تواند تغییرات پروژه یا پروفایل را برای بررسی آماده کند. حذف پروژه فقط برای مالک اصلی ممکن است و به تأیید در سایت نیاز دارد. تا وقتی تغییر را در سایت تأیید نکنید، اعمال نمی‌شود. کلیدهای قدیمی را با کلید تازه جایگزین کنید و اتصال OAuth را دوباره برقرار کنید.
 
 ## Blog
 

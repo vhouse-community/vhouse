@@ -1,5 +1,4 @@
 "use client";
-import { AgentHint } from "./agent-hint";
 
 import { useState } from "react";
 import Image from "next/image";
@@ -61,7 +60,6 @@ export function Community({ kind, projectSlug }: { kind: keyof typeof boards; pr
 
   return (
     <div className={`shell ${forum.page}`}>
-      <AgentHint task={kind === "update" ? "update" : "post"} />
       <header className={forum.header}><div><h1>{t(copy.title)}</h1><p>{t(copy.description)}</p></div></header>
       <HubNav />
       <JoinBanner signedIn={Boolean(session.data)} returnTo={destination} artwork="/sections/community-v2.webp" />
