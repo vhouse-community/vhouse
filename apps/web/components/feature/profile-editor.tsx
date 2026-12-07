@@ -2,8 +2,10 @@
 
 import { useTranslator } from "../ui/locale-provider";
 import Link from "next/link";
-import { useState, type FormEvent } from "react";
+import Image from "next/image";
+import { useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { ApiError, api } from "../../lib/api";
+import { AvatarPreparationError, prepareAvatar } from "../../lib/prepare-avatar";
 import { availabilityLabels, type Availability, type Maker } from "../../lib/types";
 import { Back, Page, Status, useResource } from "./shared";
 import { FilterSelect } from "../ui/select";
@@ -20,10 +22,37 @@ function ProfileForm({ maker }: { maker: Maker }) {
   const [lookingFor, setLookingFor] = useState(maker.lookingFor ?? "");
   const [availability, setAvailability] = useState<Availability>(maker.availability ?? "not_looking");
   const [contactUrl, setContactUrl] = useState(maker.contactUrl ?? "");
+  const [avatarMime, setAvatarMime] = useState<string | null>(maker.avatarMimeType ?? null);
+  const [avatarOwner, setAvatarOwner] = useState(maker.handle);
+  const [avatarDraft, setAvatarDraft] = useState<{ data: string; url: string } | null>(null);
+  const [avatarRemoved, setAvatarRemoved] = useState(false);
+  const [avatarPending, setAvatarPending] = useState(false);
+  const [avatarNotice, setAvatarNotice] = useState("");
+  const avatarInput = useRef<HTMLInputElement>(null);
   const [pending, setPending] = useState(false);
   const [saved, setSaved] = useState(false);
   const [failure, setFailure] = useState("");
   const [sessionExpired, setSessionExpired] = useState(false);
+
+  const avatarPreview = avatarDraft?.url
+    ?? (!avatarRemoved && avatarMime ? `/api/makers/${encodeURIComponent(avatarOwner)}/avatar` : undefined);
+
+  async function chooseAvatar(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.currentTarget.files?.[0];
+    event.currentTarget.value = "";
+    if (!file) return;
+    setAvatarNotice("");
+    setAvatarPending(true);
+    setSaved(false);
+    try {
+      setAvatarDraft(await prepareAvatar(file));
+      setAvatarRemoved(false);
+    } catch (error) {
+      setAvatarNotice(error instanceof AvatarPreparationError ? t(error.message) : t("Could not open this image."));
+    } finally {
+      setAvatarPending(false);
+    }
+  }
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -34,7 +63,10 @@ function ProfileForm({ maker }: { maker: Maker }) {
     try {
       const profile = await api<Maker>("/auth/me", {
         method: "PATCH",
-        body: JSON.stringify({ name, handle, bio, skills, lookingFor, availability, contactUrl }),
+        body: JSON.stringify({
+          name, handle, bio, skills, lookingFor, availability, contactUrl,
+          avatar: avatarRemoved ? null : avatarDraft ? { data: avatarDraft.data } : undefined,
+        }),
       });
       setName(profile.name);
       setHandle(profile.handle);
@@ -43,6 +75,10 @@ function ProfileForm({ maker }: { maker: Maker }) {
       setLookingFor(profile.lookingFor ?? "");
       setAvailability(profile.availability ?? "not_looking");
       setContactUrl(profile.contactUrl ?? "");
+      setAvatarMime(profile.avatarMimeType ?? null);
+      setAvatarOwner(profile.handle);
+      setAvatarDraft(null);
+      setAvatarRemoved(false);
       setSaved(true);
     } catch (error) {
       if (error instanceof ApiError && error.status === 401) {
@@ -60,6 +96,29 @@ function ProfileForm({ maker }: { maker: Maker }) {
 
   return (
     <form className={styles.form} method="post" onSubmit={save} onChange={() => setSaved(false)}>
+      <div className={styles.avatarField}>
+        <span className={styles.avatarPreview} aria-hidden="true">
+          {avatarPreview
+            ? <Image src={avatarPreview} alt="" width={96} height={96} unoptimized />
+            : Array.from(name.trim())[0]}
+        </span>
+        <div className={styles.avatarFieldBody}>
+          <strong>{t("Profile photo")}</strong>
+          <div className={styles.avatarFieldActions}>
+            <input ref={avatarInput} type="file" accept="image/png,image/jpeg,image/webp" hidden
+              onChange={chooseAvatar} disabled={pending || avatarPending} />
+            <button type="button" className="button" onClick={() => avatarInput.current?.click()} disabled={pending || avatarPending}>
+              {avatarPending ? t("Preparing photo…") : t("Change photo")}
+            </button>
+            {avatarPreview && (
+              <button type="button" className="button" disabled={pending || avatarPending}
+                onClick={() => { setAvatarDraft(null); setAvatarRemoved(true); setSaved(false); }}>{t("Remove photo")}</button>
+            )}
+          </div>
+          <small>{t("PNG, JPEG or WebP")}</small>
+          {avatarNotice && <Status error>{avatarNotice}</Status>}
+        </div>
+      </div>
       <label>{t("Display name")}
         <input name="name" autoComplete="name" dir="auto" minLength={2} maxLength={80} required
           readOnly={pending} value={name} onChange={(event) => setName(event.target.value)} />

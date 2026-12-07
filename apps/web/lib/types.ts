@@ -38,6 +38,7 @@ export interface Maker {
   lookingFor?: string;
   availability?: Availability;
   contactUrl?: string;
+  avatarMimeType?: string | null;
   name: string;
   handle: string;
   bio: string;

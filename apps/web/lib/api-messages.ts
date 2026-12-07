@@ -19,6 +19,7 @@ const messages: Record<string, string> = {
   "تصاویر پروژه تغییر کرده‌اند. صفحه را تازه کن.": "The product images changed. Refresh and try again.",
   "تصویر انتخاب‌شده متعلق به این پروژه نیست یا تکراری است.": "An image is duplicated or belongs to another product.",
   "تصویر باید WebP یا JPEG معتبر و حداکثر ۵۱۲ کیلوبایت باشد.": "Use a valid WebP or JPEG image up to 512 KB.",
+  "عکس پروفایل باید WebP یا JPEG معتبر و حداکثر ۲۵۶ کیلوبایت باشد.": "Use a valid WebP or JPEG photo up to 256 KB.",
   "تنها سازنده می‌تواند پروژه را ویرایش کند.": "Only the product owner can edit it.",
   "تنها سازنده می‌تواند پیشرفت پروژه را ثبت کند.": "Only the product owner can post a build update.",
   "توضیحات باید ۱۰ تا ۴۰۰۰ نویسه داشته باشد.": "Enter a description between 10 and 4,000 characters.",
