@@ -373,6 +373,7 @@
   overflow-wrap: anywhere;
   margin-block: 14px;
   line-height: 1.95;
+  unicode-bidi: plaintext;
 }
 
 .stack {

@@ -42,7 +42,7 @@ export function Page({ title, description, action, label, beforeHeading, artwork
       <header className={artwork ? `${styles.heading} ${styles.illustratedHeading}` : styles.heading}>
         <div>
           {label && <div className={styles.headingLabel}>{label}</div>}
-          <h1 dir="auto">{title}</h1>
+          <h1><bdi>{title}</bdi></h1>
           {description && <p>{description}</p>}
           {artwork && action && <div className={styles.illustratedAction}>{action}</div>}
         </div>

@@ -128,7 +128,7 @@ export function ProjectDetail({ slug, initialProject }: { slug: string; initialP
           <ProjectGallery key={project.slug} project={project} />
           <div className={styles.productDescription}>
             <h2>{t("About the project")}</h2>
-            <p className={styles.longText} dir="auto">{project.description}</p>
+            <p className={styles.longText}>{project.description}</p>
             {project.tags.length > 0 && <Tags tags={project.tags} />}
           </div>
           <ProjectDemo project={project} />

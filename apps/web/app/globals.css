@@ -351,6 +351,10 @@ input:user-invalid, textarea:user-invalid { border-color: var(--orange); }
   --mono: "Vazirmatn Variable", var(--font-geist-mono), monospace;
 }
 
+/* Resolve mixed Persian/Latin text line by line instead of letting one Latin
+   word at the start flip a whole paragraph (and its list dashes) to LTR. */
+[dir="auto"] { unicode-bidi: plaintext; }
+
 .header-tools .language-switcher {
   flex: 0 0 56px;
   inline-size: 56px;
