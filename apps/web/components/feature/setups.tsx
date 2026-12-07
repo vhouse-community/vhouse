@@ -9,6 +9,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState, type FormEvent } from "react";
 import { api, ApiError } from "../../lib/api";
+import { textDirection } from "../../lib/text-direction";
 import { setupExamples, type SetupExample } from "../../lib/setup-examples";
 import { setupCategories, type Setup, type SetupLink, type SetupCategory, type SetupPage, type SetupSort, type SetupSummary, type SetupVoteResult } from "../../lib/setups";
 import { type Maker } from "../../lib/types";
@@ -478,7 +479,7 @@ export function SetupDetail({ id, initialSetup }: { id: string; initialSetup: Se
             <header className={styles.entryHeader}>
               <CategoryLabel category={entry.category} />
               <h1 dir="auto">{entry.title}</h1>
-              <p dir="auto">{entry.summary}</p>
+              <p dir={textDirection(entry.summary)}>{entry.summary}</p>
               <div className={styles.cardFooter}>
                 <SetupByline setup={entry} />
                 <div className={styles.entryActions}>
@@ -491,7 +492,7 @@ export function SetupDetail({ id, initialSetup }: { id: string; initialSetup: Se
             </header>
             {entry.outcome && <section className={styles.entrySection} aria-labelledby="setup-result">
               <h2 id="setup-result">{t("What was built")}</h2>
-              <p dir="auto">{entry.outcome}</p>
+              <p dir={textDirection(entry.outcome)}>{entry.outcome}</p>
             </section>}
             {entry.tools && <section className={styles.entrySection} aria-labelledby="setup-tools">
               <h2 id="setup-tools">{t("Skills and tools")}</h2>
@@ -499,7 +500,7 @@ export function SetupDetail({ id, initialSetup }: { id: string; initialSetup: Se
             </section>}
             <section className={styles.entrySection} aria-labelledby="setup-workflow">
               <h2 id="setup-workflow">{t("How to use it")}</h2>
-              <p dir="auto">{entry.workflow}</p>
+              <p dir={textDirection(entry.workflow)}>{entry.workflow}</p>
             </section>
             {entry.prompt && <PromptBlock prompt={entry.prompt} />}
             <SetupLinks links={entry.links} />

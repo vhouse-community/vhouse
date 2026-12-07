@@ -7,6 +7,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowUpRight, Github } from "lucide-react";
 import { api } from "../../lib/api";
 import { compareProjectRank, getProjectLevel, hotProjects, monthlyLeader, rankProjects } from "../../lib/project-ranking";
+import { textDirection } from "../../lib/text-direction";
 import { projectOwners, stageLabels, type Maker, type Post, type Project } from "../../lib/types";
 import { FilterSelect } from "../ui/select";
 import { LevelCrest } from "../ranking/level-crest";
@@ -128,7 +129,7 @@ export function ProjectDetail({ slug, initialProject }: { slug: string; initialP
           <ProjectGallery key={project.slug} project={project} />
           <div className={styles.productDescription}>
             <h2>{t("About the project")}</h2>
-            <p className={styles.longText}>{project.description}</p>
+            <p className={styles.longText} dir={textDirection(project.description)}>{project.description}</p>
             {project.tags.length > 0 && <Tags tags={project.tags} />}
           </div>
           <ProjectDemo project={project} />
