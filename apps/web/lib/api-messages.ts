@@ -4,6 +4,7 @@ const messages: Record<string, string> = {
   "اطلاعات واردشده درست نیست.": "Check the information you entered.",
   "ایمیل یا گذرواژه درست نیست.": "The email or password is incorrect.",
   "این ایمیل یا نام کاربری قبلاً ثبت شده است.": "This email or username is already registered.",
+  "این نام کاربری قبلاً استفاده شده است.": "This username is already taken.",
   "این تصویر پیدا نشد.": "Image not found.",
   "این سازنده پیدا نشد.": "Builder not found.",
   "این پروژه پیدا نشد.": "Product not found.",

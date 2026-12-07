@@ -14,6 +14,7 @@ const loginHref = "/login?next=%2Fprofile%2Fedit";
 function ProfileForm({ maker }: { maker: Maker }) {
   const t = useTranslator();
   const [name, setName] = useState(maker.name);
+  const [handle, setHandle] = useState(maker.handle);
   const [bio, setBio] = useState(maker.bio);
   const [skills, setSkills] = useState(maker.skills ?? "");
   const [lookingFor, setLookingFor] = useState(maker.lookingFor ?? "");
@@ -33,9 +34,10 @@ function ProfileForm({ maker }: { maker: Maker }) {
     try {
       const profile = await api<Maker>("/auth/me", {
         method: "PATCH",
-        body: JSON.stringify({ name, bio, skills, lookingFor, availability, contactUrl }),
+        body: JSON.stringify({ name, handle, bio, skills, lookingFor, availability, contactUrl }),
       });
       setName(profile.name);
+      setHandle(profile.handle);
       setBio(profile.bio);
       setSkills(profile.skills ?? "");
       setLookingFor(profile.lookingFor ?? "");
@@ -46,7 +48,7 @@ function ProfileForm({ maker }: { maker: Maker }) {
       if (error instanceof ApiError && error.status === 401) {
         setSessionExpired(true);
         setFailure(t("Sign in again to save changes."));
-      } else if (error instanceof ApiError && error.status === 400) {
+      } else if (error instanceof ApiError && (error.status === 400 || error.status === 409)) {
         setFailure(error.message);
       } else {
         setFailure(t("Changes could not be saved. Try again."));
@@ -62,6 +64,11 @@ function ProfileForm({ maker }: { maker: Maker }) {
         <input name="name" autoComplete="name" dir="auto" minLength={2} maxLength={80} required
           readOnly={pending} value={name} onChange={(event) => setName(event.target.value)} />
       </label>
+      <label>{t("Username")}
+        <input name="handle" autoComplete="username" dir="ltr" pattern="[a-zA-Z0-9_\-]{3,32}" minLength={3} maxLength={32} required
+          readOnly={pending} value={handle} onChange={(event) => setHandle(event.target.value)} aria-describedby="profile-handle-hint" />
+      </label>
+      <small id="profile-handle-hint">{t("3–32 letters, numbers, hyphens, or underscores")}</small>
       <label>{t("Short description")}
         <textarea name="bio" dir="auto" maxLength={500} aria-describedby="profile-bio-hint"
           readOnly={pending} value={bio} onChange={(event) => setBio(event.target.value)} />
@@ -89,7 +96,7 @@ function ProfileForm({ maker }: { maker: Maker }) {
       {saved && <Status>{t("Profile saved.")}</Status>}
       <div className={styles.actions}>
         <button className="button primary" type="submit" disabled={pending}>{pending ? t("Saving…") : t("Save changes")}</button>
-        <Link className="button" href={`/makers/${encodeURIComponent(maker.handle)}`}>{t("View public profile")}</Link>
+        <Link className="button" href={`/makers/${encodeURIComponent(handle)}`}>{t("View public profile")}</Link>
         {sessionExpired && <Link className="button" href={loginHref}>{t("Sign in again")}</Link>}
       </div>
     </form>

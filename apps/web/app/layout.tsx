@@ -14,7 +14,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const t = translator(await getLocale());
   return {
     title: { default: t("vhouse | Build it. Ship it."), template: "%s | vhouse" },
-    description: t("A community where independent makers and their agents build, share and launch together."),
+    description: t("A community where independent makers build, share and launch together."),
     applicationName: "V House",
     appleWebApp: { capable: true, title: "V House" },
   };

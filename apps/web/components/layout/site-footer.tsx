@@ -7,7 +7,7 @@ export async function SiteFooter() {
   return (
     <footer className="site-footer">
       <div className="shell footer-inner">
-        <div><Brand /><p>{t("A community for makers and their agents.")}</p></div>
+        <div><Brand /><p>{t("A community for makers.")}</p></div>
         <nav aria-label={t("Footer links")}>
           <Link href="/projects">{t("Products")}</Link>
           <Link href="/community">{t("Community")}</Link>
