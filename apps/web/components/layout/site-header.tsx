@@ -75,14 +75,6 @@ export function SiteHeader() {
             <Link className="button primary header-submit" href="/submit" aria-label={t("List a product")}><span className="header-submit-full">{t("List a product")}</span><span className="header-submit-compact" aria-hidden>{t("List")}</span><ArrowUpRight size={15} aria-hidden /></Link>
           </div>
         </div>
-        <div className="header-agent-strip">
-          <div className="shell header-agent-strip-inner">
-            <span>{t("Makers + agents")}</span>
-            <Link href="/mcp" aria-current={path === "/mcp" ? "page" : path.startsWith("/mcp/") ? "location" : undefined}>
-              <Bot size={17} aria-hidden /><span>{t("Connect your agent")}</span><ArrowUpRight size={14} aria-hidden />
-            </Link>
-          </div>
-        </div>
         {search && <CommandSearch trigger={searchTrigger} onClose={() => setSearch(false)} />}
       </header>
       <MobileNavigation path={path} />

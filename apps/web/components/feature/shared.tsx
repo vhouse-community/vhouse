@@ -42,7 +42,7 @@ export function Page({ title, description, action, label, beforeHeading, artwork
       <header className={artwork ? `${styles.heading} ${styles.illustratedHeading}` : styles.heading}>
         <div>
           {label && <div className={styles.headingLabel}>{label}</div>}
-          <h1 dir="auto">{title}</h1>
+          <h1><bdi>{title}</bdi></h1>
           {description && <p>{description}</p>}
           {artwork && action && <div className={styles.illustratedAction}>{action}</div>}
         </div>
@@ -106,7 +106,9 @@ export function MakerLink({ maker }: { maker: Project["maker"] }) {
 }
 
 export function MakerAvatar({ maker, className }: { maker: Project["maker"]; className: string }) {
-  const portrait = demoAvatar(maker.handle);
+  const portrait = maker.avatarMimeType
+    ? `/api/makers/${encodeURIComponent(maker.handle)}/avatar`
+    : demoAvatar(maker.handle);
   return (
     <span className={className} aria-hidden="true">
       {portrait ? <Image src={portrait} width={96} height={96} alt="" unoptimized /> : Array.from(maker.name.trim())[0]}

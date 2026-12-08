@@ -401,6 +401,30 @@
   gap: 15px;
 }
 
+.avatarField {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.avatarPreview {
+  display: grid;
+  place-items: center;
+  inline-size: 84px;
+  block-size: 84px;
+  flex: none;
+  overflow: hidden;
+  border-radius: 50%;
+  background: #252037;
+  color: #c4acff;
+  font-size: 1.7rem;
+  font-weight: 750;
+}
+.avatarPreview > img { inline-size: 100%; block-size: 100%; object-fit: cover; }
+.avatarFieldBody { display: grid; gap: 8px; min-inline-size: 0; }
+.avatarFieldActions { display: flex; flex-wrap: wrap; gap: 8px; }
+.avatarFieldBody small { color: var(--muted); }
+
 .form label {
   display: grid;
   gap: 6px;

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ArrowUpRight, ChartNoAxesCombined, Github, HandHelping, Lightbulb, Link2, MessagesSquare } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { api, ApiError } from "../../lib/api";
+import { textDirection } from "../../lib/text-direction";
 import { postTopicLabels, type Maker, type Post, type Reply, type ReplyPage } from "../../lib/types";
 import { MakerAvatar, MakerLink, OpenSourceBadge, Status, useResource } from "./shared";
 import styles from "./feature.module.css";
@@ -71,7 +72,7 @@ export function PostCard({ post, session, returnTo, projectPage = false, timelin
           <TopicIcon aria-hidden size={14} />{label}
         </div>
         {timeline && title}
-        <p className={timeline ? forum.body : styles.longText} dir="auto">{post.body}</p>
+        <p className={timeline ? forum.body : styles.longText} dir={textDirection(post.body)}>{post.body}</p>
         {project}
         <PostActions id={post.id}/>
         {detail ? (

@@ -47,10 +47,15 @@ jobs:
           gh api "repos/vhouse-community/vhouse/$runs&head_sha=$WEB_SHA" |
             jq -e --arg sha "$WEB_SHA" 'any(.workflow_runs[]; .head_sha == $sha)' >/dev/null ||
             { echo "::error::Frontend main revision needs successful CI."; exit 1; }
-          curl --fail --silent --show-error --max-time 20 \
-            "https://api.github.com/repos/vhouse-community/vhouse-backend/$runs&head_sha=$api_sha" |
-            jq -e --arg sha "$api_sha" 'any(.workflow_runs[]; .head_sha == $sha)' >/dev/null ||
-            { echo "::error::Backend main revision needs successful CI. Run the deployment again after backend CI passes."; exit 1; }
+          backend_ci() {
+            curl --fail --silent --show-error --max-time 20 "$@" \
+              "https://api.github.com/repos/vhouse-community/vhouse-backend/$runs&head_sha=$api_sha" |
+              jq -e --arg sha "$api_sha" 'any(.workflow_runs[]; .head_sha == $sha)' >/dev/null
+          }
+          backend_ci -H "Authorization: Bearer $GH_TOKEN" ||
+            backend_ci ||
+            { sleep 20; backend_ci; } ||
+            { echo "::error::Backend main revision needs successful CI or the GitHub API is rate limited. Run the deployment again after backend CI passes."; exit 1; }
 
           printf 'web_sha=%s\napi_sha=%s\n' "$WEB_SHA" "$api_sha" >> "$GITHUB_OUTPUT"
           printf '### Revisions awaiting production approval\n\n- Frontend: `%s`\n- Backend: `%s`\n' \

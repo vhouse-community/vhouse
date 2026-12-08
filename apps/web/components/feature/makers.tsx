@@ -6,6 +6,7 @@ import { ArrowUpRight, FolderOpen, MessageSquare, Pencil, Search } from "lucide-
 import Link from "next/link";
 import { useState } from "react";
 import { availabilityLabels, postTopicLabels, type Maker, type MakerPageData, type PostKind } from "../../lib/types";
+import { textDirection } from "../../lib/text-direction";
 import { LoadError, Back, isApiStatus, normalizeSearch, MakerAvatar, ProjectCard, Status, useResource } from "./shared";
 import { ProjectGrid } from "./project-grid";
 import { AiStackList } from "./ai-stack";
@@ -58,7 +59,7 @@ export function Makers() {
                   </div>
                   <ArrowUpRight className={styles.cardArrow} size={18} aria-hidden />
                 </div>
-                {maker.bio && <p className={styles.cardBio} dir="auto">{maker.bio}</p>}
+                {maker.bio && <p className={styles.cardBio} dir={textDirection(maker.bio)}>{maker.bio}</p>}
                 <CollaborationDetails maker={maker} />
                 <div className={styles.cardCounts}>
                   <span>{formatNumber(maker.projectCount)} {t(maker.projectCount === 1 ? "project" : "projects")}</span>
@@ -131,7 +132,7 @@ export function MakerDetail({ handle, initialMaker }: { handle: string; initialM
             </div>
           </div>
           {available && <span className={featureStyles.availabilityBadge}>{t(availabilityLabels[available])}</span>}
-          {maker.bio && <p className={styles.profileBio} dir="auto">{maker.bio}</p>}
+          {maker.bio && <p className={styles.profileBio} dir={textDirection(maker.bio)}>{maker.bio}</p>}
           <ProfileSocial handle={handle} viewer={session.data} contactUrl={maker.contactUrl}
             ownActions={ownProfile && <>
               <Link className="button primary" href="/profile/edit"><Pencil size={16} aria-hidden />{t("Edit profile")}</Link>
@@ -148,7 +149,7 @@ export function MakerDetail({ handle, initialMaker }: { handle: string; initialM
             </div>}
             {maker.lookingFor?.trim() && <div>
               <h2>{t("Let's build together")}</h2>
-              <p dir="auto">{maker.lookingFor}</p>
+              <p dir={textDirection(maker.lookingFor)}>{maker.lookingFor}</p>
             </div>}
             {aiStack.length > 0 && <div>
               <h2>{t("AI stack")}</h2>

@@ -2,8 +2,10 @@
 
 import { useTranslator } from "../ui/locale-provider";
 import Link from "next/link";
-import { useState, type FormEvent } from "react";
+import Image from "next/image";
+import { useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { ApiError, api } from "../../lib/api";
+import { AvatarPreparationError, prepareAvatar } from "../../lib/prepare-avatar";
 import { availabilityLabels, type AiTool, type Availability, type Maker } from "../../lib/types";
 import { Back, Page, Status, useResource } from "./shared";
 import { AiStackPicker } from "./ai-stack";
@@ -15,16 +17,44 @@ const loginHref = "/login?next=%2Fprofile%2Fedit";
 function ProfileForm({ maker }: { maker: Maker }) {
   const t = useTranslator();
   const [name, setName] = useState(maker.name);
+  const [handle, setHandle] = useState(maker.handle);
   const [bio, setBio] = useState(maker.bio);
   const [skills, setSkills] = useState(maker.skills ?? "");
   const [lookingFor, setLookingFor] = useState(maker.lookingFor ?? "");
   const [availability, setAvailability] = useState<Availability>(maker.availability ?? "not_looking");
   const [contactUrl, setContactUrl] = useState(maker.contactUrl ?? "");
   const [aiStack, setAiStack] = useState<AiTool[]>(maker.aiStack ?? []);
+  const [avatarMime, setAvatarMime] = useState<string | null>(maker.avatarMimeType ?? null);
+  const [avatarOwner, setAvatarOwner] = useState(maker.handle);
+  const [avatarDraft, setAvatarDraft] = useState<{ data: string; url: string } | null>(null);
+  const [avatarRemoved, setAvatarRemoved] = useState(false);
+  const [avatarPending, setAvatarPending] = useState(false);
+  const [avatarNotice, setAvatarNotice] = useState("");
+  const avatarInput = useRef<HTMLInputElement>(null);
   const [pending, setPending] = useState(false);
   const [saved, setSaved] = useState(false);
   const [failure, setFailure] = useState("");
   const [sessionExpired, setSessionExpired] = useState(false);
+
+  const avatarPreview = avatarDraft?.url
+    ?? (!avatarRemoved && avatarMime ? `/api/makers/${encodeURIComponent(avatarOwner)}/avatar` : undefined);
+
+  async function chooseAvatar(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.currentTarget.files?.[0];
+    event.currentTarget.value = "";
+    if (!file) return;
+    setAvatarNotice("");
+    setAvatarPending(true);
+    setSaved(false);
+    try {
+      setAvatarDraft(await prepareAvatar(file));
+      setAvatarRemoved(false);
+    } catch (error) {
+      setAvatarNotice(error instanceof AvatarPreparationError ? t(error.message) : t("Could not open this image."));
+    } finally {
+      setAvatarPending(false);
+    }
+  }
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -35,21 +65,29 @@ function ProfileForm({ maker }: { maker: Maker }) {
     try {
       const profile = await api<Maker>("/auth/me", {
         method: "PATCH",
-        body: JSON.stringify({ name, bio, skills, lookingFor, availability, contactUrl, aiStack }),
+        body: JSON.stringify({
+          name, handle, bio, skills, lookingFor, availability, contactUrl, aiStack,
+          avatar: avatarRemoved ? null : avatarDraft ? { data: avatarDraft.data } : undefined,
+        }),
       });
       setName(profile.name);
+      setHandle(profile.handle);
       setBio(profile.bio);
       setSkills(profile.skills ?? "");
       setLookingFor(profile.lookingFor ?? "");
       setAvailability(profile.availability ?? "not_looking");
       setContactUrl(profile.contactUrl ?? "");
       setAiStack(profile.aiStack ?? []);
+      setAvatarMime(profile.avatarMimeType ?? null);
+      setAvatarOwner(profile.handle);
+      setAvatarDraft(null);
+      setAvatarRemoved(false);
       setSaved(true);
     } catch (error) {
       if (error instanceof ApiError && error.status === 401) {
         setSessionExpired(true);
         setFailure(t("Sign in again to save changes."));
-      } else if (error instanceof ApiError && error.status === 400) {
+      } else if (error instanceof ApiError && (error.status === 400 || error.status === 409)) {
         setFailure(error.message);
       } else {
         setFailure(t("Changes could not be saved. Try again."));
@@ -61,10 +99,38 @@ function ProfileForm({ maker }: { maker: Maker }) {
 
   return (
     <form className={styles.form} method="post" onSubmit={save} onChange={() => setSaved(false)}>
+      <div className={styles.avatarField}>
+        <span className={styles.avatarPreview} aria-hidden="true">
+          {avatarPreview
+            ? <Image src={avatarPreview} alt="" width={96} height={96} unoptimized />
+            : Array.from(name.trim())[0]}
+        </span>
+        <div className={styles.avatarFieldBody}>
+          <strong>{t("Profile photo")}</strong>
+          <div className={styles.avatarFieldActions}>
+            <input ref={avatarInput} type="file" accept="image/png,image/jpeg,image/webp" hidden
+              onChange={chooseAvatar} disabled={pending || avatarPending} />
+            <button type="button" className="button" onClick={() => avatarInput.current?.click()} disabled={pending || avatarPending}>
+              {avatarPending ? t("Preparing photo…") : t("Change photo")}
+            </button>
+            {avatarPreview && (
+              <button type="button" className="button" disabled={pending || avatarPending}
+                onClick={() => { setAvatarDraft(null); setAvatarRemoved(true); setSaved(false); }}>{t("Remove photo")}</button>
+            )}
+          </div>
+          <small>{t("PNG, JPEG or WebP")}</small>
+          {avatarNotice && <Status error>{avatarNotice}</Status>}
+        </div>
+      </div>
       <label>{t("Display name")}
         <input name="name" autoComplete="name" dir="auto" minLength={2} maxLength={80} required
           readOnly={pending} value={name} onChange={(event) => setName(event.target.value)} />
       </label>
+      <label>{t("Username")}
+        <input name="handle" autoComplete="username" dir="ltr" pattern="[a-zA-Z0-9_\-]{3,32}" minLength={3} maxLength={32} required
+          readOnly={pending} value={handle} onChange={(event) => setHandle(event.target.value)} aria-describedby="profile-handle-hint" />
+      </label>
+      <small id="profile-handle-hint">{t("3–32 letters, numbers, hyphens, or underscores")}</small>
       <label>{t("Short description")}
         <textarea name="bio" dir="auto" maxLength={500} aria-describedby="profile-bio-hint"
           readOnly={pending} value={bio} onChange={(event) => setBio(event.target.value)} />
@@ -100,7 +166,7 @@ function ProfileForm({ maker }: { maker: Maker }) {
       {saved && <Status>{t("Profile saved.")}</Status>}
       <div className={styles.actions}>
         <button className="button primary" type="submit" disabled={pending}>{pending ? t("Saving…") : t("Save changes")}</button>
-        <Link className="button" href={`/makers/${encodeURIComponent(maker.handle)}`}>{t("View public profile")}</Link>
+        <Link className="button" href={`/makers/${encodeURIComponent(handle)}`}>{t("View public profile")}</Link>
         {sessionExpired && <Link className="button" href={loginHref}>{t("Sign in again")}</Link>}
       </div>
     </form>

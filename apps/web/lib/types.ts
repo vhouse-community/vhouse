@@ -39,6 +39,7 @@ export interface Maker {
   availability?: Availability;
   contactUrl?: string;
   aiStack?: AiTool[];
+  avatarMimeType?: string | null;
   name: string;
   handle: string;
   bio: string;
