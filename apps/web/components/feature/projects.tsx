@@ -15,6 +15,7 @@ import rankStyles from "../ranking/ranking.module.css";
 import { ProjectDemo, ProjectGallery } from "./project-demo";
 import { ProjectGrid } from "./project-grid";
 import { PostEditor } from "./forms";
+import { AiStackList } from "./ai-stack";
 import { openLinkedPost, PostCard } from "./post-card";
 import { LoadError, Back, isApiStatus, ProjectOwners, normalizeSearch, OpenSourceBadge, Page, ProjectCard, ProjectKindLabel, Status, Tags, useResource, Vote } from "./shared";
 import styles from "./feature.module.css";
@@ -140,6 +141,7 @@ export function ProjectDetail({ slug, initialProject }: { slug: string; initialP
             <div><dt>{t("Monthly revenue (self-reported)")}</dt><dd>{project.monthlyRevenue == null ? t("Not shared") : `${project.monthlyRevenue.toLocaleString()} ${project.revenueCurrency}`}</dd></div>
             <div><dt>{t("Stage")}</dt><dd>{t(stageLabels[project.stage])}</dd></div>
             <div><dt>{t("Launch date")}</dt><dd><time dateTime={project.createdAt}>{formatDate(project.createdAt)}</time></dd></div>
+            {project.aiStack && project.aiStack.length > 0 && <div><dt>{t("Built with")}</dt><dd><AiStackList items={project.aiStack} label={t("Models and agent harnesses")} /></dd></div>}
           </dl>
           <ProjectOwners project={project} showBio />
           <div className={rankStyles.detailLevel} data-level={level}>

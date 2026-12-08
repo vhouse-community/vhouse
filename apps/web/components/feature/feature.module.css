@@ -728,6 +728,9 @@
 }
 .editorSection legend { padding-inline: 7px; color: var(--ink); font-size: 1.02rem; font-weight: 750; }
 .editorSection small { font-weight: 450; }
+.stackField { display: grid; gap: 7px; min-inline-size: 0; }
+.stackField > span { font-weight: 600; }
+.stackField > small { color: var(--muted); }
 .projectEditor > button { min-height: 48px; border-radius: 13px; }
 .postExcerpt {
   display: -webkit-box;

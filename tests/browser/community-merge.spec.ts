@@ -17,6 +17,7 @@ test('unified community has one composer and refreshes the feed after publishing
   const login = await page.request.post('/api/auth/login', { data: { email: 'maker@shipir.local', password: 'ShipIR-demo-2026' } });
   expect(login.ok()).toBe(true);
   await page.goto('/community');
+  await page.getByRole('button', { name: /Share something with the community/ }).click();
   await expect(page.locator('textarea[name="body"]')).toHaveCount(1);
   const title = `Community merge regression ${Date.now()}`;
   await page.locator('#compose input[name="title"]').fill(title);
@@ -31,9 +32,10 @@ test('unified community has one composer and refreshes the feed after publishing
 test('help bookmarks redirect into the active community help tab', async ({ page }) => {
   await page.goto('/help?project=hamnevesht#compose');
   await expect(page).toHaveURL(/\/community\?tab=help&project=hamnevesht#compose$/);
-  await expect(page.getByRole('navigation', { name: 'Community sections', exact: true }).getByRole('link', { name: 'Help requests', exact: true })).toHaveAttribute('aria-current', 'page');
+  await expect(page.getByRole('button', { name: /Help requests/ })).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByRole('combobox', { name: 'Sort posts', exact: true })).toBeVisible();
   await expect(page.locator('a[href="/help"]')).toHaveCount(0);
+  await expect(page.locator('a[href="/setups"]')).toHaveCount(0);
 });
 
 test('community help includes legacy discussions tagged as help', async ({ page }) => {
@@ -47,5 +49,6 @@ test('community help includes legacy discussions tagged as help', async ({ page 
   expect(feed.items.some((item: { id: string }) => item.id === post.id)).toBe(true);
   await page.goto('/community?tab=help');
   await expect(page.getByRole('heading', { name: post.title, exact: true })).toBeVisible();
+  await page.getByRole('button', { name: /Share something with the community/ }).click();
   await expect(page.locator('textarea[name="body"]')).toHaveCount(1);
 });

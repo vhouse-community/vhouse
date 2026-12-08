@@ -4,8 +4,9 @@ import { useTranslator } from "../ui/locale-provider";
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { ApiError, api } from "../../lib/api";
-import { availabilityLabels, type Availability, type Maker } from "../../lib/types";
+import { availabilityLabels, type AiTool, type Availability, type Maker } from "../../lib/types";
 import { Back, Page, Status, useResource } from "./shared";
+import { AiStackPicker } from "./ai-stack";
 import { FilterSelect } from "../ui/select";
 import styles from "./feature.module.css";
 
@@ -19,6 +20,7 @@ function ProfileForm({ maker }: { maker: Maker }) {
   const [lookingFor, setLookingFor] = useState(maker.lookingFor ?? "");
   const [availability, setAvailability] = useState<Availability>(maker.availability ?? "not_looking");
   const [contactUrl, setContactUrl] = useState(maker.contactUrl ?? "");
+  const [aiStack, setAiStack] = useState<AiTool[]>(maker.aiStack ?? []);
   const [pending, setPending] = useState(false);
   const [saved, setSaved] = useState(false);
   const [failure, setFailure] = useState("");
@@ -33,7 +35,7 @@ function ProfileForm({ maker }: { maker: Maker }) {
     try {
       const profile = await api<Maker>("/auth/me", {
         method: "PATCH",
-        body: JSON.stringify({ name, bio, skills, lookingFor, availability, contactUrl }),
+        body: JSON.stringify({ name, bio, skills, lookingFor, availability, contactUrl, aiStack }),
       });
       setName(profile.name);
       setBio(profile.bio);
@@ -41,6 +43,7 @@ function ProfileForm({ maker }: { maker: Maker }) {
       setLookingFor(profile.lookingFor ?? "");
       setAvailability(profile.availability ?? "not_looking");
       setContactUrl(profile.contactUrl ?? "");
+      setAiStack(profile.aiStack ?? []);
       setSaved(true);
     } catch (error) {
       if (error instanceof ApiError && error.status === 401) {
@@ -84,6 +87,14 @@ function ProfileForm({ maker }: { maker: Maker }) {
           <input name="contactUrl" type="url" dir="ltr" maxLength={2048} placeholder="https://…" value={contactUrl} onChange={(event) => setContactUrl(event.target.value)} readOnly={pending} aria-describedby="public-contact-hint" />
         </label>
         <small id="public-contact-hint">{t("Anyone can see this link. Use a social profile or contact page you want to share. Leave it empty to keep it private.")}</small>
+      </fieldset>
+      <fieldset className={styles.editorSection}>
+        <legend>{t("AI stack")}</legend>
+        <div className={styles.stackField}>
+          <span id="ai-stack-label">{t("Models and agents you build with")}</span>
+          <AiStackPicker value={aiStack} onChange={setAiStack} describedBy="ai-stack-hint" disabled={pending} label={t("Models and agents you build with")} />
+          <small id="ai-stack-hint">{t("Pick from the live catalog or add your own. This appears on your public profile.")}</small>
+        </div>
       </fieldset>
       {failure && <Status error>{failure}</Status>}
       {saved && <Status>{t("Profile saved.")}</Status>}

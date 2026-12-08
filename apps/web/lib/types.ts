@@ -38,6 +38,7 @@ export interface Maker {
   lookingFor?: string;
   availability?: Availability;
   contactUrl?: string;
+  aiStack?: AiTool[];
   name: string;
   handle: string;
   bio: string;
@@ -67,6 +68,7 @@ export interface Project {
   images?: ProjectImage[];
   githubUrl?: string | null;
   tags: string[];
+  aiStack?: AiTool[];
   createdAt: string;
   maker: Maker;
   owners?: Maker[];
@@ -78,6 +80,18 @@ export interface Project {
 export function projectOwners(project: Project): Maker[] {
   return project.owners?.length ? project.owners : [project.maker];
 }
+
+export type AiToolKind = "model" | "harness" | "other";
+export interface AiTool {
+  id: string;
+  name: string;
+  kind: AiToolKind;
+}
+export const aiToolKindLabels = {
+  model: "Model",
+  harness: "Agent harness",
+  other: "Custom",
+} as const;
 
 export type PostKind = "discussion" | "help" | "update";
 

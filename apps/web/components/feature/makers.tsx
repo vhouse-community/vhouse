@@ -8,6 +8,7 @@ import { useState } from "react";
 import { availabilityLabels, postTopicLabels, type Maker, type MakerPageData, type PostKind } from "../../lib/types";
 import { LoadError, Back, isApiStatus, normalizeSearch, MakerAvatar, ProjectCard, Status, useResource } from "./shared";
 import { ProjectGrid } from "./project-grid";
+import { AiStackList } from "./ai-stack";
 import { FilterSelect } from "../ui/select";
 import featureStyles from "./feature.module.css";
 import { ProfileSocial } from "./profile-social";
@@ -113,6 +114,8 @@ export function MakerDetail({ handle, initialMaker }: { handle: string; initialM
   const skills = [...new Set(maker.skills?.split(/[,،\n]+/).map((skill) => skill.trim()).filter(Boolean))];
   const available = maker.availability && maker.availability !== "not_looking" ? maker.availability : null;
   const hasCollaboration = skills.length > 0 || Boolean(maker.lookingFor?.trim());
+  const aiStack = maker.aiStack ?? [];
+  const hasAbout = hasCollaboration || aiStack.length > 0;
   const hasContent = projects.length > 0 || posts.length > 0;
 
   return (
@@ -135,8 +138,8 @@ export function MakerDetail({ handle, initialMaker }: { handle: string; initialM
               <Link className="button" href="/submit">{t("List a product")}</Link>
             </>} />
         </div>
-        {hasCollaboration && (
-          <aside className={styles.profileAbout} aria-label={t("Collaboration needs")}>
+        {hasAbout && (
+          <aside className={styles.profileAbout} aria-label={t("About the builder")}>
             {skills.length > 0 && <div>
               <h2>{t("Skills and interests")}</h2>
               <ul className={styles.skills} role="list">
@@ -146,6 +149,10 @@ export function MakerDetail({ handle, initialMaker }: { handle: string; initialM
             {maker.lookingFor?.trim() && <div>
               <h2>{t("Let's build together")}</h2>
               <p dir="auto">{maker.lookingFor}</p>
+            </div>}
+            {aiStack.length > 0 && <div>
+              <h2>{t("AI stack")}</h2>
+              <AiStackList items={aiStack} label={t("Models and agent harnesses")} />
             </div>}
           </aside>
         )}

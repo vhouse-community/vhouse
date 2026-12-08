@@ -6,8 +6,9 @@ import { useRouter } from "next/navigation";
 import { useRef, useState, type FormEvent } from "react";
 import { Lightbulb, UserRoundPlus } from "lucide-react";
 import { api, ApiError } from "../../lib/api";
-import { projectOwners, postTopicLabels, stageLabels, type Maker, type Post, type PostTopic, type Project } from "../../lib/types";
+import { projectOwners, postTopicLabels, stageLabels, type AiTool, type Maker, type Post, type PostTopic, type Project } from "../../lib/types";
 import { Back, Page, Status, useResource } from "./shared";
+import { AiStackPicker } from "./ai-stack";
 import { FilterSelect } from "../ui/select";
 import styles from "./feature.module.css";
 import { ProjectImages, type ImageDraft } from "./project-images";
@@ -99,6 +100,7 @@ function ProjectFields({ project, currentHandle, manageOwners = true }: { projec
   const [images, setImages] = useState<ImageDraft[]>(() => (project?.images ?? []).map((image) => ({ ...image, key: image.id })));
   const [processing, setProcessing] = useState(false);
   const [coOwners, setCoOwners] = useState<Maker[]>(() => project ? projectOwners(project).filter(({ handle }) => handle !== project.maker.handle) : []);
+  const [aiStack, setAiStack] = useState<AiTool[]>(project?.aiStack ?? []);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     const { tags, ...payload } = Object.fromEntries(formValues(event));
@@ -114,7 +116,7 @@ function ProjectFields({ project, currentHandle, manageOwners = true }: { projec
     try {
       const saved = await api<Project>(project ? `/projects/${encodeURIComponent(project.slug)}` : "/projects", {
         method: project ? "PATCH" : "POST",
-        body: JSON.stringify({ ...payload, coOwnerHandles, monthlyRevenue: payload.monthlyRevenue === "" ? null : Number(payload.monthlyRevenue), category: project?.category ?? "other", kind: project?.kind ?? null, businessCategory: project?.businessCategory ?? "software", repositoryUrl: payload.repositoryUrl || null, tags: tagList,
+        body: JSON.stringify({ ...payload, coOwnerHandles, monthlyRevenue: payload.monthlyRevenue === "" ? null : Number(payload.monthlyRevenue), category: project?.category ?? "other", kind: project?.kind ?? null, businessCategory: project?.businessCategory ?? "software", repositoryUrl: payload.repositoryUrl || null, tags: tagList, aiStack,
           images: images.map((image) => "id" in image ? { id: image.id } : { data: image.data }) }),
       });
       router.push(`/projects/${encodeURIComponent(saved.slug)}`);
@@ -163,6 +165,11 @@ function ProjectFields({ project, currentHandle, manageOwners = true }: { projec
           <input name="tags" dir="auto" placeholder="React, TypeScript" defaultValue={project?.tags.join(", ")} aria-describedby="tags-hint" />
           <small id="tags-hint">{t("Add up to eight technologies, separated by commas.")}</small>
         </label>
+        <div className={styles.stackField}>
+          <span id="project-ai-stack-label">{t("Built with")}</span>
+          <AiStackPicker value={aiStack} onChange={setAiStack} describedBy="project-ai-stack-hint" disabled={pending} label={t("Built with")} />
+          <small id="project-ai-stack-hint">{t("Models and agent harnesses that helped build this project. Pick from the catalog or add your own.")}</small>
+        </div>
       </fieldset>
       <fieldset className={styles.editorSection}>
         <legend>{t("Product links")}</legend>
