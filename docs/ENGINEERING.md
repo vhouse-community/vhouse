@@ -10,6 +10,7 @@
 
 - Launch weeks run Saturday through Friday in Tehran.
 - Sessions use opaque tokens in HTTP-only cookies. The database stores token hashes and expires sessions. Passwords use salted scrypt.
+- Manual sign-ups remain pending until a short-lived email code is verified; only the code hash is stored. Resend delivers the code. Google and GitHub use server-side OAuth with state, PKCE and verified email claims; verified addresses may link to an existing account.
 - Authenticated makers can publish products and edit their own projects. Votes are unique per maker and project. Build updates are tied to a project that the author owns.
 - Project images are stored with their product in the database. The editor compresses each image and submits the gallery with the product, so changes save together. Apply the project image migration before deploying this API against an existing PostgreSQL database.
 - Makers can edit their public display name and bio. Public profiles and project detail pages render on the server, include page metadata, and return HTTP 404 for unknown IDs.

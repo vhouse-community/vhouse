@@ -42,6 +42,17 @@ curl --fail --show-error https://vhouse.example.com/api/health
 
 Replace the example hostname in the last command. The migration service applies checked-in PostgreSQL migrations and exits. The API starts after migrations succeed. Open the site over HTTPS, register an account, and confirm that the maker dashboard loads. Production starts with an empty database. Recruit the first makers and projects before announcing the launch.
 
+## Email verification and social sign-in
+
+Manual sign-up sends a six-digit verification code through Resend. Add **RESEND_API_KEY** and a verified **RESEND_FROM** sender to the API environment. Generate independent values for **AUTH_CODE_PEPPER** and **OAUTH_STATE_SECRET** using the command openssl rand -hex 32; keep them stable across API restarts.
+
+To enable Google and GitHub, set **GOOGLE_CLIENT_ID**, **GOOGLE_CLIENT_SECRET**, **GITHUB_CLIENT_ID**, and **GITHUB_CLIENT_SECRET**. Register these exact callback URLs with each provider, replacing the hostname with the public site:
+
+- Google: https://vhouse.example.com/api/auth/oauth/google/callback
+- GitHub: https://vhouse.example.com/api/auth/oauth/github/callback
+
+The Google flow requests OpenID Connect email and profile claims. GitHub requests read-only profile and email access. The buttons remain unavailable until the corresponding credentials are set. Local development uses the same callback paths under the configured **APP_ORIGIN**.
+
 ## Update and back up
 
 Back up PostgreSQL before deploying a revision with database changes. Store a copy outside the server with access limited to operators.

@@ -9,15 +9,16 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t("Sign in"), robots: { index: false } };
 }
 
-export default async function LoginPage({ searchParams }: { searchParams: Promise<{ next?: string | string[] }> }) {
+export default async function LoginPage({ searchParams }: { searchParams: Promise<{ next?: string | string[]; oauthError?: string | string[] }> }) {
   const t = await getTranslator();
-  const { next } = await searchParams;
+  const { next, oauthError } = await searchParams;
   return (
     <div className={styles.layout}>
       <section className={styles.panel} aria-labelledby="login-title">
         <div className={styles.content}>
           <h1 id="login-title" className={styles.heading}>{t("Sign in")}</h1>
-          <AuthForm embedded next={typeof next === "string" ? next : ""} />
+          <p className={styles.lead}>{t("Welcome back. Sign in to continue building.")}</p>
+          <AuthForm embedded next={typeof next === "string" ? next : ""} oauthError={typeof oauthError === "string" ? oauthError : undefined} />
         </div>
       </section>
       <div className={styles.artwork}>

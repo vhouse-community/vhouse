@@ -9,15 +9,16 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t("Sign up"), robots: { index: false } };
 }
 
-export default async function RegisterPage({ searchParams }: { searchParams: Promise<{ next?: string | string[] }> }) {
+export default async function RegisterPage({ searchParams }: { searchParams: Promise<{ next?: string | string[]; oauthError?: string | string[] }> }) {
   const t = await getTranslator();
-  const { next } = await searchParams;
+  const { next, oauthError } = await searchParams;
   return (
     <div className={styles.layout}>
       <section className={styles.panel} aria-labelledby="register-title">
         <div className={styles.content}>
           <h1 id="register-title" className={styles.heading}>{t("Sign up")}</h1>
-          <AuthForm register embedded next={typeof next === "string" ? next : ""} />
+          <p className={styles.lead}>{t("Create an account to launch projects and join the community.")}</p>
+          <AuthForm register embedded next={typeof next === "string" ? next : ""} oauthError={typeof oauthError === "string" ? oauthError : undefined} />
         </div>
       </section>
       <div className={styles.artwork}>

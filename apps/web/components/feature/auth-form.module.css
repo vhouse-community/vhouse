@@ -1,0 +1,210 @@
+.socialMethods {
+  display: grid;
+  gap: 14px;
+  margin-block-end: 24px;
+}
+
+.socialButtons {
+  display: grid;
+  gap: 10px;
+}
+
+.socialButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  inline-size: 100%;
+  min-height: 48px;
+  padding-inline: 16px;
+  border: 1px solid var(--control-line);
+  border-radius: 9px;
+  background: var(--canvas);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.95rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 150ms ease, border-color 150ms ease, transform 150ms ease;
+}
+
+.socialButton svg {
+  flex: none;
+}
+
+.socialButton:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--lime) 45%, var(--control-line));
+  background: var(--surface);
+}
+
+.socialButton:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.socialButton:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.socialDivider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+
+.socialDivider::before,
+.socialDivider::after {
+  flex: 1;
+  content: "";
+  border-block-start: 1px solid var(--line);
+}
+
+.providerNote {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.8rem;
+  line-height: 1.6;
+}
+
+.verificationHeader {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.verificationIcon {
+  display: grid;
+  place-items: center;
+  inline-size: 40px;
+  block-size: 40px;
+  flex: none;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--lime) 14%, transparent);
+  color: var(--lime);
+}
+
+.verificationTitle {
+  margin: 0 0 4px;
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+.verificationCopy {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+
+.field {
+  display: grid;
+  gap: 7px;
+  min-inline-size: 0;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.field small {
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.passwordField {
+  position: relative;
+  display: block;
+  min-inline-size: 0;
+}
+
+.field .passwordField input {
+  inline-size: 100%;
+  padding-right: 48px;
+}
+
+.passwordToggle {
+  position: absolute;
+  right: 5px;
+  inset-block-start: 50%;
+  translate: 0 -50%;
+  display: grid;
+  place-items: center;
+  inline-size: 38px;
+  block-size: 38px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.passwordToggle:hover {
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.codeInput {
+  inline-size: 100%;
+  min-height: 56px;
+  text-align: center;
+  font-family: var(--font-mono, ui-monospace, "SFMono-Regular", monospace);
+  font-size: 1.35rem;
+  letter-spacing: 0.6em;
+  text-indent: 0.6em;
+}
+
+.codeHint {
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 400;
+  text-align: center;
+}
+
+.verifyActions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.textButton {
+  min-height: 0;
+  margin: 0;
+  padding: 4px 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--lime);
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 650;
+  text-align: start;
+  cursor: pointer;
+}
+
+.textButton:hover:not(:disabled) {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.textButton:disabled {
+  color: var(--muted);
+  cursor: default;
+}
+
+.socialButton:focus-visible,
+.passwordToggle:focus-visible,
+.textButton:focus-visible {
+  outline: 2px solid var(--lime);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .socialButton {
+    transition: none;
+  }
+}

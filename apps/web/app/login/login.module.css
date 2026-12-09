@@ -22,10 +22,17 @@
 }
 
 .heading {
-  margin: 0 0 28px;
+  margin: 0 0 10px;
   font-size: clamp(2.25rem, 4vw, 3.25rem);
   font-weight: 800;
   line-height: 1.15;
+}
+
+.lead {
+  margin: 0 0 28px;
+  color: var(--muted);
+  font-size: 0.95rem;
+  line-height: 1.7;
 }
 
 .content form {
@@ -48,7 +55,7 @@
   font-weight: 400;
 }
 
-.content form button {
+.content form > button[type="submit"] {
   justify-self: stretch;
   min-height: 50px;
   margin-block-start: 4px;
@@ -56,7 +63,7 @@
   font-size: 1rem;
 }
 
-.content > p {
+.content > p:not(.lead) {
   margin: 22px 0 0;
   padding-block-start: 18px;
   border-block-start: 1px solid var(--line);
@@ -65,7 +72,7 @@
   line-height: 1.75;
 }
 
-.content > p a {
+.content > p:not(.lead) a {
   font-weight: 650;
 }
 
@@ -95,12 +102,10 @@
   }
 
   .heading {
-    margin-block-end: 22px;
+    margin-block-end: 8px;
   }
 
   .artwork {
-    min-height: 0;
-    aspect-ratio: 3 / 2;
-    border-radius: 9px;
+    display: none;
   }
 }

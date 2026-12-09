@@ -26,6 +26,8 @@ npm run dev
 
 Open [localhost:3000](http://localhost:3000). The NestJS API listens on [localhost:4000](http://localhost:4000) and the Next.js app proxies browser requests under `/api`.
 
+For email sign-up verification, configure `RESEND_API_KEY`, `RESEND_FROM`, and `AUTH_CODE_PEPPER` in `apps/api/.env`. Google and GitHub sign-in need provider client credentials. See [deployment configuration](docs/DEPLOYMENT.md#email-verification-and-social-sign-in) for callback URLs and production settings.
+
 To try publishing, voting, feedback, profile editing and analytics, register a new account or use the local seed account `maker@shipir.local` with password `ShipIR-demo-2026`. The seed is for local development. It includes fictional makers, projects, activity and vote counts.
 
 For a first walkthrough, browse this week’s launches and open a project page. Sign in, submit a project, and use the maker dashboard to edit it. Visit the community to see how discussions, build updates, and requests for help fit into the experience.
