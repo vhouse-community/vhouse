@@ -102,7 +102,7 @@ export function Tags({ tags }: { tags: string[] }) {
 }
 
 export function MakerLink({ maker }: { maker: Project["maker"] }) {
-  return <Link className={styles.byline} href={`/makers/${maker.handle}`}><bdi>{maker.name}</bdi></Link>;
+  return <Link className={styles.byline} href={`/builders/${maker.handle}`}><bdi>{maker.name}</bdi></Link>;
 }
 
 export function MakerAvatar({ maker, className }: { maker: Project["maker"]; className: string }) {
@@ -118,7 +118,7 @@ export function MakerAvatar({ maker, className }: { maker: Project["maker"]; cla
 
 export function MakerProfile({ maker, showBio = false }: { maker: Project["maker"]; showBio?: boolean }) {
   return (
-    <Link className={styles.projectMaker} href={`/makers/${maker.handle}`}>
+    <Link className={styles.projectMaker} href={`/builders/${maker.handle}`}>
       <MakerAvatar maker={maker} className={styles.makerInitial} />
       <span><strong dir="auto">{maker.name}</strong><small dir="ltr">@{maker.handle}</small>
         {showBio && maker.bio && <small dir="auto">{maker.bio}</small>}

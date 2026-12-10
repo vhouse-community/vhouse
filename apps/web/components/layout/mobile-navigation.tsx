@@ -10,7 +10,7 @@ const destinations = [
   { href: "/", label: "Home", icon: House },
   { href: "/projects", label: "Products", icon: Compass },
   { href: "/community", label: "Community", icon: MessagesSquare },
-  { href: "/makers", label: "Builders", icon: Users },
+  { href: "/builders", label: "Builders", icon: Users },
   { href: "/profile", label: "Profile", icon: UserRound },
 ];
 const profileSections = ["/login", "/register", "/submit"];

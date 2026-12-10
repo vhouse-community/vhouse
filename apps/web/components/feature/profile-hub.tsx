@@ -47,7 +47,7 @@ export function ProfileHub() {
               {maker.bio && <p className={styles.bio} dir="auto">{maker.bio}</p>}
               <div className={styles.accountActions}>
                 <Link href="/submit" className="button primary"><Plus aria-hidden size={18} />{t("List a product")}</Link>
-                <Link className="button" href={`/makers/${encodeURIComponent(maker.handle)}`}>{t("View public profile")}<ArrowRight aria-hidden size={16} /></Link>
+                <Link className="button" href={`/builders/${encodeURIComponent(maker.handle)}`}>{t("View public profile")}<ArrowRight aria-hidden size={16} /></Link>
               </div>
             </section>
           ) : (

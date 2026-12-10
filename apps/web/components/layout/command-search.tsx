@@ -65,7 +65,7 @@ export function CommandSearch({ onClose, trigger }: {
         keywords: projectOwners(project).map(({ name, handle }) => `${name} @${handle}`).join(" "),
       }))),
       api<Maker[]>("/makers", options).then((makers) => makers.map((maker): Result => ({
-        key: maker.handle, kind: "maker", title: maker.name, details: `@${maker.handle}`, href: `/makers/${maker.handle}`,
+        key: maker.handle, kind: "maker", title: maker.name, details: `@${maker.handle}`, href: `/builders/${maker.handle}`,
       }))),
       api<Post[]>("/posts?kind=discussion", options).then((posts) => posts.map((post): Result => ({
         key: post.id, kind: "post", title: post.title, details: post.body, href: `/community/posts/${encodeURIComponent(post.id)}`,

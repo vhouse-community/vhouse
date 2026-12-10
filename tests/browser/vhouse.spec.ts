@@ -23,7 +23,7 @@ test("discover a launch and find its maker with command search", async ({ page }
   const search = page.getByRole("dialog", { name: "Search vhouse" });
   await search.getByRole("searchbox").fill("علی رضایی");
   await search.getByRole("link", { name: "علی رضایی" }).click();
-  await expect(page).toHaveURL(/\/makers\/ali-rezaei$/);
+  await expect(page).toHaveURL(/\/builders\/ali-rezaei$/);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("علی رضایی");
   await expect(page).toHaveTitle("علی رضایی | vhouse");
   const missing = await page.request.get("/projects/missing-project", { headers: { "User-Agent": "Twitterbot" } });
@@ -116,7 +116,7 @@ test("register, publish, vote, measure visits and edit a project", async ({ page
   await expect(buildLog.getByRole("heading", { name: "اولین گزارش این پروژه" })).toBeVisible();
   await page.goto("/profile");
   await page.getByRole("link", { name: "View public profile" }).click();
-  await expect(page).toHaveURL(/\/makers\/browser-maker$/);
+  await expect(page).toHaveURL(/\/builders\/browser-maker$/);
   await expect(page.getByRole("heading", { name: "یادداشت تیمی آزمایشی" })).toBeVisible();
   await expect(page.getByRole("link", { name: "اولین گزارش این پروژه" })).toHaveAttribute("href", /^\/community\/posts\//);
 });

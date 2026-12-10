@@ -16,6 +16,12 @@ const config: NextConfig = {
   },
   devIndicators: false,
   distDir: process.env.VHOUSE_DIST_DIR || process.env.SHIPIR_DIST_DIR || ".next",
+  async redirects() {
+    return [
+      { source: "/makers", destination: "/builders", permanent: false },
+      { source: "/makers/:handle", destination: "/builders/:handle", permanent: false },
+    ];
+  },
   async rewrites() {
     return [
       { source: "/.well-known/:path*", destination: `${apiOrigin}/.well-known/:path*` },

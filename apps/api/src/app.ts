@@ -47,13 +47,13 @@ export async function createApp(logger: boolean = true) {
   const express = app.getHttpAdapter().getInstance() as Application;
   express.set("trust proxy", hops || false);
   const configuredOrigin = process.env.APP_ORIGIN ?? "http://localhost:3000";
-  const allowed = new Set([new URL(configuredOrigin).origin]);
+  const configuredUrl = new URL(configuredOrigin);
+  const allowed = new Set([configuredUrl.origin]);
 
-  if (configuredOrigin === "http://localhost:3000") {
-    allowed.add("http://127.0.0.1:3000");
-  } else if (configuredOrigin === "http://127.0.0.1:3000") {
-    allowed.add("http://localhost:3000");
-  }
+  // Browsers treat localhost and 127.0.0.1 as different origins, but local dev
+  // is reachable as both; accept the sibling hostname on the same port.
+  const siblingHostname = configuredUrl.hostname === "localhost" ? "127.0.0.1" : configuredUrl.hostname === "127.0.0.1" ? "localhost" : null;
+  if (siblingHostname) allowed.add(`${configuredUrl.protocol}//${siblingHostname}${configuredUrl.port ? `:${configuredUrl.port}` : ""}`);
 
   app.use(helmet());
   app.use(cookieParser());
