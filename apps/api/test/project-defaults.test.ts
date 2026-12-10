@@ -16,3 +16,27 @@ test('unsupported classification values are still rejected', () => {
  assert.equal(projectInput.safeParse({ ...base, category: 'unexpected' }).success, false);
  assert.equal(projectInput.safeParse({ ...base, kind: 'unexpected' }).success, false);
 });
+
+test('projects accept typed images and sort estimates with explicit zero values', () => {
+ const value = projectInput.parse({
+  ...base,
+  images: [{ data: '/9j///8A/9k=', kind: 'mobile' }, { id: 'cm4pyxctw0000ys00kp5duz13', kind: 'tablet' }],
+  monthlyEstimates: [{ month: '2026-10', users: 120 }, { month: '2026-11', revenue: 0, currency: 'IRR' }],
+ });
+ assert.equal(value.images?.[0].kind, 'mobile');
+ assert.equal(value.images?.[1].kind, 'tablet');
+ assert.deepEqual(value.monthlyEstimates, [
+  { month: '2026-11', revenue: 0, users: null, currency: 'IRR' },
+  { month: '2026-10', users: 120, revenue: null, currency: 'USD' },
+ ]);
+});
+
+test('projects reject invalid image types, malformed months, and duplicate estimates', () => {
+ assert.equal(projectInput.safeParse({ ...base, images: [{ id: 'cm4pyxctw0000ys00kp5duz13', kind: 'desktop' }] }).success, false);
+ for (const monthlyEstimates of [
+  [{ month: '2026-13', revenue: 0 }],
+  [{ month: '2026-10', users: -1 }],
+  [{ month: '2026-10' }],
+  [{ month: '2026-10', revenue: 0 }, { month: '2026-10', users: 1 }],
+ ]) assert.equal(projectInput.safeParse({ ...base, monthlyEstimates }).success, false);
+});

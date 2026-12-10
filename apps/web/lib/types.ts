@@ -46,15 +46,27 @@ export interface Maker {
   projects?: Project[];
 }
 
+export const projectImageKindLabels = { mobile: "Mobile UI", web: "Web UI", tablet: "Tablet UI", cover: "Cover artwork" } as const;
+export type ProjectImageKind = keyof typeof projectImageKindLabels;
+
 export interface ProjectImage {
   id: string;
   url: string;
+  kind?: ProjectImageKind | null;
+}
+
+export interface ProjectEstimate {
+  month: string;
+  users: number | null;
+  revenue: number | null;
+  currency: "USD" | "IRR" | "EUR";
 }
 
 export interface Project {
   businessModel?: string;
   monthlyRevenue?: number | null;
   revenueCurrency?: string;
+  monthlyEstimates?: ProjectEstimate[];
   businessCategory?: string;
   updatedAt?: string;
   slug: string;

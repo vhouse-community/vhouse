@@ -41,12 +41,15 @@
 .guest p { margin-block: 7px 14px; }
 .accountActions, .guestActions { display: flex; flex-wrap: wrap; gap: 8px; }
 .accountActions > a, .guestActions > a { flex: 1 1 auto; }
+.accountActions > .publicLink { display: inline-flex; align-items: center; justify-content: center; min-block-size: 44px; gap: 6px; flex-basis: 100%; color: var(--muted); }
+.publicLink:is(:hover, :focus-visible) { color: var(--ink); }
 .shortcuts { display: grid; min-inline-size: 0; gap: 12px; }
 .accountSession { display: grid; justify-items: start; }
 .group { padding: 5px 12px; }
 .group a { display: flex; align-items: center; gap: 12px; min-block-size: 50px; padding: 8px; }
 .group a + a { border-block-start: 1px solid var(--line); }
 .group a > svg { color: var(--muted); flex: none; }
+.group a > svg:first-child { color: var(--violet); }
 .group a > svg:last-child { margin-inline-start: auto; }
 .group a:is(:hover, :focus-visible) { color: var(--lime); }
 
@@ -56,4 +59,9 @@
     max-inline-size: 960px;
   }
   .accountActions > a { flex: initial; }
+  .accountActions > .publicLink { justify-content: start; }
+}
+
+@media (min-width: 1280px) {
+  :global(.shell):has(> .hub[data-signed-in]) { inline-size: min(1480px, calc(100% - 64px)); }
 }

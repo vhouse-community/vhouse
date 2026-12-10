@@ -1,7 +1,12 @@
 import { expect, test, type Route } from "@playwright/test";
+import { resolve } from "node:path";
 
 const profilePath = "/profile/edit";
 const profileApi = "/api/auth/me";
+
+test.beforeEach(async ({ context, baseURL }) => {
+  await context.addCookies([{ name: "vhouse-locale", value: "en", url: baseURL! }]);
+});
 
 test("profile edits require an authenticated maker", async ({ page }) => {
   const response = await page.request.patch(profileApi, { data: { name: "نام تازه" } });
@@ -47,12 +52,15 @@ test("a maker can retry a profile save and see the changes publicly", async ({ p
 
   const updatedProfile = {
     skills: "", lookingFor: "", availability: "not_looking", contactUrl: "",
+    aiStack: [], avatarMimeType: "image/webp",
     name: "نام تازهٔ سازنده",
     handle: account.handle,
     bio: "برای تیم‌های کوچک ابزار توسعه می‌سازم.",
   };
   await name.fill(` ${updatedProfile.name} `);
   await bio.fill(updatedProfile.bio);
+  await main.locator('input[type="file"]').setInputFiles(resolve("apps/web/public/demo/ali.webp"));
+  await expect(main.getByRole("button", { name: "Remove photo" })).toBeVisible();
 
   async function failOneSave(route: Route) {
     if (route.request().method() === "PATCH") {
@@ -83,12 +91,15 @@ test("a maker can retry a profile save and see the changes publicly", async ({ p
   await expect(page).toHaveURL(`/builders/${account.handle}`);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(updatedProfile.name);
   await expect(page.getByText(updatedProfile.bio, { exact: true })).toBeVisible();
+  const portrait = main.locator('header img[src$="/avatar"]');
+  await expect.poll(() => portrait.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
 
+  const newHandle = "profile-browser-renamed";
   const partialUpdate = await page.request.patch(profileApi, {
-    data: { bio: "", handle: "discard-this-handle", email: "discard-this-email@example.test" },
+    data: { bio: "", handle: newHandle, email: "discard-this-email@example.test" },
   });
   expect(partialUpdate.status()).toBe(200);
-  expect(await partialUpdate.json()).toEqual({ ...updatedProfile, bio: "" });
+  expect(await partialUpdate.json()).toEqual({ ...updatedProfile, handle: newHandle, bio: "" });
   const login = await request.post("/api/auth/login", { data: { email: account.email, password: account.password } });
   expect(login.status()).toBe(200);
 });

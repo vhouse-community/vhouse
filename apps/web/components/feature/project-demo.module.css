@@ -1,12 +1,3 @@
-.gallery { display: grid; gap: 8px; }
-.galleryFrame { overflow: hidden; border: 1px solid var(--line); border-radius: 10px; background: #11171e; aspect-ratio: 720 / 420; max-block-size: 680px; }
-.galleryFrame > div { width: 100%; height: 100%; }
-.galleryFrame img, .galleryFrame svg { width: 100%; height: 100%; object-fit: contain; display: block; }
-.thumbnails { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.thumbnails button { position: relative; display: block; width: 70px; aspect-ratio: 70 / 46; padding: 0; overflow: hidden; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); }
-.thumbnails button[aria-pressed="true"] { border-color: var(--lime); }
-.thumbnails button :is(img, svg) { display: block; width: 100%; height: 100%; object-fit: cover; }
-.thumbnails > span { font-size: .69rem; color: var(--muted); }
 .report { display: grid; gap: 14px; margin-block: 22px; padding: 17px; border: 1px solid var(--line); border-radius: 9px; background: #121921; }
 .report header { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 4px 10px; }
 .report header h2 { margin: 0; }
@@ -56,7 +47,7 @@
 }
 
 
-:global([data-theme="light"]) :is(.galleryFrame, .report, .cardStats > div, .chart) { background: var(--control-hover); }
+:global([data-theme="light"]) :is(.report, .cardStats > div, .chart) { background: var(--control-hover); }
 :global([data-theme="light"]) :is(.report header span, .aspiration svg, .cardStats dt svg) { color: var(--cyan); }
 :global([data-theme="light"]) .chart .gridLine { stroke: var(--line); }
 :global([data-theme="light"]) .chart .line { stroke: var(--cyan); }

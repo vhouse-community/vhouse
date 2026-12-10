@@ -26,7 +26,7 @@
   pointer-events: none;
   content: "";
   background: var(--grain) repeat;
-  opacity: .15;
+  opacity: .08;
   mix-blend-mode: soft-light;
 }
 

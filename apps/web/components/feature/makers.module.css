@@ -144,19 +144,19 @@
   display: grid;
   align-items: start;
   gap: clamp(18px, 3vw, 36px);
-  padding: clamp(16px, 4vw, 38px);
+  padding: clamp(14px, 2.7vw, 30px);
   border: 1px solid var(--line);
   border-radius: 20px;
   background: linear-gradient(155deg, color-mix(in srgb, var(--violet) 11%, var(--surface)), var(--surface) 72%);
 }
 .profileIntro { display: grid; justify-items: start; gap: 12px; min-inline-size: 0; }
 .profileIdentity { gap: clamp(12px, 2.5vw, 22px); max-inline-size: 100%; }
-.profileIdentity h1 { font-size: clamp(1.65rem, 5vw, 3.1rem); }
+.profileIdentity h1 { font-size: clamp(1.65rem, 4vw, 2.85rem); }
 .profileAvatar.profileAvatar {
-  inline-size: clamp(54px, 8vw, 84px);
-  border: 1px solid var(--line);
+  inline-size: clamp(62px, 8vw, 88px);
+  border: 2px solid color-mix(in srgb, var(--violet) 55%, var(--surface));
   border-radius: 50%;
-  background: var(--control-hover);
+  background: color-mix(in srgb, var(--violet) 22%, var(--surface));
   color: var(--ink);
   font-size: clamp(1.4rem, 3vw, 2.1rem);
 }
@@ -166,10 +166,14 @@
   display: grid;
   gap: 14px;
   min-inline-size: 0;
-  padding-block-start: 16px;
-  border-block-start: 1px solid var(--line);
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
 }
-.profileAbout h2 { margin: 0 0 7px; color: var(--muted); font-size: .86rem; }
+.profileAbout .sectionTitle { display: flex; gap: 8px; align-items: center; margin: 0; font-size: 1.06rem; }
+.profileAbout h3 { display: flex; gap: 6px; align-items: center; margin: 0 0 7px; color: var(--muted); font-size: .86rem; }
+.profileAbout :is(h2,h3) svg { flex: none; color: var(--violet); }
 .profileAbout p { margin: 0; line-height: 1.65; white-space: pre-wrap; overflow-wrap: anywhere; }
 .skills { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
 .skills li {
@@ -222,29 +226,28 @@
 .profileSections {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
-  margin-block: 18px 22px;
-  padding-block-end: 10px;
+  gap: 5px;
+  margin-block: 10px 16px;
+  padding-block-end: 6px;
   border-block-end: 1px solid var(--line);
 }
 .profileSections a {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: 5px;
   min-block-size: 44px;
-  padding-inline: 12px;
-  border: 1px solid var(--line);
-  border-radius: 9px;
-  background: var(--surface);
+  padding-inline: 8px;
+  border-radius: 6px;
   color: var(--ink);
-  font-size: .9rem;
+  font-size: .88rem;
   font-weight: 650;
 }
-.profileSections a:hover { background: var(--control-hover); }
+.profileSections a svg { color: var(--violet); flex: none; }
+.profileSections a:is(:hover,:focus-visible) { background: var(--control-hover); }
 .profileSections a > bdi { color: var(--muted); font-size: .8rem; }
-.profileContent { display: grid; gap: 28px; }
-.profileContent > section { min-inline-size: 0; }
+.profileContent, .profileAside { display: grid; gap: 20px; min-inline-size: 0; align-content: start; }
+.profileContent section { min-inline-size: 0; scroll-margin-block-start: 16px; }
 .profileEmpty { margin-block-start: 20px; }
 
 .sectionTitle {
@@ -293,11 +296,9 @@
 }
 
 @media (min-width: 760px) {
-  .profileHeader[data-collaboration] { grid-template-columns: minmax(0, 1fr) minmax(215px, .68fr); }
-  .profileAbout { align-self: stretch; align-content: start; padding-block-start: 0; padding-inline-start: 20px; border-block-start: 0; border-inline-start: 1px solid var(--line); }
   .profileActions > :global(.button) { flex: initial; }
 }
 @media (min-width: 1050px) {
-  .profileContent[data-two-sections] { grid-template-columns: minmax(0, 1.75fr) minmax(275px, 1fr); }
-  .profileContent[data-two-sections] > section + section { padding-inline-start: clamp(14px, 2vw, 26px); border-inline-start: 1px solid var(--line); }
+  .profileContent[data-two-sections] { grid-template-columns: minmax(0, 1fr) minmax(275px, 30%); gap: clamp(20px, 3vw, 36px); }
+  .profileAside { padding-inline-start: clamp(14px, 2vw, 24px); border-inline-start: 1px solid var(--line); }
 }

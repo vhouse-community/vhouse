@@ -4,7 +4,7 @@ import { useFormats, useTranslator } from "../ui/locale-provider";
 import { LoadingIndicator } from "../ui/loading-indicator";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowUpRight, Github } from "lucide-react";
+import { ArrowUpRight, CalendarDays, ClipboardList, Code2, Github, History, LayoutGrid, MessageSquare, Milestone, Sparkles, UsersRound, Wallet } from "lucide-react";
 import { api } from "../../lib/api";
 import { compareProjectRank, getProjectLevel, hotProjects, monthlyLeader, rankProjects } from "../../lib/project-ranking";
 import { textDirection } from "../../lib/text-direction";
@@ -13,12 +13,14 @@ import { FilterSelect } from "../ui/select";
 import { LevelCrest } from "../ranking/level-crest";
 import { LevelProgress, ProjectRank } from "../ranking/project-rank";
 import rankStyles from "../ranking/ranking.module.css";
-import { ProjectDemo, ProjectGallery } from "./project-demo";
+import { ProjectDemo } from "./project-demo";
+import { hasProjectEstimates, ProjectEstimates } from "./project-estimates";
+import { ProjectGallery } from "./project-gallery";
 import { ProjectGrid } from "./project-grid";
 import { PostEditor } from "./forms";
 import { AiStackList } from "./ai-stack";
 import { openLinkedPost, PostCard } from "./post-card";
-import { LoadError, Back, isApiStatus, ProjectOwners, normalizeSearch, OpenSourceBadge, Page, ProjectCard, ProjectKindLabel, Status, Tags, useResource, Vote } from "./shared";
+import { LoadError, Back, isApiStatus, ProjectOwners, normalizeSearch, OpenSourceBadge, Page, ProjectCard, Status, Tags, useResource, Vote } from "./shared";
 import styles from "./feature.module.css";
 
 export function Projects({ initialQuery, initialStage }: { initialQuery: string; initialStage: string }) {
@@ -75,7 +77,8 @@ export function ProjectDetail({ slug, initialProject }: { slug: string; initialP
   const t = useTranslator();
   const segment = encodeURIComponent(slug);
   const session = useResource<Maker | null>("/auth/me");
-  const state = useResource<Project>(initialProject ? null : `/projects/${segment}`);
+  const [attempt, setAttempt] = useState(0);
+  const state = useResource<Project>(initialProject ? null : `/projects/${segment}`, attempt);
   const project = state.data ?? initialProject;
   const [vote, setVote] = useState<{ slug: string; votes: number; voted: boolean }>();
   const visible = Boolean(project);
@@ -92,7 +95,9 @@ export function ProjectDetail({ slug, initialProject }: { slug: string; initialP
   if (!project) {
     return (
       <Page wide title={t("Project")} beforeHeading={<Back href="/projects">{t("All projects")}</Back>}>
-        {state.error ? <Status error>{isApiStatus(state.error, 404) ? t("Project not found.") : t("Could not load this project. Refresh the page.")}</Status> : <LoadingIndicator label={t("Loading project…")} />}
+        {isApiStatus(state.error, 404) ? <Status error>{t("Project not found.")}</Status> :
+          state.error ? <LoadError onRetry={() => setAttempt((value) => value + 1)}>{t("Could not load this project.")}</LoadError>
+            : <LoadingIndicator label={t("Loading project…")} />}
       </Page>
     );
   }
@@ -104,51 +109,68 @@ export function ProjectDetail({ slug, initialProject }: { slug: string; initialP
   return (
     <Page wide title={project.name} description={<span dir="auto">{project.tagline}</span>}
       beforeHeading={<Back href="/projects">{t("All projects")}</Back>}
-      label={<><ProjectKindLabel project={project} />
-        {project.stage === "open-source" && <OpenSourceBadge />}</>}
+      label={project.stage === "open-source" ? <OpenSourceBadge /> : undefined}
       action={<div className={styles.productActions}>
-        <Vote key={slug} project={currentProject} onVote={(result) => setVote({ slug, ...result })} />
         {project.website ? <a className="button primary" href={project.website} target="_blank" rel="noopener noreferrer" onClick={() => {
           void (trackedView.current?.sent ?? Promise.resolve()).then(() =>
             api(`/projects/${segment}/event`, { method: "POST", body: JSON.stringify({ kind: "click" }), keepalive: true }),
           ).catch(() => {});
         }}>
           {t("Visit product")} <ArrowUpRight aria-hidden size={17} />
-        </a> : <a className="button primary" href="#feedback">{t("Give feedback on this idea")}</a>}
+        </a> : <a className="button primary" href="#comments">{t("Leave a comment")}</a>}
+        <Vote key={slug} project={currentProject} onVote={(result) => setVote({ slug, ...result })} />
         {owned && <Link className="button" href={`/submit?edit=${segment}`}>{t("Edit product")}</Link>}
         {project.githubUrl && <a className="button" href={project.githubUrl} target="_blank" rel="noopener noreferrer">
           <Github size={15} aria-hidden /><span dir="ltr">GitHub</span>
         </a>}
       </div>}>
       <nav className={styles.productNav} aria-label={t("Project sections")}>
-        <a href="#overview">{t("Overview")}</a>
-        <a href="#feedback">{t("Feedback")}</a>
-        <a href="#build-log">{t("Build updates")}</a>
+        <a href="#overview"><LayoutGrid size={17} aria-hidden />{t("Overview")}</a>
+        <a href="#comments"><MessageSquare size={17} aria-hidden />{t("Comments")}</a>
+        <a href="#build-log"><History size={17} aria-hidden />{t("Build updates")}</a>
       </nav>
-      <div className={styles.detail} id="overview">
+      <div className={styles.detail} id="overview" tabIndex={-1}>
         <article className={styles.productOverview}>
           <ProjectGallery key={project.slug} project={project} />
-          <div className={styles.productDescription}>
-            <h2>{t("About the project")}</h2>
-            <p className={styles.longText} dir={textDirection(project.description)}>{project.description}</p>
-            {project.tags.length > 0 && <Tags tags={project.tags} />}
+          <div className={styles.productNarrative}>
+            <ProjectEstimates project={project} />
+            <section className={styles.productDescription}>
+              <h2>{t("About the project")}</h2>
+              <p className={styles.longText} dir={textDirection(project.description)}>{project.description}</p>
+            </section>
+            {(project.tags.length > 0 || !!project.aiStack?.length) && <section className={styles.projectStack} aria-label={t("Technology stack")}>
+              <h2><Code2 size={18} aria-hidden />{t("Technology stack")}</h2>
+              {project.tags.length > 0 && <Tags tags={project.tags} />}
+              {!!project.aiStack?.length && <div className={styles.projectAi}>
+                <h3><Sparkles size={15} aria-hidden />{t("AI models and agent harnesses")}</h3>
+                <AiStackList items={project.aiStack} label={t("Models and agent harnesses")} />
+              </div>}
+            </section>}
           </div>
-          <ProjectDemo project={project} />
+          {!hasProjectEstimates(project) && <ProjectDemo project={project} />}
         </article>
-        <aside className={styles.panel}>
-          <h2>{t("Launch details")}</h2>
-          <dl className={styles.launchFacts}>
-            <div><dt>{t("Business model")}</dt><dd>{t(project.businessModel??"free")}</dd></div>
-            <div><dt>{t("Monthly revenue (self-reported)")}</dt><dd>{project.monthlyRevenue == null ? t("Not shared") : `${project.monthlyRevenue.toLocaleString()} ${project.revenueCurrency}`}</dd></div>
-            <div><dt>{t("Stage")}</dt><dd>{t(stageLabels[project.stage])}</dd></div>
-            <div><dt>{t("Launch date")}</dt><dd><time dateTime={project.createdAt}>{formatDate(project.createdAt)}</time></dd></div>
-            {project.aiStack && project.aiStack.length > 0 && <div><dt>{t("Built with")}</dt><dd><AiStackList items={project.aiStack} label={t("Models and agent harnesses")} /></dd></div>}
-          </dl>
-          <ProjectOwners project={project} showBio />
-          <div className={rankStyles.detailLevel} data-level={level}>
+        <aside className={styles.projectSidebar} aria-label={t("Launch details")}>
+          <section className={rankStyles.detailLevel} data-level={level} aria-label={t("Project level")}>
+            <div className={rankStyles.levelSummary}>
+              <h2>{t("Project level")}</h2>
+              <ProjectRank votes={currentProject.votes} />
+            </div>
             <LevelCrest key={`${project.slug}:${level}`} category={project.category} level={level} compact />
-            <ProjectRank votes={currentProject.votes} />
             <LevelProgress votes={currentProject.votes} />
+          </section>
+          <div className={`${styles.panel} ${styles.launchPanel}`}>
+            <section>
+              <h2 className={styles.projectSideTitle}><UsersRound size={18} aria-hidden />{t("Project owners")}</h2>
+              <ProjectOwners project={project} showBio />
+            </section>
+            <section>
+              <h2 className={styles.projectSideTitle}><ClipboardList size={18} aria-hidden />{t("Launch details")}</h2>
+              <dl className={styles.launchFacts}>
+                <div><dt><Milestone size={15} aria-hidden />{t("Stage")}</dt><dd>{t(stageLabels[project.stage])}</dd></div>
+                <div><dt><CalendarDays size={15} aria-hidden />{t("Launch date")}</dt><dd><time dateTime={project.createdAt}>{formatDate(project.createdAt)}</time></dd></div>
+                <div><dt><Wallet size={15} aria-hidden />{t("Business model")}</dt><dd>{t(project.businessModel ?? "free")}</dd></div>
+              </dl>
+            </section>
           </div>
         </aside>
       </div>
@@ -167,7 +189,7 @@ function ProjectConversation({ slug, session, owned }: { slug: string; session?:
   const feed = [...published, ...(posts.data ?? []).filter((post) => !published.some((item) => item.id === post.id))];
   const requests = feed.filter((post) => post.kind === "help" || post.topic === "help");
   const history = feed.filter((post) => post.kind === "update");
-  const feedback = feed.filter((post) => post.kind === "discussion" && post.topic !== "help");
+  const comments = feed.filter((post) => post.kind === "discussion" && post.topic !== "help");
 
   function addPost(post: Post) {
     setPublished((current) => [post, ...current]);
@@ -185,17 +207,21 @@ function ProjectConversation({ slug, session, owned }: { slug: string; session?:
 
   return (
     <>
-      <section className={styles.projectHistory} aria-labelledby="feedback-title" id="feedback">
-        <h2 className={styles.subheading} id="feedback-title">{t("Project feedback")} {posts.data && <small className={styles.sectionCount}>{formatNumber(feedback.length)}</small>}</h2>
-        {feedback.length > 0 && cards(feedback)}
-        {posts.error ? <Status error>{t("Could not load feedback.")}</Status> : !posts.data ? <Status>{t("Loading feedback…")}</Status> :
-          !feedback.length && <Status>{t("No feedback yet.")}</Status>}
+      <section className={`${styles.projectHistory} ${styles.projectComments}`} aria-labelledby="comments-title" id="comments" tabIndex={-1}>
+        <span id="feedback" className={styles.commentsAnchor} aria-hidden="true" />
+        <header className={styles.commentsHeading}>
+          <h2 id="comments-title"><MessageSquare size={20} aria-hidden />{t("Comments")}</h2>
+          {comments.length > 0 && <small>{formatNumber(comments.length)}</small>}
+        </header>
+        {comments.length > 0 && cards(comments)}
+        {posts.error ? <Status error>{t("Could not load comments.")}</Status> : !posts.data ? <Status>{t("Loading comments…")}</Status> :
+          !comments.length && <Status>{t("No comments yet.")}</Status>}
         {session ? <details className={styles.replyDetails}>
-          <summary>{t("Leave feedback")}</summary>
+          <summary>{t("Leave a comment")}</summary>
           <div className={styles.feedbackEditor}>
-            <PostEditor kind="discussion" projectSlug={slug} onPublish={addPost} />
+            <PostEditor kind="discussion" projectSlug={slug} fixedProject onPublish={addPost} />
           </div>
-        </details> : session === null && <Link className="button" href={`/login?next=${encodeURIComponent(`${returnTo}#feedback`)}`}>{t("Sign in to leave feedback")}</Link>}
+        </details> : session === null && <Link className="button" href={`/login?next=${encodeURIComponent(`${returnTo}#comments`)}`}>{t("Sign in to comment")}</Link>}
       </section>
       {(owned || requests.length > 0) && <section className={styles.projectHistory} aria-labelledby="project-help-title">
         <h2 className={styles.subheading} id="project-help-title">{t("Collaboration requests")} <small className={styles.sectionCount}>{formatNumber(requests.length)}</small></h2>
@@ -205,7 +231,7 @@ function ProjectConversation({ slug, session, owned }: { slug: string; session?:
           <div className={styles.feedbackEditor}><PostEditor kind="help" projectSlug={slug} fixedProject onPublish={addPost} /></div>
         </details>}
       </section>}
-      <section className={styles.projectHistory} aria-labelledby="build-log-title" id="build-log">
+      <section className={styles.projectHistory} aria-labelledby="build-log-title" id="build-log" tabIndex={-1}>
         <h2 className={styles.subheading} id="build-log-title">{t("Build log")} {posts.data && <small className={styles.sectionCount}>{formatNumber(history.length)}</small>}</h2>
         {posts.error ? <Status error>{t("Could not load updates.")}</Status> : !posts.data ? <Status>{t("Loading updates…")}</Status> :
           history.length ? cards(history) : <Status>{t("No updates for this project yet.")}</Status>}

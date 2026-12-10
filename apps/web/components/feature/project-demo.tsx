@@ -1,71 +1,11 @@
 "use client";
 
 import { useFormats, useTranslator } from "../ui/locale-provider";
-import Image from "next/image";
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { PiFlagCheckered, PiUsersThree } from "react-icons/pi";
-import { useId, useState } from "react";
+import { useId } from "react";
 import { getDemoProject } from "../../lib/demo-projects";
 import { type Project } from "../../lib/types";
-import { ProjectPreview } from "../home/project-preview";
 import styles from "./project-demo.module.css";
-
-const photoLabels: Record<string, string> = {
-  workspace: "Desk and development setup",
-  studio: "Team workspace",
-  mobile: "Mobile phone and apps",
-  landscape: "Nature and hiking trails",
-  arcade: "Arcade games",
-  space: "Earth from orbit",
-  winter: "Winter landscape",
-};
-
-export function ProjectGallery({ project }: { project: Project }) {
-  const { formatNumber } = useFormats();
-  const t = useTranslator();
-  const demo = getDemoProject(project);
-  const [selected, setSelected] = useState(0);
-  const reduced = useReducedMotion();
-  const uploaded = project.images ?? [];
-  const photo = uploaded.length
-    ? { url: uploaded[selected]?.url, alt: t("Image {index} of {name}", { index: formatNumber(selected + 1), name: project.name }) }
-    : demo?.photos[selected - 1] && { url: `/demo/${demo.photos[selected - 1]}.webp`, alt: photoLabels[demo.photos[selected - 1]] };
-
-  return (
-    <section aria-label={t("Project images")} className={styles.gallery}>
-      <div className={styles.galleryFrame}>
-        <AnimatePresence initial={false} mode="wait">
-          <motion.div key={selected} initial={reduced ? false : { opacity: 0, scale: .99 }}
-            animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }}
-            transition={{ duration: reduced ? 0 : .16 }}>
-            {photo && photo.url ? <Image src={photo.url} alt={t(photo.alt)} width={900} height={506}
-              className={styles.galleryPhoto} loading="eager" unoptimized /> : <ProjectPreview project={project} describe />}
-          </motion.div>
-        </AnimatePresence>
-      </div>
-      {uploaded.length > 1 && <div className={styles.thumbnails} role="group" aria-label={t("Select an image")}>
-        {uploaded.map((image, index) => (
-          <button type="button" key={image.id} aria-pressed={selected === index} aria-label={t("Image {index}", { index: formatNumber(index + 1) })}
-            onClick={() => setSelected(index)}>
-            <Image src={image.url} width={112} height={64} alt="" unoptimized />
-          </button>
-        ))}
-      </div>}
-      {!uploaded.length && demo && <div className={styles.thumbnails} role="group" aria-label={t("Select an image")}>
-        <button type="button" aria-pressed={selected === 0} aria-label={t("Project preview")} onClick={() => setSelected(0)}>
-          <ProjectPreview project={project} cover />
-        </button>
-        {demo.photos.map((image, index) => (
-          <button type="button" key={image} aria-pressed={selected === index + 1}
-            aria-label={photoLabels[image]} onClick={() => setSelected(index + 1)}>
-            <Image src={`/demo/${image}.webp`} width={112} height={64} alt="" unoptimized />
-          </button>
-        ))}
-        <span>{t("Sample preview and inspiration photos")}</span>
-      </div>}
-    </section>
-  );
-}
 
 const dollars = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
 const revenueSteps = [0, 300, 500, 800, 1100] as const;

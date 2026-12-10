@@ -3,7 +3,7 @@
 import { useFormats, useTranslator } from "../ui/locale-provider";
 import { useEffect, useRef } from "react";
 import { motion, useAnimationControls, useReducedMotion } from "motion/react";
-import { PiCrownSimpleFill, PiDiamondFill, PiFireFill, PiLightningFill, PiPlantFill, PiRocketLaunchFill } from "react-icons/pi";
+import { PiCrownSimpleFill, PiMedalFill, PiFireFill, PiLightningFill, PiPlantFill, PiRocketLaunchFill } from "react-icons/pi";
 import { getProjectLevel } from "../../lib/project-ranking";
 
 import styles from "./ranking.module.css";
@@ -16,7 +16,7 @@ const tierMotion = [
   { scale: [1, 1.3, 1.08, 1], rotate: [0, -13, 8, 0], y: [0, -8, -3, 0] },
 ];
 
-const tierIcons = [PiPlantFill, PiLightningFill, PiDiamondFill, PiRocketLaunchFill, PiCrownSimpleFill] as const;
+const tierIcons = [PiPlantFill, PiLightningFill, PiMedalFill, PiRocketLaunchFill, PiCrownSimpleFill] as const;
 
 export function ProjectRank({ votes, rank, hot, weekly }: {
   votes: number;

@@ -4,26 +4,29 @@
   padding: clamp(14px, 3vw, 22px);
   border: 1px solid #a78bfa59;
   border-radius: 18px;
-  background: radial-gradient(ellipse at 100% 0, #a78bfa1c, transparent 70%), var(--surface);
+  background: radial-gradient(ellipse at 100% 0, color-mix(in srgb, var(--violet) 12%, transparent), transparent 70%), var(--surface);
 }
 .media legend { color: var(--ink); padding-inline: 7px; font-weight: 750; }
-.media legend span { color: var(--muted); font-size: .8rem; font-weight: 500; }
+.media legend bdi { color: var(--muted); font-size: .8rem; font-weight: 500; }
 .media p { margin: 0 0 12px; color: var(--muted); font-size: .88rem; }
 .media p:last-child { margin-block-end: 0; }
 .imageList {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 116px), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 143px), 1fr));
   gap: 10px;
   padding: 0;
   margin: 0;
   list-style: none;
 }
 .imageList:not(:empty) { margin-block-end: 12px; }
-.thumbnail { overflow: hidden; border: 1px solid var(--line); border-radius: 12px; background: #14171f; }
-.thumbnail img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 10; object-fit: cover; }
-.imageActions { display: flex; justify-content: space-between; align-items: center; padding-inline: 5px; }
+.thumbnail { overflow: hidden; border: 1px solid var(--line); border-radius: 12px; background: var(--control-surface); }
+.thumbnail[data-cover] { border-color: color-mix(in srgb, var(--lime) 56%, var(--line)); }
+.thumbnail img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 10; object-fit: contain; }
+.imageKind { padding: 5px 5px 0; }
+.imageActions { display: flex; justify-content: space-between; align-items: center; padding-inline: 5px; gap: 4px; }
 .imageActions span { display: flex; align-items: center; gap: 4px; color: var(--lime); font-size: .76rem; }
 .imageActions button { display: grid; place-items: center; min-width: 44px; min-height: 44px; background: transparent; border: 0; border-radius: 9px; color: var(--ink); }
+.imageActions :focus-visible { outline-offset: -3px; }
 .imageActions button:hover { color: var(--lime); }
 .picker { position: relative; }
 .picker input[type="file"] { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
@@ -31,6 +34,44 @@
 .picker svg { color: var(--violet); }
 .picker input:focus-visible + label { outline: 2px solid var(--lime); outline-offset: 3px; }
 .picker input:disabled { cursor: wait; }
+
+.techPicker { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; min-inline-size: 0; }
+.techSearch {
+  display: flex;
+  min-block-size: 46px;
+  align-items: center;
+  gap: 7px;
+  padding-inline: 9px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--control-surface);
+  color: var(--cyan);
+}
+.techSearch:focus-within { outline: 2px solid var(--lime); outline-offset: 2px; }
+.techSearch input { flex: 1; min-inline-size: 0; min-block-size: 44px; padding: 0; border: 0; background: transparent; font-size: .88rem; }
+.techSearch input:focus-visible { outline: none; }
+.techSearch svg, .techSelected svg, .techMenu svg { flex: none; }
+.techMenu {
+  position: absolute;
+  z-index: 7;
+  inset: 49px 0 auto;
+  padding: 4px;
+  border: 1px solid var(--control-line);
+  border-radius: 10px;
+  background: var(--surface);
+  box-shadow: 0 12px 28px #0004;
+}
+.techMenu ul { max-block-size: min(38dvh, 220px); padding: 0; margin: 0; overflow: auto; overscroll-behavior: contain; list-style: none; }
+.techMenu li, .techMenu > div { display: flex; align-items: center; min-block-size: 44px; gap: 9px; padding: 6px 9px; overflow-wrap: anywhere; font-size: .88rem; }
+.techMenu li { border-radius: 6px; cursor: pointer; }
+.techMenu li:is(:hover, [aria-selected="true"]) { background: var(--control-hover); }
+.techMenu svg, .techSelected > li > svg { color: var(--cyan); }
+.techMenu > div { color: var(--muted); }
+.techSelected { display: flex; flex-wrap: wrap; gap: 5px; margin: 0; padding: 0; list-style: none; }
+.techSelected li { display: flex; max-inline-size: 100%; align-items: center; gap: 6px; padding-inline-start: 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); font-size: .82rem; }
+.techSelected bdi { overflow-wrap: anywhere; }
+.techSelected button { display: grid; min-inline-size: 44px; min-block-size: 44px; place-items: center; border: 0; border-radius: 7px; color: var(--muted); background: transparent; }
+.techSelected button:hover { background: var(--control-hover); color: var(--ink); }
 
 :global([data-theme="light"]) .thumbnail { background: var(--control-hover); }
 

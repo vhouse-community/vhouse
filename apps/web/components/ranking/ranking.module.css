@@ -1,9 +1,9 @@
 .tierRow, .progress, .rankedCard, .detailLevel {
-  --tier: #afbdcf;
+  --tier: #8bc7ff;
   --tier-deep: color-mix(in srgb, var(--tier) 40%, #0e131b);
 }
-:is(.tierRow, .progress)[data-tier="2"], :is(.rankedCard, .detailLevel)[data-level="2"] { --tier: #62d7f1; }
-:is(.tierRow, .progress)[data-tier="3"], :is(.rankedCard, .detailLevel)[data-level="3"] { --tier: #66e8ac; }
+:is(.tierRow, .progress)[data-tier="2"], :is(.rankedCard, .detailLevel)[data-level="2"] { --tier: #75e8c2; }
+:is(.tierRow, .progress)[data-tier="3"], :is(.rankedCard, .detailLevel)[data-level="3"] { --tier: #ffa5c9; }
 :is(.tierRow, .progress)[data-tier="4"], :is(.rankedCard, .detailLevel)[data-level="4"] { --tier: #ca9cff; }
 :is(.tierRow, .progress)[data-tier="5"], :is(.rankedCard, .detailLevel)[data-level="5"] { --tier: #ffd075; }
 
@@ -11,10 +11,11 @@
 .tierEmblem {
   display: grid;
   place-items: center;
-  width: 36px;
-  height: 36px;
+  inline-size: 36px;
+  block-size: 36px;
+  flex: none;
   border: 1px solid color-mix(in srgb, var(--tier) 42%, transparent);
-  border-radius: 10px 10px 15px 15px;
+  border-radius: 11px 11px 15px 15px;
   color: var(--tier);
   background: linear-gradient(145deg, color-mix(in srgb, var(--tier) 24%, #131820), #131820);
   box-shadow: 0 4px 14px color-mix(in srgb, var(--tier) 24%, transparent), inset 0 1px #ffffff32;
@@ -23,7 +24,7 @@
 .tierIdentity small, .rank { color: var(--muted); font-size: .68rem; }
 .tierName { color: var(--tier); font-size: .84rem; font-weight: 800; }
 .tierSteps { display: inline-flex; gap: 3px; transform: skewX(-18deg); }
-.tierSteps i { display: block; width: 4px; height: 11px; border-radius: 1px; background: #ffffff16; }
+.tierSteps i { display: block; width: 4px; height: 11px; border-radius: 1px; background: var(--control-line); }
 .tierSteps i[data-active] { background: var(--tier); box-shadow: 0 0 7px color-mix(in srgb, var(--tier) 55%, transparent); }
 .rank { margin-inline-start: auto; }
 .hot { display: inline-flex; color: #ffac72; filter: drop-shadow(0 0 5px #ff713c9c); }
@@ -32,13 +33,18 @@
 
 .detailLevel {
   display: grid;
-  gap: 8px;
-  margin-block: 16px 22px;
-  border-block: 1px solid var(--line);
-  padding-block: 12px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  border: 1px solid color-mix(in srgb, var(--tier) 38%, var(--line));
+  border-radius: 12px;
+  padding: 14px;
+  background: linear-gradient(155deg, color-mix(in srgb, var(--tier) 15%, var(--surface)), var(--surface) 78%);
 }
-
-.detailLevel > svg { width: 104px; }
+.levelSummary { min-inline-size: 0; }
+.detailLevel .levelSummary h2 { margin: 0 0 9px; font-size: 1rem; }
+.detailLevel > svg[data-compact] { inline-size: clamp(62px, 6.5vw, 92px); }
+.detailLevel > .progress { grid-column: 1 / -1; }
 
 .rankedCard[data-level] {
   background: linear-gradient(162deg, color-mix(in srgb, var(--tier) 12%, transparent), transparent 65%), var(--surface);
@@ -70,13 +76,13 @@
 .progress meter {
   display: block;
   inline-size: 100%;
-  block-size: 5px;
-  background: #ffffff17;
+  block-size: 8px;
+  background: var(--control-line);
   border-radius: 5px;
   appearance: none;
 }
 
-.progress meter::-webkit-meter-bar { background: #ffffff17; border: 0; border-radius: 5px; }
+.progress meter::-webkit-meter-bar { background: var(--control-line); border: 0; border-radius: 5px; }
 .progress meter::-webkit-meter-optimum-value { background: var(--tier); border-radius: 5px; }
 .progress meter::-moz-meter-bar { background: var(--tier); border-radius: 5px; }
 
@@ -138,9 +144,9 @@
 }
 
 
-:global([data-theme="light"]) :is(.tierRow, .progress, .rankedCard, .detailLevel) { --tier: #53687c; }
-:global([data-theme="light"]) :is(.tierRow, .progress)[data-tier="2"], :global([data-theme="light"]) :is(.rankedCard, .detailLevel)[data-level="2"] { --tier: #08718b; }
-:global([data-theme="light"]) :is(.tierRow, .progress)[data-tier="3"], :global([data-theme="light"]) :is(.rankedCard, .detailLevel)[data-level="3"] { --tier: #20754b; }
+:global([data-theme="light"]) :is(.tierRow, .progress, .rankedCard, .detailLevel) { --tier: #235883; }
+:global([data-theme="light"]) :is(.tierRow, .progress)[data-tier="2"], :global([data-theme="light"]) :is(.rankedCard, .detailLevel)[data-level="2"] { --tier: #126955; }
+:global([data-theme="light"]) :is(.tierRow, .progress)[data-tier="3"], :global([data-theme="light"]) :is(.rankedCard, .detailLevel)[data-level="3"] { --tier: #92395f; }
 :global([data-theme="light"]) :is(.tierRow, .progress)[data-tier="4"], :global([data-theme="light"]) :is(.rankedCard, .detailLevel)[data-level="4"] { --tier: #7943b2; }
 :global([data-theme="light"]) :is(.tierRow, .progress)[data-tier="5"], :global([data-theme="light"]) :is(.rankedCard, .detailLevel)[data-level="5"] { --tier: #8b5b00; }
 :global([data-theme="light"]) .tierEmblem { background: color-mix(in srgb, var(--tier) 10%, var(--surface)); }

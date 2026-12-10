@@ -1,6 +1,7 @@
 .picker {
   position: relative;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 8px;
 }
 
@@ -36,8 +37,8 @@
 .tag button {
   display: grid;
   place-items: center;
-  inline-size: 22px;
-  block-size: 22px;
+  min-inline-size: 44px;
+  min-block-size: 44px;
   border: 0;
   border-radius: 50%;
   background: #ffffff12;
@@ -78,8 +79,8 @@
 .refresh {
   display: grid;
   place-items: center;
-  inline-size: 30px;
-  block-size: 30px;
+  min-inline-size: 44px;
+  min-block-size: 44px;
   border: 0;
   border-radius: 6px;
   background: transparent;
@@ -125,7 +126,7 @@
   display: flex;
   align-items: center;
   gap: 7px;
-  min-height: 36px;
+  min-height: 44px;
   padding: 4px 8px;
   border-radius: 6px;
   cursor: pointer;

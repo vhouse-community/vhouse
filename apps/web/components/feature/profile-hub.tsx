@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslator } from "../ui/locale-provider";
-import { ArrowRight, Bookmark, CircleHelp, LayoutDashboard, MessageSquare, Pencil, Plus, UserRound } from "lucide-react";
+import { ArrowUpRight, Bookmark, ChevronRight, CircleHelp, LayoutDashboard, MessageSquare, Pencil, Plus, UserRound } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -47,7 +47,8 @@ export function ProfileHub() {
               {maker.bio && <p className={styles.bio} dir="auto">{maker.bio}</p>}
               <div className={styles.accountActions}>
                 <Link href="/submit" className="button primary"><Plus aria-hidden size={18} />{t("List a product")}</Link>
-                <Link className="button" href={`/builders/${encodeURIComponent(maker.handle)}`}>{t("View public profile")}<ArrowRight aria-hidden size={16} /></Link>
+                <Link className="button" href="/profile/edit"><Pencil aria-hidden size={16} />{t("Edit profile")}</Link>
+                <Link className={styles.publicLink} href={`/builders/${encodeURIComponent(maker.handle)}`}>{t("View public profile")}<ArrowUpRight aria-hidden size={16} /></Link>
               </div>
             </section>
           ) : (
@@ -62,7 +63,6 @@ export function ProfileHub() {
           )}
         <div className={styles.shortcuts}>
           {maker && <nav className={styles.group} aria-label={t("Builder account")}>
-            <ProfileLink href="/profile/edit" icon={Pencil}>{t("Edit profile")}</ProfileLink>
             <ProfileLink href="#dashboard" icon={LayoutDashboard}>{t("Builder dashboard")}</ProfileLink>
             <ProfileLink href="/messages" icon={MessageSquare}>{t("Messages")}</ProfileLink>
             <ProfileLink href="/saved" icon={Bookmark}>{t("Saved posts")}</ProfileLink>
@@ -87,7 +87,7 @@ function ProfileLink({ href, icon: Icon, children }: { href: string; icon: typeo
     <Link href={href}>
       <Icon aria-hidden size={19} />
       <span>{children}</span>
-      <ArrowRight aria-hidden size={17} />
+      <ChevronRight aria-hidden size={17} />
     </Link>
   );
 }

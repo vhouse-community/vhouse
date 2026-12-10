@@ -76,10 +76,21 @@ test("command search recovers a failed source and restores focus on Escape", asy
     fail ? route.fulfill({ status: 503, json: {} }) : route.continue());
   await page.goto("/");
   const trigger = page.getByRole("button", { name: "Search", exact: true });
+  const pressMotion = await trigger.evaluate((button) => {
+    const style = getComputedStyle(button);
+    return [style.getPropertyValue("--interaction-press-scale").trim(), style.getPropertyValue("--interaction-press-duration").trim()];
+  });
+  expect(pressMotion).toEqual([".98", "85ms"]);
   await trigger.focus();
   await page.keyboard.press("Enter");
 
   const dialog = page.getByRole("dialog");
+  const dialogMotion = await dialog.evaluate((element) => {
+    const style = getComputedStyle(element);
+    return { duration: style.getPropertyValue("--dialog-enter-duration").trim(), transition: style.transitionDuration };
+  });
+  expect(dialogMotion.duration).toBe("180ms");
+  expect(dialogMotion.transition).toContain("0.18s");
   const search = dialog.getByRole("searchbox");
   await expect(search).toBeFocused();
   await search.fill("همنوشت");
@@ -169,7 +180,7 @@ test("rankings respond to votes while respecting reduced motion", async ({ page 
   await expect(winner.getByText("#1", { exact: true })).toBeVisible();
   const card = page.getByRole("article").filter({ has: page.getByRole("heading", { name: "قدیمی‌تر" }) });
   await expect(card.getByRole("group", { name: "Technologies used" })).toHaveText("Canvas");
-  await expect(card.getByRole("link", { name: "Website قدیمی‌تر" })).toHaveAttribute("href", sample.website);
+  await expect(card.getByRole("link", { name: "Visit قدیمی‌تر website" })).toHaveAttribute("href", sample.website);
   const pixels = card.locator('[data-art-category="design"] [class*="pixels"]');
   await card.getByRole("link", { name: "View قدیمی‌تر" }).hover();
   await expect(pixels).not.toHaveCSS("animation-name", "none");
@@ -222,7 +233,22 @@ test("submission omits category and type and keeps accessible stage selection", 
 
 test("project discovery recovers failures and distinguishes an empty catalog", async ({ page }) => {
   let fail = true;
-  await page.route("**/api/projects", route => fail ? route.fulfill({ status: 503, json: {} }) : route.continue());
+  const projects = [{
+    slug: "hamnevesht",
+    name: "هم‌نوشت",
+    tagline: "A shared writing space",
+    description: "A shared writing space",
+    stage: "live",
+    website: "https://example.com/",
+    tags: [],
+    maker: { handle: "maker", name: "Maker" },
+    art: "code",
+    votes: 0,
+    voted: false,
+    createdAt: "2026-11-30T09:00:00Z",
+  }];
+  await page.route("**/api/projects", (route) =>
+    route.fulfill(fail ? { status: 503, json: {} } : { json: projects }));
   await page.goto("/projects");
   await expect(page.getByRole("alert").filter({ hasText: "Could not load projects." })).toBeVisible();
   fail = false;

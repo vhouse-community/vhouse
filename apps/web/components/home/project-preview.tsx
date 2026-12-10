@@ -16,19 +16,18 @@ const mockScreens: Record<string, string> = {
   tunnel: "Platforms, lights, and batteries in Tunnel Runner",
 };
 
-export function ProjectPreview({ project, cover, describe = false }: {
+export function ProjectPreview({ project, describe = false }: {
   project: Pick<Project, "slug" | "art" | "category" | "images">;
-  cover?: boolean;
   describe?: boolean;
 }) {
   const t = useTranslator();
   const screenshot = project.images?.[0];
-  if (screenshot) return <Image className={styles.screenshot} data-cover={cover || undefined} width={720} height={420}
+  if (screenshot) return <Image className={styles.screenshot} width={720} height={420}
     unoptimized src={screenshot.url} alt={describe ? t("Product cover") : ""} />;
 
   const alt = Object.hasOwn(mockScreens, project.slug) ? mockScreens[project.slug] : undefined;
-  if (!alt) return <ProjectArt art={project.art} category={project.category} cover={cover} />;
+  if (!alt) return <ProjectArt art={project.art} category={project.category} />;
 
-  return <Image className={styles.screenshot} data-cover={cover || undefined} width={720} height={420}
+  return <Image className={styles.screenshot} width={720} height={420}
     unoptimized src={`/previews/${project.slug}.webp`} alt={describe ? t(alt) : ""} />;
 }

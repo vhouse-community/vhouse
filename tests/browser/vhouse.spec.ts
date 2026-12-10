@@ -52,7 +52,31 @@ test("register, publish, vote, measure visits and edit a project", async ({ page
   await page.getByRole("combobox", { name: "Development stage" }).click();
   await page.getByRole("option", { name: "Beta", exact: true }).click();
   await page.getByLabel("Project link").fill("https://example.com/");
-  await page.getByLabel("Technologies").fill("TypeScript, SQLite");
+  const technologies = page.getByRole("combobox", { name: "Search technologies" });
+  await technologies.fill("TypeScr");
+  await technologies.press("ArrowDown");
+  await expect(technologies).toHaveAttribute("aria-activedescendant", /.+/);
+  await technologies.press("Enter");
+  await technologies.fill("SQLite");
+  await page.getByRole("option", { name: "SQLite", exact: true }).click();
+  await technologies.fill("Local Toolkit");
+  await technologies.press("Enter");
+  await technologies.press("Escape");
+  await expect(technologies).toHaveAttribute("aria-expanded", "false");
+  await expect(technologies).toBeFocused();
+
+  const addMonth = page.getByRole("button", { name: "Add month" });
+  await addMonth.click();
+  const october = page.getByRole("group", { name: "Estimate 1" });
+  await october.getByLabel("Month", { exact: true }).fill("2026-10");
+  await october.getByLabel("Estimated users").fill("320");
+  await addMonth.click();
+  const november = page.getByRole("group", { name: "Estimate 2" });
+  await november.getByLabel("Month", { exact: true }).fill("2026-11");
+  await november.getByLabel("Estimated users").fill("480");
+  await november.getByLabel("Estimated revenue").fill("0");
+  await november.getByRole("combobox", { name: "Currency" }).click();
+  await page.getByRole("option", { name: "IRR", exact: true }).click();
 
   const uploads = page.getByLabel("Add images");
   await uploads.setInputFiles([
@@ -60,6 +84,10 @@ test("register, publish, vote, measure visits and edit a project", async ({ page
     resolve("apps/web/public/sections/resources-v2.webp"),
   ]);
   await expect(page.getByRole("button", { name: "Remove image 2" })).toBeVisible();
+  await page.getByRole("combobox", { name: "Image 1 type" }).click();
+  await page.getByRole("option", { name: "Web UI", exact: true }).click();
+  await page.getByRole("combobox", { name: "Image 2 type" }).click();
+  await page.getByRole("option", { name: "Cover artwork", exact: true }).click();
   await page.getByRole("button", { name: "Select image 2 as cover" }).click();
 
   const viewResponse = page.waitForResponse((response) => response.url().endsWith("/event") && response.status() === 204);
@@ -67,10 +95,18 @@ test("register, publish, vote, measure visits and edit a project", async ({ page
   await expect(page.getByRole("heading", { name: "یادداشت آزمایشی", level: 1 })).toBeVisible();
   await viewResponse;
   const gallery = page.getByRole("region", { name: "Project images" });
+  await expect(gallery.getByText("Cover artwork", { exact: true })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Technology stack" })).toContainText("Local Toolkit");
+  const estimates = page.getByRole("region", { name: "Monthly estimates" });
+  await expect(estimates.getByRole("definition").filter({ hasText: "0 IRR" })).toBeVisible();
+  await expect(estimates.getByRole("definition").filter({ hasText: "480" })).toBeVisible();
+  await estimates.getByText("Monthly history", { exact: true }).click();
+  await expect(estimates.getByRole("row", { name: /Oct 2026/ })).toContainText("320");
   const picker = gallery.getByRole("group", { name: "Select an image" });
-  const coverUrl = await picker.getByRole("button", { name: "Image 1" }).locator("img").getAttribute("src");
+  const coverUrl = await picker.getByRole("button", { name: "Image 1" }).locator("img").evaluate((image: HTMLImageElement) => image.src);
   await expect(picker.getByRole("button")).toHaveCount(2);
   await picker.getByRole("button", { name: "Image 2" }).click();
+  await expect(gallery.getByText("Web UI", { exact: true })).toBeVisible();
   const selectedImage = gallery.getByRole("img", { name: "Image 2 of یادداشت آزمایشی" });
   await expect(selectedImage).toBeVisible();
   await expect.poll(() => selectedImage.evaluate((element: HTMLImageElement) => element.naturalWidth)).toBeGreaterThan(0);
@@ -102,12 +138,36 @@ test("register, publish, vote, measure visits and edit a project", async ({ page
   await page.setViewportSize({ width: 1280, height: 720 });
   await page.locator('a[href^="/submit?edit="]').click();
   await page.getByLabel("Project name").fill("یادداشت تیمی آزمایشی");
+  const latestEstimate = page.getByRole("group", { name: "Estimate 1" });
+  await expect(latestEstimate.getByLabel("Month", { exact: true })).toHaveValue("2026-11");
+  await latestEstimate.getByLabel("Estimated revenue").fill("150");
+  await latestEstimate.getByRole("combobox", { name: "Currency" }).click();
+  await page.getByRole("option", { name: "USD", exact: true }).click();
+  await page.getByRole("combobox", { name: "Image 1 type" }).click();
+  await page.getByRole("option", { name: "Tablet UI", exact: true }).click();
   await page.getByRole("button", { name: "Remove image 2" }).click();
   await page.getByRole("button", { name: "Save changes" }).click();
   await expect(page).toHaveURL(new RegExp(`${projectPath}$`));
   await expect(page.getByRole("heading", { name: "یادداشت تیمی آزمایشی", level: 1 })).toBeVisible();
-  await expect(gallery.getByRole("img")).toHaveAttribute("src", coverUrl!);
+  await expect(gallery.getByRole("img")).toHaveJSProperty("src", coverUrl);
+  await expect(gallery.getByText("Tablet UI", { exact: true })).toBeVisible();
+  await expect(estimates.getByRole("definition").filter({ hasText: "150 USD" })).toBeVisible();
   await expect(picker).toHaveCount(0);
+
+  await page.getByRole("navigation", { name: "Project sections" }).getByRole("link", { name: "Comments" }).click();
+  await expect(page).toHaveURL(/#comments$/);
+  const comments = page.getByRole("region", { name: "Comments", exact: true });
+  await expect(comments.getByRole("status")).toHaveText("No comments yet.");
+  await expect(comments.locator("header small")).toHaveCount(0);
+  await comments.getByText("Leave a comment", { exact: true }).click();
+  await comments.getByLabel("Title").fill("بازخورد درباره پیش‌نمایش فارسی");
+  await comments.getByLabel("Your comment", { exact: true }).fill("نمایش متن فارسی کنار کد خیلی واضح‌تر شده.");
+  await comments.getByRole("button", { name: "Post comment" }).click();
+  await expect(comments.getByRole("status").filter({ hasText: "Your comment is live." })).toBeVisible();
+  await page.reload();
+  await expect(comments.getByRole("heading", { name: "بازخورد درباره پیش‌نمایش فارسی" })).toBeVisible();
+  await expect(comments.locator(":scope > header small")).toHaveText("1");
+
   await page.getByText("Add a build update", { exact: true }).click();
   const buildLog = page.locator("#build-log");
   await buildLog.getByLabel("Title").fill("اولین گزارش این پروژه");
@@ -184,14 +244,6 @@ test("sign in, post help and publish a project build update", async ({ page }) =
   await expect(page.getByRole("heading", { name: "جست‌وجوی یادداشت‌ها آماده شد" })).toBeVisible();
   await page.goto("/projects/hamnevesht");
   await expect(page.getByRole("heading", { name: "جست‌وجوی یادداشت‌ها آماده شد" })).toBeVisible();
-  await page.getByText("Leave feedback", { exact: true }).click();
-  const feedback = page.locator("#feedback");
-  await feedback.getByLabel("Title").fill("بازخورد درباره پیش‌نمایش فارسی");
-  await feedback.getByLabel("Body", { exact: true }).fill("نمایش متن فارسی کنار کد خیلی واضح‌تر شده.");
-  await feedback.getByRole("button", { name: "Post feedback" }).click();
-  await expect(feedback.getByRole("status").filter({ hasText: "Your feedback is live." })).toBeVisible();
-  await page.reload();
-  await expect(feedback.getByRole("heading", { name: "بازخورد درباره پیش‌نمایش فارسی" })).toBeVisible();
 });
 
 test("long project text stays within a 320px viewport", async ({ page }) => {
@@ -208,7 +260,9 @@ test("long project text stays within a 320px viewport", async ({ page }) => {
   expect(launch.status()).toBe(201);
   const { slug } = await launch.json();
 
-  await page.goto("/");
+  await page.goto("/#launches");
+  await page.getByRole("combobox", { name: "Sort projects" }).click();
+  await page.getByRole("option", { name: "Newest" }).click();
   await expect(page.getByRole("heading", { name, exact: true })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
   await page.getByRole("link", { name: `View ${name}`, exact: true }).click();

@@ -2,7 +2,7 @@
 
 import { useFormats, useTranslator } from "../ui/locale-provider";
 import { LoadingIndicator } from "../ui/loading-indicator";
-import { ArrowUpRight, FolderOpen, MessageSquare, Pencil, Search } from "lucide-react";
+import { ArrowUpRight, FolderOpen, Handshake, Layers, MessageSquare, Pencil, Search, Sparkles, UserRound } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { availabilityLabels, postTopicLabels, type Maker, type MakerPageData, type PostKind } from "../../lib/types";
@@ -117,7 +117,7 @@ export function MakerDetail({ handle, initialMaker }: { handle: string; initialM
   const hasCollaboration = skills.length > 0 || Boolean(maker.lookingFor?.trim());
   const aiStack = maker.aiStack ?? [];
   const hasAbout = hasCollaboration || aiStack.length > 0;
-  const hasContent = projects.length > 0 || posts.length > 0;
+  const hasContent = projects.length > 0 || posts.length > 0 || hasAbout;
 
   return (
     <div className={`shell ${styles.page}`}>
@@ -139,32 +139,15 @@ export function MakerDetail({ handle, initialMaker }: { handle: string; initialM
               <Link className="button" href="/submit">{t("List a product")}</Link>
             </>} />
         </div>
-        {hasAbout && (
-          <aside className={styles.profileAbout} aria-label={t("About the builder")}>
-            {skills.length > 0 && <div>
-              <h2>{t("Skills and interests")}</h2>
-              <ul className={styles.skills} role="list">
-                {skills.map((skill) => <li key={skill}><bdi>{skill}</bdi></li>)}
-              </ul>
-            </div>}
-            {maker.lookingFor?.trim() && <div>
-              <h2>{t("Let's build together")}</h2>
-              <p dir={textDirection(maker.lookingFor)}>{maker.lookingFor}</p>
-            </div>}
-            {aiStack.length > 0 && <div>
-              <h2>{t("AI stack")}</h2>
-              <AiStackList items={aiStack} label={t("Models and agent harnesses")} />
-            </div>}
-          </aside>
-        )}
       </header>
       {hasContent ? (
         <>
           <nav className={styles.profileSections} aria-label={t("Profile sections")}>
             {projects.length > 0 && <a href="#maker-projects"><FolderOpen size={17} aria-hidden />{t("Projects")} <bdi>{formatNumber(projects.length)}</bdi></a>}
             {posts.length > 0 && <a href="#maker-posts"><MessageSquare size={17} aria-hidden />{t("Posts")} <bdi>{formatNumber(posts.length)}</bdi></a>}
+            {hasAbout && <a href="#maker-about"><UserRound size={17} aria-hidden />{t("About the builder")}</a>}
           </nav>
-          <div className={styles.profileContent} data-two-sections={projects.length > 0 && posts.length > 0 || undefined}>
+          <div className={styles.profileContent} data-two-sections={projects.length > 0 && (posts.length > 0 || hasAbout) || undefined}>
             {projects.length > 0 && <section id="maker-projects" aria-labelledby="maker-projects-title" tabIndex={-1}>
               <h2 id="maker-projects-title" className={styles.sectionTitle}>{t("Projects")}</h2>
               <ProjectGrid key={handle} projects={projects} renderCard={(project) => (
@@ -172,20 +155,39 @@ export function MakerDetail({ handle, initialMaker }: { handle: string; initialM
                   onVote={(result) => setVotes((last) => ({ ...last, [project.slug]: result }))} />
               )} />
             </section>}
-            {posts.length > 0 && <section id="maker-posts" aria-labelledby="maker-posts-title" tabIndex={-1}>
-              <h2 id="maker-posts-title" className={styles.sectionTitle}>{t("Posts")}</h2>
-              <div className={styles.posts}>{posts.map((post) => (
-                <article key={post.id} className={styles.post}>
-                  <div className={styles.postMeta}>
-                    <span>{t(post.topic ? postTopicLabels[post.topic] : postLabels[post.kind])}</span>
-                    <time dateTime={post.createdAt}>{formatDate(post.createdAt)}</time>
-                  </div>
-                  <h3 dir="auto"><Link href={`/community/posts/${encodeURIComponent(post.id)}`}>{post.title}</Link></h3>
-                  {post.project && <p className={styles.postProject} dir="auto">{post.project.name}</p>}
-                  <p className={featureStyles.postExcerpt} dir="auto">{post.body}</p>
-                </article>
-              ))}</div>
-            </section>}
+            {(posts.length > 0 || hasAbout) && <div className={styles.profileAside}>
+              {posts.length > 0 && <section id="maker-posts" aria-labelledby="maker-posts-title" tabIndex={-1}>
+                <h2 id="maker-posts-title" className={styles.sectionTitle}>{t("Posts")}</h2>
+                <div className={styles.posts}>{posts.map((post) => (
+                  <article key={post.id} className={styles.post}>
+                    <div className={styles.postMeta}>
+                      <span>{t(post.topic ? postTopicLabels[post.topic] : postLabels[post.kind])}</span>
+                      <time dateTime={post.createdAt}>{formatDate(post.createdAt)}</time>
+                    </div>
+                    <h3 dir="auto"><Link href={`/community/posts/${encodeURIComponent(post.id)}`}>{post.title}</Link></h3>
+                    {post.project && <p className={styles.postProject} dir="auto">{post.project.name}</p>}
+                    <p className={featureStyles.postExcerpt} dir="auto">{post.body}</p>
+                  </article>
+                ))}</div>
+              </section>}
+              {hasAbout && <section id="maker-about" className={styles.profileAbout} aria-labelledby="maker-about-title" tabIndex={-1}>
+                <h2 id="maker-about-title" className={styles.sectionTitle}><UserRound size={18} aria-hidden />{t("About the builder")}</h2>
+                {skills.length > 0 && <div>
+                  <h3><Layers size={15} aria-hidden />{t("Skills and interests")}</h3>
+                  <ul className={styles.skills} role="list">
+                    {skills.map((skill) => <li key={skill}><bdi>{skill}</bdi></li>)}
+                  </ul>
+                </div>}
+                {maker.lookingFor?.trim() && <div>
+                  <h3><Handshake size={15} aria-hidden />{t("Let's build together")}</h3>
+                  <p dir={textDirection(maker.lookingFor)}>{maker.lookingFor}</p>
+                </div>}
+                {aiStack.length > 0 && <div>
+                  <h3><Sparkles size={15} aria-hidden />{t("AI stack")}</h3>
+                  <AiStackList items={aiStack} label={t("Models and agent harnesses")} />
+                </div>}
+              </section>}
+            </div>}
           </div>
         </>
       ) : <div className={styles.profileEmpty}><Status>{t("No projects or posts yet.")}</Status></div>}

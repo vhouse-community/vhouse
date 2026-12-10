@@ -4,11 +4,12 @@ import { useFormats, useTranslator } from "../ui/locale-provider";
 import { ImagePlus, Star, X } from "lucide-react";
 import Image from "next/image";
 import { useId, useState } from "react";
-import { type ProjectImage } from "../../lib/types";
+import { projectImageKindLabels, type ProjectImage, type ProjectImageKind } from "../../lib/types";
+import { FilterSelect } from "../ui/select";
 import { Status } from "./shared";
 import styles from "./project-editor.module.css";
 
-export type ImageDraft = (ProjectImage | { data: string; url: string }) & { key: string };
+export type ImageDraft = (ProjectImage | { data: string; url: string; kind?: ProjectImageKind | null }) & { key: string };
 const limit = 5;
 
 class ImagePreparationError extends Error {}
@@ -60,6 +61,7 @@ export function ProjectImages({ images, onChange, processing, onProcessing, disa
   const t = useTranslator();
   const id = useId();
   const [notice, setNotice] = useState("");
+  const kinds = [["", t("Unspecified")], ...Object.entries(projectImageKindLabels).map(([value, label]) => [value, t(label)])] as [string, string][];
 
   async function add(files: File[]) {
     if (!files.length) return;
@@ -90,8 +92,13 @@ export function ProjectImages({ images, onChange, processing, onProcessing, disa
       <p id={`${id}-hint`}>{t("Add up to five images. The first appears on your product card.")}</p>
       <ol className={styles.imageList}>
         {images.map((image, index) => (
-          <li key={image.key} className={styles.thumbnail}>
+          <li key={image.key} className={styles.thumbnail} data-cover={index === 0 || undefined}>
             <Image src={image.url} alt={t("Image {index}", { index: formatNumber(index + 1) })} width={240} height={150} unoptimized />
+            <div className={styles.imageKind}>
+              <FilterSelect label={t("Image {index} type", { index: formatNumber(index + 1) })} value={image.kind ?? ""}
+                variant="field" options={kinds} disabled={disabled || processing} onChange={(kind) => onChange(images.map((item) =>
+                  item.key === image.key ? { ...item, kind: (kind || null) as ProjectImageKind | null } : item))} />
+            </div>
             <div className={styles.imageActions}>
               {index === 0 ? <span><Star size={14} aria-hidden /> {t("Cover")}</span> :
                 <button type="button" onClick={() => onChange([image, ...images.filter((item) => item.key !== image.key)])}

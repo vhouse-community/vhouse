@@ -17,6 +17,12 @@
   --latin: var(--body-font);
   --grain: url("/grain.png");
   --mono: var(--font-geist-mono), monospace;
+  --interaction-press-scale: .98;
+  --interaction-press-duration: 85ms;
+  --interaction-release-duration: 145ms;
+  --dialog-enter-duration: 180ms;
+  --dialog-exit-duration: 130ms;
+  --interaction-ease: cubic-bezier(.2, .75, .25, 1);
 }
 
 * { box-sizing: border-box; }
@@ -70,6 +76,75 @@ input::placeholder, textarea::placeholder { color: var(--muted); }
   color: var(--muted);
 }
 .icon-button:hover { color: var(--ink); border-color: var(--muted); }
+.button, .icon-button {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  transition:
+    color var(--interaction-release-duration) ease,
+    background-color var(--interaction-release-duration) ease,
+    border-color var(--interaction-release-duration) ease,
+    box-shadow var(--interaction-release-duration) ease,
+    transform var(--interaction-release-duration) var(--interaction-ease);
+}
+.button:active:not(:disabled), .icon-button:active:not(:disabled) {
+  transform: scale(var(--interaction-press-scale));
+  transition-duration: var(--interaction-press-duration);
+}
+
+dialog {
+  opacity: 0;
+  transform: translateY(4px) scale(var(--interaction-press-scale));
+  transition:
+    opacity var(--dialog-exit-duration) ease-in,
+    transform var(--dialog-exit-duration) ease-in;
+}
+dialog[open] {
+  opacity: 1;
+  transform: none;
+  transition-duration: var(--dialog-enter-duration);
+  transition-timing-function: var(--interaction-ease);
+}
+dialog::backdrop {
+  opacity: 0;
+  transition: opacity var(--dialog-exit-duration) ease-in;
+}
+dialog[open]::backdrop {
+  opacity: 1;
+  transition-duration: var(--dialog-enter-duration);
+  transition-timing-function: ease-out;
+}
+@starting-style {
+  dialog[open] { opacity: 0; transform: translateY(6px) scale(var(--interaction-press-scale)); }
+  dialog[open]::backdrop { opacity: 0; }
+}
+@supports (transition-behavior: allow-discrete) {
+  dialog {
+    transition:
+      opacity var(--dialog-exit-duration) ease-in,
+      transform var(--dialog-exit-duration) ease-in,
+      display var(--dialog-exit-duration) allow-discrete,
+      overlay var(--dialog-exit-duration) allow-discrete;
+  }
+  dialog[open] {
+    transition:
+      opacity var(--dialog-enter-duration) var(--interaction-ease),
+      transform var(--dialog-enter-duration) var(--interaction-ease),
+      display var(--dialog-enter-duration) allow-discrete,
+      overlay var(--dialog-enter-duration) allow-discrete;
+  }
+  dialog::backdrop {
+    transition:
+      opacity var(--dialog-exit-duration) ease-in,
+      display var(--dialog-exit-duration) allow-discrete,
+      overlay var(--dialog-exit-duration) allow-discrete;
+  }
+  dialog[open]::backdrop {
+    transition:
+      opacity var(--dialog-enter-duration) ease-out,
+      display var(--dialog-enter-duration) allow-discrete,
+      overlay var(--dialog-enter-duration) allow-discrete;
+  }
+}
 .skip-link { position: absolute; z-index: 12; inset-block-start: 8px; inset-inline-start: 16px; padding: 8px 16px; background: var(--lime); color: var(--canvas); transform: translateY(-150%); }
 .skip-link:focus { transform: translateY(0); }
 
@@ -205,7 +280,7 @@ input::placeholder, textarea::placeholder { color: var(--muted); }
     inset: 0;
     border-radius: inherit;
     background: var(--grain) repeat;
-    opacity: .14;
+    opacity: .08;
     mix-blend-mode: soft-light;
     pointer-events: none;
   }
@@ -303,6 +378,8 @@ input::placeholder, textarea::placeholder { color: var(--muted); }
     animation-iteration-count: 1 !important;
     transition-duration: .01ms !important;
   }
+  .button:active:not(:disabled), .icon-button:active:not(:disabled) { transform: none; }
+  dialog, dialog[open] { transform: none; }
 }
 
 /* Keep focus visible above the mobile dock and make form feedback predictable. */

@@ -7,15 +7,16 @@ import { AgentHint } from "./agent-hint";
 import { agentTaskForPath, type AgentTask } from "../../lib/agent-tasks";
 import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
-import { ArrowLeft, ArrowUpRight, ChevronDown, Code2, Gamepad2, Globe, Smartphone } from "lucide-react";
+import { ArrowLeft, ArrowUpRight, ChevronDown, CircleDot, Code2, Gamepad2, Globe, Smartphone } from "lucide-react";
 import { Popover } from "radix-ui";
 import { demoAvatar } from "../../lib/demo-projects";
 import { DemoCardStats } from "./project-demo";
+import { hasProjectEstimates, ProjectEstimates } from "./project-estimates";
 import { PiArrowFatUp, PiArrowFatUpFill } from "react-icons/pi";
 import { api } from "../../lib/api";
 import { getProjectLevel } from "../../lib/project-ranking";
 import { categoryLabels, projectKindLabels, projectOwners, stageLabels, type Project } from "../../lib/types";
-import { ProjectPreview } from "../home/project-preview";
+import { ProjectGallery } from "./project-gallery";
 import { TechIcon } from "./tech-icon";
 import { ProjectRank } from "../ranking/project-rank";
 import rankStyles from "../ranking/ranking.module.css";
@@ -109,9 +110,12 @@ export function MakerAvatar({ maker, className }: { maker: Project["maker"]; cla
   const portrait = maker.avatarMimeType
     ? `/api/makers/${encodeURIComponent(maker.handle)}/avatar`
     : demoAvatar(maker.handle);
+  const [failed, setFailed] = useState<string>();
   return (
     <span className={className} aria-hidden="true">
-      {portrait ? <Image src={portrait} width={96} height={96} alt="" unoptimized /> : Array.from(maker.name.trim())[0]}
+      {portrait && portrait !== failed
+        ? <Image src={portrait} width={96} height={96} alt="" unoptimized onError={() => setFailed(portrait)} />
+        : Array.from(maker.name.trim())[0]}
     </span>
   );
 }
@@ -144,7 +148,6 @@ export function ProjectOwners({ project, showBio = false }: { project: Project; 
           {visible.map((maker) => <MakerAvatar key={maker.handle} maker={maker} className={styles.makerInitial} />)}
           {remaining > 0 && <bdi dir="ltr" className={styles.ownerOverflow}>+{formatNumber(remaining)}</bdi>}
         </span>
-        {showBio && <span>{label}</span>}
         <ChevronDown size={14} aria-hidden="true" />
       </Popover.Trigger>
       <Popover.Portal>
@@ -167,10 +170,6 @@ export function OpenSourceBadge() {
 export function ProjectKindLabel({ project: _project }: { project: Project }) {
   // Project categories and types are temporarily hidden from the interface.
   return null;
-}
-
-export function ProjectArt({ project, describe = false }: { project: Project; describe?: boolean }) {
-  return <div className={styles.art}><ProjectPreview project={project} describe={describe} /></div>;
 }
 
 export function Vote({ project, className, onVote }: {
@@ -236,20 +235,8 @@ export function ProjectCard({ project, rank, hot, weekly, monthlyWinner, heading
     <article className={`${styles.card} ${rankStyles.rankedCard}`}
       data-level={getProjectLevel(current.votes).level} data-hot={hot || undefined} data-kind={project.kind ?? undefined}
       data-monthly-winner={monthlyWinner || undefined}>
-      <div className={styles.cover}>
-        <Link href={href} aria-label={weekly ? t("View {name}", { name: project.name }) : project.name}>
-          <ProjectArt project={project} />
-        </Link>
-      </div>
+      <ProjectGallery project={project} coverLabel={weekly ? t("View {name}", { name: project.name }) : project.name} />
       <div className={styles.cardContent}>
-        <div className={styles.cardMetadata}>
-          <ProjectKindLabel project={project} />
-          {project.stage === "open-source" ? <OpenSourceBadge /> : <span className={styles.stage}>{t(stageLabels[project.stage])}</span>}
-          {monthlyWinner && <span className={rankStyles.monthlyMark} title={t("Most votes among projects launched this month")}>
-            <bdi dir="ltr">#1</bdi><small>{t("Top this month")}</small>
-          </span>}
-        </div>
-        <ProjectRank votes={current.votes} rank={rank} hot={hot} weekly={weekly} />
         <div className={styles.cardHeading}>
           <div>
             <Link href={href}><Title dir="auto">{project.name}</Title></Link>
@@ -257,15 +244,23 @@ export function ProjectCard({ project, rank, hot, weekly, monthlyWinner, heading
           </div>
           <Vote project={current} onVote={onVote ?? setLocalVote} />
         </div>
-        {project.monthlyRevenue != null && <p><strong dir="ltr">{project.monthlyRevenue.toLocaleString("en-US")} {project.revenueCurrency}</strong> · {t("Monthly revenue (self-reported)")}</p>}
+        {hasProjectEstimates(project) ? <ProjectEstimates project={project} compact /> : <DemoCardStats project={project} />}
+        <div className={styles.cardSignals}>
+          <div className={styles.cardMetadata}>
+            {project.stage === "open-source" ? <OpenSourceBadge /> : <span className={styles.stage}><CircleDot size={13} aria-hidden />{t(stageLabels[project.stage])}</span>}
+            {monthlyWinner && <span className={rankStyles.monthlyMark} title={t("Most votes among projects launched this month")}>
+              <bdi dir="ltr">#1</bdi><small>{t("Top this month")}</small>
+            </span>}
+          </div>
+          <ProjectRank votes={current.votes} rank={rank} hot={hot} weekly={weekly} />
+        </div>
         {project.tags.length > 0 && <Tags tags={project.tags} />}
-        <DemoCardStats project={project} />
         <div className={styles.cardFooter}>
           <ProjectOwners project={project} />
           {project.website ? <a className={styles.cardAction} href={project.website} target="_blank" rel="noopener noreferrer"
             aria-label={t("Visit {name} website", { name: project.name })}>
             {t("Visit website")} <ArrowUpRight size={14} aria-hidden />
-          </a> : <Link className={styles.cardAction} href={`${href}#feedback`}>{t("Give feedback")} <ArrowUpRight size={14} aria-hidden /></Link>}
+          </a> : <Link className={styles.cardAction} href={`${href}#comments`}>{t("Leave a comment")} <ArrowUpRight size={14} aria-hidden /></Link>}
         </div>
       </div>
     </article>

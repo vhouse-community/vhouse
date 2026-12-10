@@ -78,7 +78,7 @@ export function LevelCrest({ category, level, compact = false }: {
   return (
     <svg ref={root} className={styles.crest} data-category={category} data-crest-level={level}
       data-playing={visible || undefined} data-compact={compact || undefined}
-      viewBox={compact ? "62 -12 276 330" : "0 -12 400 342"} aria-hidden="true" focusable="false">
+      viewBox={compact ? `60 ${122 - (level - 1) * 32} 280 ${198 + (level - 1) * 32}` : "0 -12 400 342"} aria-hidden="true" focusable="false">
       <defs>
         <linearGradient id={`${id}-metal`} x1="0" x2="1" y1="0" y2="1">
           <stop stopColor="#18242f" /><stop offset=".2" stopColor="white" />

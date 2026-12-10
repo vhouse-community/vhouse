@@ -163,9 +163,9 @@ function PixelArt() {
   );
 }
 
-export function ProjectArt({ art, category, cover }: Pick<Project, "art" | "category"> & { cover?: boolean }) {
+export function ProjectArt({ art, category }: Pick<Project, "art" | "category">) {
   return (
-    <svg className={styles.illustration} data-art-category={category} viewBox="0 0 360 190" preserveAspectRatio={cover ? "xMidYMid slice" : undefined} width="100%" aria-hidden="true" focusable="false">
+    <svg className={styles.illustration} data-art-category={category} viewBox="0 0 360 190" width="100%" aria-hidden="true" focusable="false">
       {art === "workspace" ? <WorkspaceArt orbit={category === "other"} />
         : art === "pixel" ? <PixelArt /> : <CodeArt signal={category === "ai"} />}
     </svg>

@@ -1,0 +1,147 @@
+.gallery {
+  min-inline-size: 0;
+  align-self: start;
+  --media-tone: var(--violet);
+}
+.gallery[data-kind="mobile"] { --media-tone: var(--cyan); }
+.gallery[data-kind="tablet"] { --media-tone: var(--violet); }
+.gallery[data-kind="web"] { --media-tone: var(--lime); }
+.gallery[data-kind="cover"] { --media-tone: var(--orange); }
+.track {
+  display: flex;
+  inline-size: 100%;
+  aspect-ratio: 720 / 420;
+  max-block-size: 540px;
+  overflow: auto hidden;
+  overscroll-behavior-inline: contain;
+  scroll-snap-type: inline mandatory;
+  scrollbar-width: none;
+  border: 1px solid var(--line);
+  border-radius: 15px;
+  background:
+    radial-gradient(ellipse at 65% 10%, color-mix(in srgb, var(--media-tone) 14%, transparent), transparent 72%),
+    radial-gradient(ellipse at 12% 100%, color-mix(in srgb, var(--cyan) 8%, transparent), transparent 72%),
+    var(--surface);
+}
+.track::-webkit-scrollbar { display: none; }
+.gallery[data-portrait] .track {
+  aspect-ratio: 4 / 5;
+  max-block-size: 460px;
+}
+.gallery[data-card] .track {
+  aspect-ratio: 16 / 9;
+  border: 0;
+  border-block-end: 1px solid var(--line);
+  border-radius: 0;
+}
+.slide {
+  display: grid;
+  flex: 0 0 100%;
+  min-inline-size: 0;
+  place-items: center;
+  overflow: hidden;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+}
+.track:focus-visible { outline-offset: -4px; }
+.slide :is(img, svg[data-art-category]) {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  min-block-size: 0;
+  object-fit: contain;
+}
+.unavailable { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: .85rem; }
+.controls {
+  display: grid;
+  gap: 5px;
+  padding-block-start: 5px;
+}
+.gallery[data-card] .controls {
+  padding: 0 10px;
+  border-block-end: 1px solid var(--line);
+}
+.mediaToolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 5px; }
+.mediaToolbar > :only-child.pagination { margin-inline: auto; }
+.mediaToolbar > :only-child.expand { margin-inline-start: auto; }
+.mediaKind {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  width: fit-content;
+  max-width: 100%;
+  margin-block: 5px;
+  padding: 5px 8px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--media-tone) 11%, var(--surface));
+  color: var(--media-tone);
+  font-size: .76rem;
+  overflow-wrap: anywhere;
+}
+.mediaKind svg { flex: none; }
+.pagination { display: flex; align-items: center; justify-content: center; }
+.position {
+  color: var(--muted);
+  font-size: .79rem;
+  min-inline-size: 5ch;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.controls button {
+  display: grid;
+  min-inline-size: 44px;
+  min-block-size: 44px;
+  place-items: center;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  color: var(--ink);
+  background: transparent;
+  cursor: pointer;
+}
+.controls button:not([aria-disabled="true"]):hover { background: var(--control-hover); border-color: var(--line); }
+.controls button[aria-disabled="true"] { color: var(--muted); opacity: .65; cursor: default; }
+.thumbnails {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.thumbnails button {
+  inline-size: 52px;
+  overflow: hidden;
+  border-color: var(--line);
+  background: var(--surface);
+}
+.controls .thumbnails button[aria-pressed="true"] { border-color: var(--lime); }
+.thumbnails :is(img, svg[data-art-category]) {
+  display: block;
+  inline-size: 100%;
+  block-size: 42px;
+  object-fit: contain;
+}
+.sample { display: block; margin-block-start: 4px; color: var(--muted); font-size: .74rem; }
+
+.fullImage {
+  inline-size: min(94vw, 1100px);
+  max-block-size: 95dvh;
+  padding: 8px;
+  border: 1px solid var(--control-line);
+  border-radius: 13px;
+  background: var(--canvas);
+  color: var(--ink);
+}
+.fullImage::backdrop { background: #030508d9; }
+.fullImage > div { display: grid; gap: 8px; }
+.fullImage button { justify-self: end; min-block-size: 44px; }
+.fullImage img { display: block; inline-size: 100%; block-size: min(74dvh, 800px); object-fit: contain; }
+
+@media (max-width: 480px) {
+  .gallery[data-portrait] .track { max-block-size: clamp(234px, 34svh, 340px); }
+  .thumbnails { display: none; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .track { scroll-behavior: smooth; }
+  .slide svg[data-art-category] { transition: transform 240ms ease-out; }
+  a.track:is(:hover, :focus-visible) svg[data-art-category] { transform: scale(1.035); }
+}
