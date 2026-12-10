@@ -29,7 +29,7 @@ const gatheringPlaces = [
     Icon: Users,
     title: "Meet the builders",
     label: "Browse profiles",
-    href: "/makers",
+    href: "/builders",
     accent: "blue",
   },
 ] as const;

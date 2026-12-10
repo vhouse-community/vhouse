@@ -166,7 +166,7 @@ function ProfileForm({ maker }: { maker: Maker }) {
       {saved && <Status>{t("Profile saved.")}</Status>}
       <div className={styles.actions}>
         <button className="button primary" type="submit" disabled={pending}>{pending ? t("Saving…") : t("Save changes")}</button>
-        <Link className="button" href={`/makers/${encodeURIComponent(handle)}`}>{t("View public profile")}</Link>
+        <Link className="button" href={`/builders/${encodeURIComponent(handle)}`}>{t("View public profile")}</Link>
         {sessionExpired && <Link className="button" href={loginHref}>{t("Sign in again")}</Link>}
       </div>
     </form>

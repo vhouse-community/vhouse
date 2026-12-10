@@ -80,7 +80,7 @@ test("a maker can retry a profile save and see the changes publicly", async ({ p
   await expect(name).toHaveValue(updatedProfile.name);
   await expect(bio).toHaveValue(updatedProfile.bio);
   await page.getByRole("link", { name: "View public profile" }).click();
-  await expect(page).toHaveURL(`/makers/${account.handle}`);
+  await expect(page).toHaveURL(`/builders/${account.handle}`);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(updatedProfile.name);
   await expect(page.getByText(updatedProfile.bio, { exact: true })).toBeVisible();
 

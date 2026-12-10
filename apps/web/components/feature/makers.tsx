@@ -28,7 +28,7 @@ export function Makers() {
   const [availability, setAvailability] = useState("");
   const [query, setQuery] = useState("");
   const search = normalizeSearch(query);
-  const makers = data?.filter((maker) => normalizeSearch(`${maker.name} ${maker.handle} ${maker.bio} ${maker.skills ?? ""} ${maker.lookingFor ?? ""}`).includes(search) && (!availability || maker.availability === availability));
+  const makers = data?.filter((maker) => maker.projectCount > 0 && normalizeSearch(`${maker.name} ${maker.handle} ${maker.bio} ${maker.skills ?? ""} ${maker.lookingFor ?? ""}`).includes(search) && (!availability || maker.availability === availability));
 
   return (
     <div className={`shell ${styles.page}`}>
@@ -50,7 +50,7 @@ export function Makers() {
         <ul className={styles.directory}>
           {makers.map((maker) => (
             <li key={maker.handle}>
-              <Link className={styles.makerCard} href={`/makers/${maker.handle}`} aria-labelledby={`maker-${maker.handle}`}>
+              <Link className={styles.makerCard} href={`/builders/${maker.handle}`} aria-labelledby={`maker-${maker.handle}`}>
                 <div className={styles.cardIdentity}>
                   <MakerAvatar maker={maker} className={`${featureStyles.avatar} ${styles.cardAvatar}`} />
                   <div>
@@ -69,7 +69,7 @@ export function Makers() {
             </li>
           ))}
         </ul>
-      ) : <div className={featureStyles.recovery}><Status>{search || availability ? t("No builders match these filters.") : t("No builder profiles yet.")}</Status>{search || availability ? <button className="button" onClick={() => { setQuery(""); setAvailability(""); }}>{t("Clear filters")}</button> : <Link className="button primary" href="/register">{t("Join the community")}</Link>}</div>}
+      ) : <div className={featureStyles.recovery}><Status>{search || availability ? t("No builders match these filters.") : t("No builders with projects yet.")}</Status>{search || availability ? <button className="button" onClick={() => { setQuery(""); setAvailability(""); }}>{t("Clear filters")}</button> : <Link className="button primary" href="/register">{t("Join the community")}</Link>}</div>}
     </div>
   );
 }
@@ -102,7 +102,7 @@ export function MakerDetail({ handle, initialMaker }: { handle: string; initialM
   if (!maker) {
     return (
       <div className={`shell ${styles.page}`}>
-        <Back href="/makers">{t("All builders")}</Back>
+        <Back href="/builders">{t("All builders")}</Back>
         <h1 className={styles.title}>{t("Builder")}</h1>
         {isApiStatus(error, 404) ? <Status error>{t("Builder not found.")}</Status>
           : error ? <LoadError onRetry={() => setAttempt((value) => value + 1)}>{t("Could not load this builder.")}</LoadError>
@@ -121,7 +121,7 @@ export function MakerDetail({ handle, initialMaker }: { handle: string; initialM
 
   return (
     <div className={`shell ${styles.page}`}>
-      <Back href="/makers">{t("All builders")}</Back>
+      <Back href="/builders">{t("All builders")}</Back>
       <header className={styles.profileHeader} data-collaboration={hasCollaboration || undefined}>
         <div className={styles.profileIntro}>
           <div className={styles.profileIdentity}>

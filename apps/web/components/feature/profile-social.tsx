@@ -28,7 +28,7 @@ export function ProfileSocial({ handle, viewer, contactUrl, ownActions }: {
   const { data, error } = useResource<Network>(`${endpoint}/social`, attempt);
   const ownProfile = viewer?.handle === handle || data?.self;
   const followed = updated ?? data?.followed ?? false;
-  const profileLogin = `/login?next=${encodeURIComponent(`/makers/${segment}`)}`;
+  const profileLogin = `/login?next=${encodeURIComponent(`/builders/${segment}`)}`;
   const message = `/messages?to=${segment}`;
 
   async function toggleFollow() {
@@ -83,7 +83,7 @@ function NetworkList({ label, makers }: { label: string; makers: Maker[] }) {
         <Popover.Content className={styles.networkPopover} align="start" sideOffset={6} collisionPadding={12} aria-label={label}>
           <strong>{label}</strong>
           {makers.length ? <ul role="list">{makers.map((maker) => <li key={maker.handle}>
-            <Link href={`/makers/${encodeURIComponent(maker.handle)}`}>
+            <Link href={`/builders/${encodeURIComponent(maker.handle)}`}>
               <MakerAvatar maker={maker} className={styles.networkAvatar} />
               <span><bdi>{maker.name}</bdi><small dir="ltr">@{maker.handle}</small></span>
             </Link>

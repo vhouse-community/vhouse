@@ -79,7 +79,7 @@ function PostItem({ post }: { post: FeedPost }) {
       <header className={forum.cardHead}>
         <MakerAvatar maker={post.maker} className={forum.avatar} />
         <div className={forum.cardWho}>
-          <Link className={forum.cardAuthor} href={`/makers/${encodeURIComponent(post.maker.handle)}`}>{post.maker.name}</Link>
+          <Link className={forum.cardAuthor} href={`/builders/${encodeURIComponent(post.maker.handle)}`}>{post.maker.name}</Link>
           <div className={forum.cardMeta}>
             <time dateTime={post.createdAt}>{formats.formatDate(post.createdAt)}</time>
             {post.group && <><span aria-hidden>·</span><Link href={`/groups/${encodeURIComponent(post.group.slug)}`}>{post.group.name}</Link></>}

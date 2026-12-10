@@ -16,7 +16,7 @@ import { MobileNavigation } from "./mobile-navigation";
 const links = [
   ["/projects", "Products"],
   ["/community", "Community"],
-  ["/makers", "Builders"],
+  ["/builders", "Builders"],
   ["/blog", "Blog"],
 ];
 
