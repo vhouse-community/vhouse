@@ -1,0 +1,122 @@
+.section { margin-top: 72px; }
+
+.card {
+  display: grid;
+  grid-template-columns: minmax(0, 1.04fr) minmax(0, .96fr);
+  align-items: stretch;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: clamp(18px, 2.5vw, 28px);
+  background:
+    radial-gradient(ellipse at 86% 0%, #41376535, transparent 56%),
+    var(--surface);
+  box-shadow: inset 0 1px #ffffff12, 0 20px 55px #0003;
+}
+
+.art {
+  position: relative;
+  min-width: 0;
+  min-height: 360px;
+  aspect-ratio: 3 / 2;
+  overflow: hidden;
+  background: #16133a;
+}
+
+.art::after {
+  position: absolute;
+  inset: 44% 0 0;
+  background: linear-gradient(180deg, transparent, #0707179c);
+  content: "";
+  pointer-events: none;
+}
+
+.photo {
+  object-fit: cover;
+  transition: transform 450ms cubic-bezier(.2, .75, .25, 1);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .art:hover .photo { transform: scale(1.025); }
+}
+
+.brandBadge {
+  position: absolute;
+  z-index: 1;
+  inset-inline-start: 18px;
+  inset-block-end: 18px;
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  max-width: calc(100% - 36px);
+  min-height: 54px;
+  padding: 7px;
+  padding-inline-end: 14px;
+  border: 1px solid #ffffff25;
+  border-radius: 14px;
+  background: #10131bd9;
+  color: #fff;
+  box-shadow: 0 8px 26px #0005;
+  font-size: .83rem;
+  font-weight: 700;
+  white-space: nowrap;
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+
+.brandBadge img {
+  flex: none;
+  border-radius: 50%;
+  background: #fff;
+  object-fit: contain;
+}
+
+.content {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-width: 0;
+  padding: clamp(25px, 4vw, 48px);
+}
+
+.eyebrow {
+  margin: 0 0 10px;
+  color: var(--violet);
+  font: 700 .74rem/1.4 var(--body-font);
+  text-transform: uppercase;
+}
+
+.content h2 {
+  max-width: 17ch;
+  margin: 0;
+  font-size: clamp(1.7rem, 3vw, 2.5rem);
+  font-weight: 800;
+  letter-spacing: normal;
+  line-height: 1.18;
+}
+
+.description {
+  max-width: 42ch;
+  margin: 13px 0 22px;
+  color: var(--muted);
+  font-size: .96rem;
+  line-height: 1.6;
+}
+
+@media (max-width: 760px) {
+  .section { margin-top: 48px; }
+  .card { grid-template-columns: minmax(0, 1fr); }
+  .art { min-height: 0; aspect-ratio: 16 / 10; }
+  .content { padding: clamp(20px, 5vw, 30px); }
+}
+
+@media (max-width: 475px) {
+  .art { aspect-ratio: 1.55 / 1; }
+  .brandBadge { inset-inline-start: 12px; inset-block-end: 12px; min-height: 46px; padding: 5px; padding-inline-end: 11px; font-size: .75rem; }
+  .brandBadge img { width: 34px; height: 34px; }
+  .content h2 { font-size: clamp(1.45rem, 7vw, 1.8rem); }
+  .description { margin-block: 10px 17px; font-size: .88rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .photo { transition: none; }
+}

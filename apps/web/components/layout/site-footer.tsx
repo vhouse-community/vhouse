@@ -1,6 +1,7 @@
 import { getTranslator } from "../../lib/locale-server";
 import Link from "next/link";
 import { Brand } from "./brand";
+import { SocialLinks } from "./social-links";
 
 export async function SiteFooter() {
   const t = await getTranslator();
@@ -15,6 +16,7 @@ export async function SiteFooter() {
           <Link href="/blog">{t("Blog")}</Link>
           <Link href="/mcp">MCP</Link>
         </nav>
+        <SocialLinks variant="compact" label={t("Social links")} />
       </div>
     </footer>
   );

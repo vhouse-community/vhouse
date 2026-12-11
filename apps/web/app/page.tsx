@@ -5,6 +5,7 @@ import { HomeCommunity } from "../components/hub/hub";
 import { Orbit } from "../components/home/orbit";
 import { LaunchFeed } from "../components/home/launch-feed";
 import { StageWorld } from "../components/home/stage-world";
+import { CommunitySocial } from "../components/home/community-social";
 import { stageLabels, type Stage } from "../lib/types";
 import styles from "../components/home/home.module.css";
 
@@ -82,6 +83,7 @@ export default async function Home() {
           </article>
         ))}
       </section>
+      <CommunitySocial />
     </div>
   );
 }

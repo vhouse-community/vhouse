@@ -1227,4 +1227,9 @@ export const persian: Readonly<Record<string, string>> = {
   "GitHub sign-in is not configured.": "ورود با GitHub پیکربندی نشده است.",
   "or": "یا",
   "The code expires in 10 minutes. Check your spam folder if it does not arrive.": "کد تا ۱۰ دقیقه معتبر است. اگر ایمیلی نیامد، پوشهٔ هرزنامه را هم بررسی کن.",
+  "Independent makers building together": "سازنده‌های مستقل که کنار هم کار می‌کنند",
+  "The community, everywhere": "انجمن وی‌هاوس در همه‌جا",
+  "Keep up with the community": "از حال‌وهوای انجمن باخبر بمانید",
+  "Join the conversation, follow new launches, and see what we are building together.": "به گفت‌وگوها بپیوندید، تازه‌های انتشار را دنبال کنید و ببینید کنار هم چه می‌سازیم.",
+  "Social links": "شبکه‌های اجتماعی",
 };
