@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslator } from "../ui/locale-provider";
-import { ArrowUpRight, Bot, Search } from "lucide-react";
+import { ArrowUpRight, Search } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -60,7 +60,7 @@ export function SiteHeader() {
           <nav aria-label={t("Main navigation")} className="site-nav">
             {navigation}
             <Link className="header-agent-link" href="/mcp" aria-current={path === "/mcp" ? "page" : path.startsWith("/mcp/") ? "location" : undefined}>
-              <Bot size={17} aria-hidden /><span>{t("Connect your agent")}</span>
+              MCP
             </Link>
           </nav>
           <div className="header-actions">

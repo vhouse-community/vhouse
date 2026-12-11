@@ -1,24 +1,25 @@
 'use client';
 
-import { useEffect, useRef, useState, type FormEvent, type Ref } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { ArrowDown, ArrowUpRight, Bot, Check, ChevronRight, CircleCheck, Copy, FilePenLine, FolderOpen, FolderPlus, KeyRound, Link2, LoaderCircle, PlugZap, RefreshCw, ShieldCheck, Trash2, UserRound, type LucideIcon } from 'lucide-react';
+import { Tabs } from 'radix-ui';
+import { ArrowUpRight, Bot, Check, Copy, FilePenLine, FolderOpen, FolderPlus, Link2, LoaderCircle, RefreshCw, ShieldCheck, Terminal, UserRound, type LucideIcon } from 'lucide-react';
 import { api } from '../../lib/api';
-import { agentTasks, type AgentTask } from '../../lib/agent-tasks';
+import { agentSetupPrompt, agentTasks, type AgentTask } from '../../lib/agent-tasks';
+import { direction } from '../../lib/locale';
 import { Status, LoadError, isApiStatus, useResource } from './shared';
-import { useFormats, useTranslator } from '../ui/locale-provider';
+import { useFormats, useLocale, useTranslator } from '../ui/locale-provider';
 import s from './agent.module.css';
 
 type Connection = { id: string; name: string; expiresAt: string | null };
-type AgentApiKey = { id: string; name: string; prefix: string; scopes: string[]; createdAt: string; expiresAt: string; lastUsedAt: string | null; revokedAt: string | null };
-type CreatedAgentApiKey = AgentApiKey & { token: string };
 export type AgentDraft = { id: string; kind: string; status: string; agentName?: string; payload: Record<string, unknown>; revision: number; expiresAt: string; createdAt: string; result?: { url?: string } | null };
-const taskIcons: Record<AgentTask, LucideIcon> = {
-  my_projects: FolderOpen, project: FolderPlus, project_update: FilePenLine,
-  project_delete: Trash2, profile: UserRound,
-};
+const taskGroups: { heading: string; icon: LucideIcon; tasks: AgentTask[] }[] = [
+  { heading: 'Projects', icon: FolderOpen, tasks: ['my_projects', 'project'] },
+  { heading: 'Project changes', icon: FilePenLine, tasks: ['project_update', 'project_delete'] },
+  { heading: 'Profile', icon: UserRound, tasks: ['profile'] },
+];
 
-function CopyButton({ value, label, compact = false, buttonRef }: { value: string; label: string; compact?: boolean; buttonRef?: Ref<HTMLButtonElement> }) {
+function CopyButton({ value, label, compact = false, iconOnly = false, accessibleLabel }: { value: string; label: string; compact?: boolean; iconOnly?: boolean; accessibleLabel?: string }) {
   const t = useTranslator();
   const [copied, setCopied] = useState(false);
   const [error, setError] = useState('');
@@ -29,164 +30,196 @@ function CopyButton({ value, label, compact = false, buttonRef }: { value: strin
     catch { setError(t('Copy is unavailable. Select and copy the text instead.')); }
   }
   return <div className={s.copyAction}>
-    <button ref={buttonRef} className={`button ${compact ? '' : 'primary'}`} type="button" disabled={!value} onClick={copy} aria-label={t(label)}>
-      {copied ? <Check size={16} aria-hidden /> : <Copy size={16} aria-hidden />}{t(copied ? 'Copied' : label)}
+    <button className={iconOnly ? 'icon-button' : `button ${compact ? '' : 'primary'}`} type="button" disabled={!value} onClick={copy} aria-label={accessibleLabel ?? t(label)} title={iconOnly ? accessibleLabel ?? t(label) : undefined}>
+      {copied ? <Check size={16} aria-hidden /> : <Copy size={16} aria-hidden />}{!iconOnly && t(copied ? 'Copied' : label)}
     </button>
     <span className={s.copyFeedback} role="status">{copied ? t('Copied to clipboard.') : error}</span>
   </div>;
 }
 
+const clientSetups = {
+  codex: {
+    label: 'Codex',
+    snippet: (url: string) => `codex mcp add vhouse --url ${url}`,
+    instruction: 'Run this in your terminal.',
+    signIn: 'If the browser opens in a separate session, run codex mcp login vhouse --no-browser. Open the printed link in your browser and paste the final callback URL into the same terminal after approving.',
+  },
+  'claude-code': {
+    label: 'Claude Code',
+    snippet: (url: string) => `claude mcp add --transport http vhouse ${url}`,
+    instruction: 'Run this in your terminal.',
+    signIn: 'In Claude Code, open /mcp, select vhouse, and choose Authenticate.',
+  },
+  cursor: {
+    label: 'Cursor',
+    snippet: (url: string) => JSON.stringify({ mcpServers: { vhouse: { type: 'http', url } } }, null, 2),
+    instruction: 'Add the vhouse entry to ~/.cursor/mcp.json.',
+    signIn: 'Open the MCP settings in Cursor and connect to vhouse.',
+  },
+  'vs-code': {
+    label: 'VS Code',
+    snippet: (url: string) => JSON.stringify({ servers: { vhouse: { type: 'http', url } } }, null, 2),
+    instruction: 'Add the vhouse entry to .vscode/mcp.json.',
+    signIn: 'In VS Code, start vhouse from the MCP server list.',
+  },
+  claude: {
+    label: 'Claude web / desktop',
+    snippet: (url: string) => url,
+    instruction: 'Open Settings → Connectors → Add custom connector and paste this address.',
+    signIn: 'Choose Connect on the vhouse connector.',
+  },
+  other: {
+    label: 'Other MCP client',
+    snippet: (url: string) => url,
+    instruction: 'Add a Streamable HTTP server with this address in your MCP client.',
+    signIn: 'Start the connection from your MCP client.',
+  },
+};
+function ClientSetup({ endpoint }: { endpoint: string }) {
+  const t = useTranslator();
+  const dir = direction(useLocale());
+
+  return <Tabs.Root className={s.clientSetup} defaultValue="codex" dir={dir}>
+    <Tabs.List className={s.clientTabs} aria-label={t('MCP client')}>
+      {Object.entries(clientSetups).map(([id, setup]) => <Tabs.Trigger className={s.clientTab} key={id} value={id}>{t(setup.label)}</Tabs.Trigger>)}
+    </Tabs.List>
+    {Object.entries(clientSetups).map(([id, setup]) => {
+      const snippet = endpoint ? setup.snippet(endpoint) : '';
+      return <Tabs.Content className={s.clientContent} key={id} value={id}>
+        <p>{t(setup.instruction)}</p>
+        <div className={s.snippet}>
+          <pre className={s.code} dir="ltr"><code>{snippet || t('Loading server address…')}</code></pre>
+          <CopyButton value={snippet} label="Copy setup" compact />
+        </div>
+        <p>{t(setup.signIn)}</p>
+        <p className={s.approvalNote}><ShieldCheck size={15} aria-hidden />{t('Sign in to vhouse, review the permissions, and allow the connection.')}</p>
+      </Tabs.Content>;
+    })}
+  </Tabs.Root>;
+}
+
 export function McpSetup({ task }: { task?: string }) {
   const t = useTranslator(), f = useFormats();
-  const [version, setVersion] = useState(0), [busyId, setBusyId] = useState<string | null>(null), [error, setError] = useState(''), [keyError, setKeyError] = useState(''), [quickError, setQuickError] = useState('');
+  const [version, setVersion] = useState(0), [busyId, setBusyId] = useState<string | null>(null), [error, setError] = useState('');
   const [endpoint, setEndpoint] = useState('');
-  const [keyName, setKeyName] = useState(''), [createdKey, setCreatedKey] = useState<CreatedAgentApiKey | null>(null);
-  const setupPromptCopyButton = useRef<HTMLButtonElement>(null);
   const connections = useResource<Connection[]>('/agent/connections', version);
-  const apiKeys = useResource<AgentApiKey[]>('/agent/api-keys', version);
   const drafts = useResource<AgentDraft[]>('/agent/drafts', version);
   const selectedKey: AgentTask = task && Object.hasOwn(agentTasks, task) ? task as AgentTask : 'project';
-  const selected = agentTasks[selectedKey], SelectedIcon = taskIcons[selectedKey];
-  const createdKeyId = createdKey?.id;
-  const domain = endpoint ? new URL(endpoint).origin : '';
-  const readyTaskPrompt = createdKey && endpoint ? [
-    `${t('Domain')}: ${domain}`,
-    `${t('MCP server address')}: ${endpoint}`,
-    `${t('API key')}: ${createdKey.token}`,
-    t('Use this key as a Bearer token in the Authorization header.'),
-    t(selected.prompt),
-  ].join('\n\n') : '';
-  const taskPromptPreview = readyTaskPrompt || [
-    `${t('Domain')}: ${domain || t('Loading server address…')}`,
-    `${t('MCP server address')}: ${endpoint || t('Loading server address…')}`,
-    `${t('API key')}: ${t('Create a key above to add it here')}`,
-    t('Use this key as a Bearer token in the Authorization header.'),
-    t(selected.prompt),
-  ].join('\n\n');
+  const signInUrl = `/login?next=${encodeURIComponent(`/mcp?task=${selectedKey}`)}`;
   const signedOut = isApiStatus(connections.error, 401);
   const pending = drafts.data?.filter(d => d.status === 'pending' && Date.parse(d.expiresAt) > Date.now()) ?? [];
-  useEffect(() => { setEndpoint(`${window.location.origin}/api/mcp`); }, []);
-  useEffect(() => { if (readyTaskPrompt) setupPromptCopyButton.current?.focus(); }, [createdKeyId, endpoint, readyTaskPrompt]);
+  useEffect(() => {
+    const controller = new AbortController();
+    // The protected-resource URL must match the API's OAuth audience, including its hostname.
+    async function loadEndpoint() {
+      try {
+        const response = await fetch('/.well-known/oauth-protected-resource/api/mcp', {
+          signal: AbortSignal.any([controller.signal, AbortSignal.timeout(5000)]),
+        });
+        if (!response.ok) throw new Error('MCP metadata unavailable');
+        const { resource } = await response.json();
+        const url = new URL(resource);
+        if (!['http:', 'https:'].includes(url.protocol) || url.pathname !== '/api/mcp') {
+          throw new Error('Invalid MCP resource');
+        }
+        if (!controller.signal.aborted) setEndpoint(`${url.origin}/api/mcp`);
+      } catch {
+        if (!controller.signal.aborted) setEndpoint(`${window.location.origin}/api/mcp`);
+      }
+    }
+    void loadEndpoint();
+    return () => controller.abort();
+  }, []);
   async function revoke(id: string) {
     setBusyId(id); setError('');
     try { await api(`/agent/connections/${encodeURIComponent(id)}`, { method: 'DELETE' }); setVersion(v => v + 1); }
     catch (e) { setError(e instanceof Error ? e.message : t('Please try again.')); }
     finally { setBusyId(null); }
   }
-  async function issueApiKey(name: string, source: 'quick' | 'manual') {
-    setBusyId('create-api-key');
-    if (source === 'quick') setQuickError(''); else setKeyError('');
-    try {
-      const result = await api<CreatedAgentApiKey>('/agent/api-keys', { method: 'POST', body: JSON.stringify({ name }) });
-      setCreatedKey(result); setKeyName(''); setVersion(v => v + 1);
-    } catch (e) {
-      const message = e instanceof Error ? e.message : t('Please try again.');
-      if (source === 'quick') setQuickError(message); else setKeyError(message);
-    }
-    finally { setBusyId(null); }
-  }
-  async function createApiKey(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    await issueApiKey(keyName, 'manual');
-  }
-  async function createQuickSetup() {
-    await issueApiKey(t('Vhouse agent setup'), 'quick');
-  }
-  async function revokeApiKey(id: string) {
-    setBusyId(id); setKeyError('');
-    try { await api(`/agent/api-keys/${encodeURIComponent(id)}`, { method: 'DELETE' }); setVersion(v => v + 1); }
-    catch (e) { setKeyError(e instanceof Error ? e.message : t('Please try again.')); }
-    finally { setBusyId(null); }
-  }
-
   return <div className={`shell ${s.setupPage}`}>
     <header className={s.setupHeading}>
-      <div><span className={s.eyebrow}>{t('You + your agent')}<span aria-hidden> / </span>MCP</span><h1>{t('Connect your agent')}</h1><p>{t('Connect your tools. Keep your work in your hands.')}</p></div>
-      <Link className={s.reviewLink} href="/mcp/drafts"><FilePenLine size={17} aria-hidden />{t('Review agent drafts')}{pending.length > 0 && <span className={s.count}>{f.formatNumber(pending.length)}</span>}<ArrowUpRight size={16} className={s.directional} aria-hidden /></Link>
-    </header>
-    <div className={s.workspace}>
-      <nav className={s.sectionNav} aria-label={t('Agent workspace sections')}>
-        <a href="#connect-agent"><PlugZap size={16} aria-hidden />{t('Connect')}</a>
-        <a href="#agent-tasks"><FilePenLine size={16} aria-hidden />{t('Projects and profile')}</a>
-        <a href="#agent-connections"><Link2 size={16} aria-hidden />{t('OAuth connections')}</a>
-        <a href="#agent-api-keys"><ShieldCheck size={16} aria-hidden />{t('API keys')}</a>
-      </nav>
-
-      <div className={s.connectionGrid}>
-        <section className={s.connectPanel} id="connect-agent" aria-labelledby="connect-heading">
-          <div className={s.connectionHeading}><span className={s.sectionNumber}>01</span><div><h2 id="connect-heading">{t('Add vhouse to your agent')}</h2><p>{createdKey ? t('The complete prompt below includes the domain, MCP address, API key, and selected request.') : t('Choose a task below, then create a key to prepare its complete prompt with the domain and MCP address.')}</p></div></div>
-          <section className={s.quickStart} aria-labelledby="quick-start-heading">
-            <div className={s.quickStartHeading}><KeyRound size={20} strokeWidth={1.7} aria-hidden /><div><span className={s.kicker}>{t(readyTaskPrompt ? 'Ready to paste' : 'One complete setup prompt')}</span><h3 id="quick-start-heading">{t(selected.title)}</h3><p>{createdKey ? t('The full prompt below now includes your domain, MCP address, API key, and this request.') : t('Create a personal key to add the domain, MCP address, and this request to one prompt below.')}</p></div></div>
-            {readyTaskPrompt ? <div className={s.quickStartAction}>
-              <p className={s.quickStartReady} role="status"><CircleCheck size={16} aria-hidden />{t('The complete prompt is below. Copy it there; the key is shown only once.')}</p>
-              <a className="button" href="#agent-request"><ArrowDown size={16} aria-hidden />{t('Go to the complete prompt')}</a>
-              <button className="button" type="button" onClick={() => setCreatedKey(null)}><Check size={16} aria-hidden />{t('I saved this key')}</button>
-            </div> : <div className={s.quickStartAction}>
-              {quickError && <Status error>{quickError}</Status>}
-              {signedOut ? <Link className="button primary" href="/login?next=/mcp">{t('Sign in to create your key')}</Link> : <button className="button primary" type="button" disabled={busyId !== null || !endpoint} onClick={createQuickSetup}>{busyId === 'create-api-key' ? <LoaderCircle size={16} aria-hidden /> : <KeyRound size={16} aria-hidden />}{t('Create API key and prepare full prompt')}</button>}
-              <p className={s.quickStartNote}><ShieldCheck size={14} aria-hidden />{t('This creates a personal key shown only once. Keep it private.')}</p>
-            </div>}
-          </section>
-          <ol className={s.steps}>
-            <li><span className={s.stepNumber}>{f.formatNumber(1)}</span><div><strong>{t('Create your private key')}</strong><p>{t('The server address, API key, and project request appear together in one prompt.')}</p></div></li>
-            <li><span className={s.stepNumber}>{f.formatNumber(2)}</span><div><strong>{t('Give it to your agent')}</strong><p>{t('Your agent asks for missing details and prepares a project draft.')}</p></div></li>
-            <li><span className={s.stepNumber}>{f.formatNumber(3)}</span><div><strong>{t('Review the project')}</strong><p>{t('Open the review link and approve the draft on vhouse.')}</p></div></li>
-          </ol>
-          <details className={s.manualConfig}><summary>{t('Need a configuration file?')}</summary><p>{t('Your client must support remote HTTP connections. OAuth works without a saved key; API keys use an Authorization header.')}</p><pre className={s.code} dir="ltr">{JSON.stringify({ mcpServers: { vhouse: { url: endpoint } } }, null, 2)}</pre><a className={s.textLink} href="#agent-api-keys">{t('Create an API key')}<ArrowDown size={15} aria-hidden /></a></details>
-        </section>
-
-        <aside className={s.sideStack}>
-          <section className={s.queuePanel} aria-labelledby="queue-heading"><div className={s.managementHeading}><h2 id="queue-heading">{t('Ready for your review')}</h2>{pending.length > 0 && <span className={s.count}>{f.formatNumber(pending.length)}</span>}</div>
-            {drafts.data ? pending.length ? <><DraftList drafts={pending.slice(0, 2)} compact /><Link className={s.textLink} href="/mcp/drafts">{t('Open your review queue')}<ArrowUpRight size={15} aria-hidden /></Link></> : <div className={s.emptyState}><FilePenLine size={24} strokeWidth={1.4} aria-hidden /><p>{t('A clear desk. Your agent’s next draft will appear here.')}</p></div> : drafts.error ? <><p className={s.supporting}>{t(signedOut ? 'Sign in to see drafts from your agents.' : 'Your drafts could not be loaded. Open the review queue to try again.')}</p><Link className={s.textLink} href={signedOut ? '/login?next=/mcp' : '/mcp/drafts'}>{t(signedOut ? 'Sign in' : 'Open your review queue')}<ArrowUpRight size={15} className={s.directional} aria-hidden /></Link></> : <Status>{t('Loading…')}</Status>}
-          </section>
-        </aside>
+      <div>
+        <h1>MCP</h1>
+        <p>{t('Connect an assistant to manage your vhouse projects and profile.')}</p>
       </div>
+      <div className={s.setupActions}>
+        <a className="button primary" href="#connect-agent"><Link2 size={16} aria-hidden />{t('Connect a client')}</a>
+        <Link className="button" href="/mcp/drafts"><FilePenLine size={16} aria-hidden />{t('Review drafts')}{pending.length > 0 && <span className={s.count}>{f.formatNumber(pending.length)}</span>}</Link>
+      </div>
+    </header>
 
-      <section id="agent-tasks" className={s.taskSection} aria-labelledby="tasks-heading">
-        <div className={s.sectionHeading}><div><span className={s.kicker}>{t('Put your connection to work')}</span><h2 id="tasks-heading">{t('Manage your projects and profile')}</h2></div><p>{t('Use the requests below. Your agent can work only with your own projects and profile.')}</p></div>
-        <div className={s.taskWorkspace}>
-          <div className={s.taskPicker}>
-            <div className={s.taskGrid}>{(Object.keys(agentTasks) as AgentTask[]).map(key => { const Icon = taskIcons[key]; return <Link key={key} href={`/mcp?task=${key}#agent-request`} className={s.taskButton} aria-current={selectedKey === key ? 'true' : undefined}><span className={s.taskIcon}><Icon size={19} strokeWidth={1.6} aria-hidden /></span><span>{t(agentTasks[key].title)}</span><ArrowUpRight size={16} className={s.directional} aria-hidden /></Link>; })}</div>
-          </div>
-          <section className={s.requestPanel} id="agent-request" aria-labelledby="request-heading" tabIndex={-1}>
-            <span className={s.kicker}>{t('Take this to your agent')}</span><SelectedIcon size={26} strokeWidth={1.5} className={s.requestIcon} aria-hidden /><h3 id="request-heading">{t(selected.title)}</h3>
-            <blockquote dir="auto">{taskPromptPreview}</blockquote>
-            {readyTaskPrompt ? <CopyButton buttonRef={setupPromptCopyButton} value={readyTaskPrompt} label="Copy complete prompt" /> : <><p className={s.supporting}>{t('Create a key above to add it here and copy the complete prompt.')}</p><a className={s.textLink} href="#quick-start-heading">{t('Create key to complete prompt')}<ArrowUpRight size={15} className={s.directional} aria-hidden /></a></>}
-            <p className={s.requestNote}><ShieldCheck size={14} aria-hidden />{t('Changes return as drafts for your approval.')}</p>
-          </section>
+    <div className={s.workspace}>
+      <section id="agent-tasks" className={s.setupSection} aria-labelledby="tasks-heading">
+        <div className={s.setupSectionHeading} id="agent-request">
+          <h2 id="tasks-heading">{t('Example requests')}</h2>
+          <p>{t('Copy a request and paste it into your MCP client.')}</p>
+        </div>
+        <div className={s.promptGrid}>
+          {taskGroups.map(({ heading, icon: Icon, tasks }) => <section className={s.promptCard} key={heading}>
+            <h3><span className={s.promptIcon}><Icon size={19} strokeWidth={1.7} aria-hidden /></span>{t(heading)}</h3>
+            <div className={s.promptRows}>
+              {tasks.map(key => {
+                const prompt = endpoint ? agentSetupPrompt(key, new URL(`/mcp?task=${key}`, endpoint).href, t) : '';
+                return <div key={key} className={s.promptRow} data-selected={task && selectedKey === key ? '' : undefined}>
+                  <div><h4>{t(agentTasks[key].title)}</h4><p dir="auto">{t(agentTasks[key].prompt)}</p></div>
+                  <CopyButton value={prompt} label="Copy request" accessibleLabel={t('Copy request for {name}', { name: t(agentTasks[key].title) })} iconOnly />
+                </div>;
+              })}
+            </div>
+          </section>)}
         </div>
       </section>
 
-      <section id="agent-connections" className={s.panel} aria-labelledby="connections-heading">
-        <div className={s.managementHeading}><div><span className={s.kicker}>{t('Your workspace')}</span><h2 id="connections-heading">{t('OAuth connections')}</h2></div><button className="icon-button" type="button" onClick={() => setVersion(v => v + 1)} aria-label={t('Refresh connections')}><RefreshCw size={17} aria-hidden /></button></div>
-        {error && <Status error>{error}</Status>}
-        {connections.error ? signedOut ? <div className={s.signedOut}><span className={s.largeIcon}><UserRound size={22} aria-hidden /></span><div><h3>{t('Make room for your agent.')}</h3><p>{t('Sign in to manage your connections and review drafts in one place.')}</p></div><Link className="button primary" href="/login?next=/mcp">{t('Sign in')}</Link></div> : <LoadError onRetry={() => setVersion(v => v + 1)}>{connections.error instanceof Error ? connections.error.message : t('Please try again.')}</LoadError> : !connections.data ? <Status>{t('Loading…')}</Status> : !connections.data.length ? <div className={s.signedOut}><span className={s.largeIcon}><Bot size={23} aria-hidden /></span><div><h3>{t('Your first agent starts here.')}</h3><p>{t('Connect using the complete setup prompt above. OAuth connections will appear here.')}</p></div><a className="button" href="#connect-agent">{t('Connect an agent')}<ArrowDown size={16} aria-hidden /></a></div> : <div className={s.connectionList}>{connections.data.map(c => <div key={c.id} className={s.connectionRow}><span className={s.agentAvatar}><Bot size={20} aria-hidden /></span><div className={s.connectionIdentity}><bdi>{c.name}</bdi><p><span className={s.connectionStatus}>{t('Connected')}</span>{c.expiresAt && <> · {t('Expires: {date}', { date: f.formatDate(c.expiresAt) })}</>}</p></div><button className="button" disabled={busyId !== null} onClick={() => revoke(c.id)}>{busyId === c.id && <LoaderCircle size={15} aria-hidden />}{t(busyId === c.id ? 'Disconnecting…' : 'Disconnect')}</button></div>)}</div>}
+      <section className={s.capabilities} aria-labelledby="capabilities-heading">
+        <h2 id="capabilities-heading">{t('MCP permissions')}</h2>
+        <div><FolderPlus size={19} aria-hidden /><p>{t('Read the projects you own or co-own and your own profile.')}</p></div>
+        <div><ShieldCheck size={19} aria-hidden /><p>{t('Prepare project and profile changes for you to review and approve.')}</p></div>
       </section>
 
-      <section id="agent-api-keys" className={s.panel} aria-labelledby="api-keys-heading">
-        <div className={s.managementHeading}><div><span className={s.kicker}>{t('For agents that use bearer tokens')}</span><h2 id="api-keys-heading">{t('API keys')}</h2></div><span className={s.keyBadge}><ShieldCheck size={15} aria-hidden />{t('Name keys by agent')}</span></div>
-        <p className={s.supporting}>{t('Give each agent its own named key. You can identify its drafts and revoke only that key.')}</p>
-        {keyError && <Status error>{keyError}</Status>}
-        {!signedOut && <form className={s.keyForm} onSubmit={createApiKey}>
-          <label className={s.keyLabel} htmlFor="agent-key-name">{t('Agent name')}</label>
-          <div className={s.keyCreateRow}><input id="agent-key-name" value={keyName} onChange={e => setKeyName(e.target.value)} maxLength={80} required placeholder={t('For example, Cursor or my research agent')} autoComplete="off" /><button className="button primary" type="submit" disabled={busyId !== null || !keyName.trim() || Boolean(createdKey)}>{busyId === 'create-api-key' && <LoaderCircle size={15} aria-hidden />}{t('Create key')}</button></div>
-          <p className={s.keySafety}><ShieldCheck size={15} aria-hidden />{t('Each key is limited to your own projects and profile. Changes need your review. Keys expire after 90 days; keep them private.')}</p>
-        </form>}
-        <div className={s.keyListHeading}><h3>{t('Your agent keys')}</h3><button className="icon-button" type="button" onClick={() => setVersion(v => v + 1)} aria-label={t('Refresh API keys')}><RefreshCw size={17} aria-hidden /></button></div>
-        {apiKeys.error ? signedOut ? <div className={s.signedOut}><div><h3>{t('Sign in to manage API keys.')}</h3><p>{t('API keys belong to your account and can be created or revoked here.')}</p></div><Link className="button primary" href="/login?next=/mcp">{t('Sign in')}</Link></div> : <LoadError onRetry={() => setVersion(v => v + 1)}>{apiKeys.error instanceof Error ? apiKeys.error.message : t('Please try again.')}</LoadError> : !apiKeys.data ? <Status>{t('Loading…')}</Status> : !apiKeys.data.length ? <div className={s.emptyState}><Bot size={23} aria-hidden /><p>{t('No API keys yet. Create a separate key for each agent you connect.')}</p></div> : <div className={s.keyList}>{apiKeys.data.map(key => {
-          const expired = Date.parse(key.expiresAt) <= Date.now();
-          const inactive = Boolean(key.revokedAt) || expired;
-          const reconnect = !inactive && !key.scopes.includes('vhouse:manage');
-          return <div key={key.id} className={s.keyRow}><span className={s.agentAvatar}><Bot size={19} aria-hidden /></span><div className={s.connectionIdentity}><bdi>{key.name}</bdi><p><code dir="ltr">{key.prefix}</code><span> · </span><span className={inactive || reconnect ? s.revokedStatus : s.connectionStatus}>{t(key.revokedAt ? 'Revoked' : expired ? 'Expired' : reconnect ? 'Recreate this key' : 'Active')}</span></p>{reconnect && <p>{t('This key has older permissions. Create a new key and reconnect this agent.')}</p>}<p>{key.scopes.map(scope => t(scope)).join(' · ')}</p><p>{t('Last used: {date}', { date: key.lastUsedAt ? f.formatDate(key.lastUsedAt) : t('Never') })} · {t('Expires: {date}', { date: f.formatDate(key.expiresAt) })}</p></div>{!key.revokedAt && <button className="button" type="button" disabled={busyId !== null} onClick={() => revokeApiKey(key.id)}>{busyId === key.id && <LoaderCircle size={15} aria-hidden />}{t(busyId === key.id ? 'Revoking…' : 'Revoke key')}</button>}</div>;
-        })}</div>}
+      <section className={s.setupSection} id="connect-agent" aria-labelledby="connect-heading">
+        <div className={s.setupSectionHeading}>
+          <h2 id="connect-heading"><Terminal size={22} strokeWidth={1.6} aria-hidden />{t('Connect a client')}</h2>
+          <p>{t('Choose your client and connect with your vhouse account using OAuth.')}</p>
+        </div>
+        <div className={s.endpoint}>
+          <div className={s.consoleHeading}><label htmlFor="mcp-endpoint">{t('MCP server address')}</label><span dir="ltr">Streamable HTTP</span></div>
+          <div className={s.endpointControl}>
+            <input id="mcp-endpoint" dir="ltr" readOnly value={endpoint} placeholder={t('Loading server address…')} />
+            <CopyButton value={endpoint} label="Copy address" compact />
+          </div>
+        </div>
+        <ClientSetup endpoint={endpoint} />
       </section>
+
+      <section id="agent-connections" className={s.panel} aria-labelledby="connections-heading">
+        <div className={s.managementHeading}>
+          <h2 id="connections-heading">{t('Connected clients')}</h2>
+          <button className="icon-button" type="button" onClick={() => setVersion(v => v + 1)} aria-label={t('Refresh connections')}><RefreshCw size={17} aria-hidden /></button>
+        </div>
+        {error && <Status error>{error}</Status>}
+        {signedOut ? <div className={s.signedOut}><div><p>{t('Sign in to manage your connections.')}</p></div><Link className="button primary" href={signInUrl}>{t('Sign in')}</Link></div>
+          : connections.error ? <LoadError onRetry={() => setVersion(v => v + 1)}>{connections.error instanceof Error ? connections.error.message : t('Please try again.')}</LoadError>
+          : !connections.data ? <Status>{t('Loading…')}</Status>
+          : !connections.data.length ? <div className={s.signedOut}><div><p>{t('Add vhouse to an MCP client and authorize it to see the connection here.')}</p></div><a className="button" href="#connect-agent">{t('Connect a client')}</a></div>
+          : <table className={s.connectionsTable} aria-labelledby="connections-heading">
+            <thead><tr><th scope="col">{t('MCP client')}</th><th scope="col">{t('Connection expiry')}</th><th scope="col">{t('Actions')}</th></tr></thead>
+            <tbody>{connections.data.map(connection => <tr key={connection.id}>
+              <td><bdi>{connection.name}</bdi></td>
+              <td>{connection.expiresAt ? f.formatDate(connection.expiresAt) : t('Not set')}</td>
+              <td><button className="button" type="button" disabled={busyId !== null} onClick={() => revoke(connection.id)}>
+                {busyId === connection.id && <LoaderCircle size={15} aria-hidden />}{t(busyId === connection.id ? 'Disconnecting…' : 'Disconnect')}
+              </button></td>
+            </tr>)}</tbody>
+          </table>}
+      </section>
+
     </div>
   </div>;
 }
 
-export function DraftList({ drafts, compact = false }: { drafts: AgentDraft[]; compact?: boolean }) {
+export function DraftList({ drafts }: { drafts: AgentDraft[] }) {
   const t = useTranslator(), f = useFormats();
-  return <div className={compact ? s.compactDrafts : s.draftList}>{drafts.length ? drafts.map(d => {
+  return <div className={s.draftList}>{drafts.length ? drafts.map(d => {
     const title = typeof d.payload.name === 'string' ? d.payload.name : typeof d.payload.title === 'string' ? d.payload.title : t(`Agent action: ${d.kind}`);
     return <article className={s.draftRow} key={d.id}><span className={s.draftIcon}><FilePenLine size={18} strokeWidth={1.6} aria-hidden /></span><div><h3><Link href={`/mcp/drafts/${d.id}`}><bdi>{title}</bdi></Link></h3><p><span data-status={d.status}>{t(`Agent status: ${d.status}`)}</span><span> · {f.formatDate(d.createdAt)}</span></p><p className={s.draftAgent}><Bot size={13} aria-hidden />{t('Prepared by')} <bdi>{d.agentName ?? t('MCP client')}</bdi></p></div><ArrowUpRight size={16} className={s.directional} aria-hidden /></article>;
   }) : <Status>{t('No agent drafts yet.')}</Status>}</div>;

@@ -455,8 +455,7 @@ main :is(fieldset, form) { min-inline-size: 0; }
 
 /* The agent connection stays visible without crowding the mobile utility row. */
 .site-nav { flex-wrap: wrap; }
-.site-nav .header-agent-link { gap: 7px; color: var(--muted); margin-inline-start: 4px; padding-inline: 10px; border-inline-start: 1px solid var(--line); border-radius: 0; background: transparent; }
-.site-nav .header-agent-link svg { flex: none; }
+.site-nav .header-agent-link { color: var(--muted); margin-inline-start: 4px; padding-inline: 10px; border-inline-start: 1px solid var(--line); border-radius: 0; background: transparent; }
 .site-nav .header-agent-link:is(:hover, :focus-visible, [aria-current]) { background: var(--control-hover); color: var(--lime); }
 @media (max-width: 1100px) {
   .site-nav .header-agent-link { display: none; }

@@ -1,6 +1,6 @@
 import { getTranslator } from "../lib/locale-server";
 import Link from "next/link";
-import { ArrowDown, ArrowRight, ArrowUpRight, Bot, HandHelping, MessageCircle, Users } from "lucide-react";
+import { ArrowDown, ArrowRight, ArrowUpRight, HandHelping, MessageCircle, Users } from "lucide-react";
 import { HomeCommunity } from "../components/hub/hub";
 import { Orbit } from "../components/home/orbit";
 import { LaunchFeed } from "../components/home/launch-feed";
@@ -47,7 +47,7 @@ export default async function Home() {
           <p className={styles.intro}>{t("A community for independent makers in Iran.")}</p>
           <div className={styles.heroActions}>
             <Link className={`button primary ${styles.heroButton}`} href="/submit">{t("List a product")} <ArrowUpRight size={19} aria-hidden /></Link>
-            <Link className={`button ${styles.agentHeroButton}`} href="/mcp"><Bot size={19} aria-hidden />{t("Connect your agent")}</Link>
+            <Link className={`button ${styles.agentHeroButton}`} href="/mcp">MCP</Link>
           </div>
           <a className={styles.heroLaunchLink} href="#launches">{t("This week's launches")} <ArrowDown size={16} aria-hidden /></a>
         </div>
