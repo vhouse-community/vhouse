@@ -104,3 +104,9 @@ jobs:
             ssh -T -o BatchMode=yes -o IdentitiesOnly=yes -o ConnectTimeout=15 \
               -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$ssh_dir/known_hosts" \
               -i "$ssh_dir/key" -l "$DEPLOY_USER" -- "$DEPLOY_HOST"
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          ref: ${{ needs.prepare.outputs.web_sha }}
+          persist-credentials: false
+      - name: Verify the public MCP OAuth challenge
+        run: node scripts/check-mcp-oauth.mjs https://vhouse.org
