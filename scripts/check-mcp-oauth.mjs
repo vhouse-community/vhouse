@@ -7,8 +7,8 @@ if (!origin) {
 const resource = new URL("/api/mcp", origin).href;
 const metadataUrl = new URL("/.well-known/oauth-protected-resource/api/mcp", origin).href;
 
-async function get(url, accept) {
-  return fetch(url, { headers: { Accept: accept }, redirect: "manual", signal: AbortSignal.timeout(15_000) });
+async function get(url, accept, redirect = "manual") {
+  return fetch(url, { headers: { Accept: accept }, redirect, signal: AbortSignal.timeout(15_000) });
 }
 
 function describe(response) {
@@ -40,7 +40,17 @@ try {
   if (metadata?.resource !== resource || !Array.isArray(issuers) || !issuers.includes(expectedIssuer)) {
     throw new Error(`${advertisedMetadata} did not advertise the expected MCP resource and authorization server.`);
   }
-  console.log(`Verified MCP OAuth challenge and protected resource metadata at ${resource}`);
+
+  const discoveryUrl = new URL("/.well-known/oauth-authorization-server/api/oauth", origin).href;
+  const discovery = await get(discoveryUrl, "application/json", "follow");
+  if (discovery.status !== 200 || !isJson(discovery)) {
+    throw new Error(`${discoveryUrl} returned ${describe(discovery)}. Expected JSON authorization server metadata with HTTP 200.`);
+  }
+  const configuration = await discovery.json();
+  if (configuration?.issuer !== expectedIssuer) {
+    throw new Error(`${discoveryUrl} did not advertise the expected issuer ${expectedIssuer}.`);
+  }
+  console.log(`Verified MCP OAuth challenge, protected resource metadata, and issuer discovery at ${resource}`);
 } catch (error) {
   console.error(`MCP OAuth check failed: ${error.message}`);
   process.exitCode = 1;

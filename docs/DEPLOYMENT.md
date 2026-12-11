@@ -21,7 +21,7 @@ Install `deploy/authorized-release.sh` as root at `/usr/local/sbin/shipir-approv
 
 Disable `shipir-release.timer` and any other scheduler that invokes the old release script before switching to GitHub Actions, so every release goes through approval. The job builds the images, backs up the running database, applies checked-in migrations, and checks the public HTTPS health endpoint.
 
-After the release, GitHub Actions also checks the public MCP OAuth challenge through the CDN. Configure the CDN to pass through the origin's `401` status, JSON body, and `WWW-Authenticate` header for `/api/mcp`. Keep this endpoint uncached. If the check reports an HTML `401` with a WCDN ray ID, use that ID to trace the CDN's error-page handling. To rerun the public check after a CDN change, use `node scripts/check-mcp-oauth.mjs https://vhouse.org`.
+After the release, GitHub Actions also checks public MCP OAuth discovery through the CDN. Keep `/api/mcp` uncached and pass through the origin's `401` status, JSON body, and `WWW-Authenticate` header. In the ParsPack CDN zone for `vhouse.org`, enable **نمایش خطای سرور مقصد** under **مدیریت صفحات خطا**. This passes through origin error responses for the whole zone. If the check reports an HTML `401` with a WCDN ray ID, use that ID to trace the CDN's error-page handling. To rerun the public check after a CDN change, use `node scripts/check-mcp-oauth.mjs https://vhouse.org`.
 
 If either host checkout carries local edits, `deploy/release.sh` stashes them with a timestamped message before checking out the approved revisions, so an approved release is not blocked by a dirty working tree. Review the stash on the host afterwards and drop it when the edits are not needed.
 
