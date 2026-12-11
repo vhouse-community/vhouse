@@ -13,7 +13,7 @@ export async function SiteFooter() {
           <Link href="/community">{t("Community")}</Link>
           <Link href="/community?tab=help">{t("Help requests")}</Link>
           <Link href="/blog">{t("Blog")}</Link>
-          <Link href="/mcp">{t("Connect your agent")}</Link>
+          <Link href="/mcp">MCP</Link>
         </nav>
       </div>
     </footer>

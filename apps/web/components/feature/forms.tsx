@@ -56,7 +56,12 @@ export function AuthForm({ register, next, embedded, oauthError }: { register?: 
 
   function finishSignIn() {
     window.dispatchEvent(new CustomEvent("vhouse:session"));
-    router.replace(safeDestination(next));
+    const destination = safeDestination(next);
+    if (destination.startsWith("/api/oauth/interaction/")) {
+      window.location.replace(destination);
+      return;
+    }
+    router.replace(destination);
     router.refresh();
   }
 
