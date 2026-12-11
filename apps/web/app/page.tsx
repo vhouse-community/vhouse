@@ -6,6 +6,7 @@ import { Orbit } from "../components/home/orbit";
 import { LaunchFeed } from "../components/home/launch-feed";
 import { StageWorld } from "../components/home/stage-world";
 import { CommunitySocial } from "../components/home/community-social";
+import { SocialLinks } from "../components/layout/social-links";
 import { stageLabels, type Stage } from "../lib/types";
 import styles from "../components/home/home.module.css";
 
@@ -50,6 +51,7 @@ export default async function Home() {
             <Link className={`button primary ${styles.heroButton}`} href="/submit">{t("List a product")} <ArrowUpRight size={19} aria-hidden /></Link>
             <Link className={`button ${styles.agentHeroButton}`} href="/mcp">MCP</Link>
           </div>
+          <SocialLinks variant="hero" label={t("Social links")} telegramAction={t("Join the Telegram group now")} />
           <a className={styles.heroLaunchLink} href="#launches">{t("This week's launches")} <ArrowDown size={16} aria-hidden /></a>
         </div>
         <div className={styles.heroArt}>

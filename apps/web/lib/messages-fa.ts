@@ -1232,4 +1232,5 @@ export const persian: Readonly<Record<string, string>> = {
   "Keep up with the community": "از حال‌وهوای انجمن باخبر بمانید",
   "Join the conversation, follow new launches, and see what we are building together.": "به گفت‌وگوها بپیوندید، تازه‌های انتشار را دنبال کنید و ببینید کنار هم چه می‌سازیم.",
   "Social links": "شبکه‌های اجتماعی",
+  "Join the Telegram group now": "همین حالا عضو گروه تلگرام شو",
 };
