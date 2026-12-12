@@ -81,21 +81,30 @@ export function CommandSearch({ onClose, trigger }: {
   const matches = results?.filter((result) =>
     [result.title, result.details, result.keywords ?? ""].some((value) => normalize(value).includes(normalized))) ?? [];
 
+  async function dismiss() {
+    const dialog = dialogRef.current;
+    if (!dialog || dialog.hasAttribute("data-closing")) return;
+    dialog.setAttribute("data-closing", "");
+    const transitions = dialog.getAnimations().filter(animation => animation instanceof CSSTransition);
+    await Promise.allSettled(transitions.map(animation => animation.finished));
+    if (dialog.isConnected) onClose();
+  }
+
   return (
-    <dialog className="command-dialog glass-surface" ref={dialogRef} aria-label={t("Search vhouse")} onCancel={(event) => { event.preventDefault(); onClose(); }}
+    <dialog className="command-dialog glass-surface" ref={dialogRef} aria-label={t("Search vhouse")} onCancel={(event) => { event.preventDefault(); void dismiss(); }}
       onKeyDown={(event) => {
         if (event.key !== "Escape" || event.nativeEvent.isComposing) return;
         event.preventDefault();
         event.stopPropagation();
-        onClose();
+        void dismiss();
       }}
-      onClick={(event) => { if (event.target === event.currentTarget) onClose(); }}>
+      onClick={(event) => { if (event.target === event.currentTarget) void dismiss(); }}>
       <div className="command-inner">
         <div className="command-field">
           <Search size={20} aria-hidden="true" />
           <input ref={inputRef} dir="auto" value={query} onChange={(event) => setQuery(event.target.value)} type="search"
             aria-label={t("Search products, builders, and discussions")} placeholder={t("Product, builder, or discussion…")} />
-          <button type="button" className="icon-button" aria-label={t("Close search")} onClick={onClose}><X size={18} aria-hidden /></button>
+          <button type="button" className="icon-button" aria-label={t("Close search")} onClick={dismiss}><X size={18} aria-hidden /></button>
         </div>
         <div className="command-results">
           {!results && <p role="status">{t("Loading results…")}</p>}
@@ -119,7 +128,7 @@ export function CommandSearch({ onClose, trigger }: {
               <section key={kind}>
                 <h2>{t(label)}</h2>
                 {group.map((item) => (
-                  <Link key={item.key} href={item.href} onNavigate={() => { if (item.href === path) onClose(); }}>
+                  <Link key={item.key} href={item.href} onNavigate={() => { if (item.href === path) void dismiss(); }}>
                     <Icon size={17} aria-hidden /><span dir="auto">{item.title}</span><ArrowUpRight size={14} aria-hidden />
                   </Link>
                 ))}
