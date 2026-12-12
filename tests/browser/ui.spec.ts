@@ -128,7 +128,8 @@ test("weekly launches recover after a failed request and can be sorted", async (
   await expect(launches.getByRole("heading", { name: "هم‌نوشت", exact: true })).toBeVisible();
 });
 
-test("dark English home fits supported widths and suppresses decorative motion", async ({ page }) => {
+test("dark English home fits supported widths and suppresses decorative motion", async ({ page, context, baseURL }) => {
+  await context.addCookies([{ name: "vhouse-locale", value: "en", url: baseURL! }]);
   await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
   await page.goto("/");
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
@@ -138,7 +139,7 @@ test("dark English home fits supported widths and suppresses decorative motion",
   for (const width of [320, 390, 768, 1440]) {
     await page.setViewportSize({ width, height: 844 });
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
-    await expect(page.locator("header").getByRole("link", { name: "List a project" })).toBeInViewport();
+    await expect(page.locator("header").getByRole("link", { name: "New project" })).toBeInViewport();
   }
   const orbit = page.locator('[class*="orbitMesh"]');
   await orbit.hover({ position: { x: 30, y: 30 }, force: true });

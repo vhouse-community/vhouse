@@ -25,7 +25,6 @@
   font-size: 0.95rem;
   font-weight: 600;
   cursor: pointer;
-  transition: background-color 150ms ease, border-color 150ms ease, transform 150ms ease;
 }
 
 .socialButton svg {
@@ -35,10 +34,6 @@
 .socialButton:hover:not(:disabled) {
   border-color: color-mix(in srgb, var(--lime) 45%, var(--control-line));
   background: var(--surface);
-}
-
-.socialButton:active:not(:disabled) {
-  transform: translateY(1px);
 }
 
 .socialButton:disabled {

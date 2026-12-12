@@ -715,6 +715,7 @@ export const persian: Readonly<Record<string, string>> = {
   "Name": "نام",
   "Name, skill, or collaboration need": "نام، مهارت یا نیاز به همکاری",
   "Nature and hiking trails": "طبیعت و مسیرهای پیاده‌روی",
+  "New project": "پروژه جدید",
   "New projects and builders in Iran": "پروژه‌ها و سازنده‌های تازه در ایران",
   "New to vhouse?": "تازه به vhouse آمده‌اید؟",
   "Or continue with": "یا ادامه دهید با",

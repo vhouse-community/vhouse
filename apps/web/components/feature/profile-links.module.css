@@ -19,15 +19,12 @@
   color: var(--muted);
   font-size: .875rem;
   font-weight: 600;
-  transition: color 140ms, background-color 140ms, transform 140ms;
 }
 
 .row a:hover, .row a:focus-visible {
   color: var(--ink);
   background: var(--surface);
 }
-
-.row a:active { transform: scale(.98); }
 
 .fields {
   display: grid;
@@ -39,5 +36,4 @@
 
 @media (prefers-reduced-motion: reduce) {
   .row a { transition: none; }
-  .row a:active { transform: none; }
 }

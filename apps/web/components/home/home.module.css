@@ -598,11 +598,6 @@
 .monthlyPick > h3 { margin: 0 0 12px; font-size: 1rem; }
 
 
-@media (prefers-reduced-motion: no-preference) {
-  .filters button { transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease, scale 140ms ease; }
-  .filters button:active { scale: .96; }
-}
-
 .filterBar > .filters { flex: 1 1 480px; }
 .filterBar > [data-slot="select-trigger"] { flex: 0 1 auto; }
 .filters button { min-height: 44px; }

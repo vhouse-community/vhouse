@@ -87,6 +87,7 @@ function ProfileForm({ maker }: { maker: Maker }) {
       setAvatarOwner(profile.handle);
       setAvatarDraft(null);
       setAvatarRemoved(false);
+      window.dispatchEvent(new CustomEvent("vhouse:session"));
       setSaved(true);
     } catch (error) {
       if (error instanceof ApiError && error.status === 401) {
