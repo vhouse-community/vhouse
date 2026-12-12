@@ -18,7 +18,7 @@ import { hasProjectEstimates, ProjectEstimates } from "./project-estimates";
 import { ProjectGallery } from "./project-gallery";
 import { ProjectGrid } from "./project-grid";
 import { PostEditor } from "./forms";
-import { AiStackList } from "./ai-stack";
+import { ProjectSetup } from "./ai-stack";
 import { openLinkedPost, PostCard } from "./post-card";
 import { LoadError, Back, isApiStatus, ProjectOwners, normalizeSearch, OpenSourceBadge, Page, ProjectCard, Status, Tags, useResource, Vote } from "./shared";
 import styles from "./feature.module.css";
@@ -138,13 +138,13 @@ export function ProjectDetail({ slug, initialProject }: { slug: string; initialP
               <h2>{t("About the project")}</h2>
               <p className={styles.longText} dir={textDirection(project.description)}>{project.description}</p>
             </section>
-            {(project.tags.length > 0 || !!project.aiStack?.length) && <section className={styles.projectStack} aria-label={t("Technology stack")}>
+            {project.tags.length > 0 && <section className={styles.projectStack} aria-label={t("Technology stack")}>
               <h2><Code2 size={18} aria-hidden />{t("Technology stack")}</h2>
-              {project.tags.length > 0 && <Tags tags={project.tags} />}
-              {!!project.aiStack?.length && <div className={styles.projectAi}>
-                <h3><Sparkles size={15} aria-hidden />{t("AI models and agent harnesses")}</h3>
-                <AiStackList items={project.aiStack} label={t("Models and agent harnesses")} />
-              </div>}
+              <Tags tags={project.tags} />
+            </section>}
+            {!!project.aiStack?.length && <section className={styles.projectStack} aria-label={t("AI setup")}>
+              <h2><Sparkles size={18} aria-hidden />{t("AI setup")}</h2>
+              <ProjectSetup value={project.aiStack} />
             </section>}
           </div>
           {!hasProjectEstimates(project) && <ProjectDemo project={project} />}

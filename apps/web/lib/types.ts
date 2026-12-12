@@ -82,7 +82,7 @@ export interface Project {
   images?: ProjectImage[];
   githubUrl?: string | null;
   tags: string[];
-  aiStack?: AiTool[];
+  aiStack?: ProjectAiTool[];
   createdAt: string;
   maker: Maker;
   owners?: Maker[];
@@ -101,6 +101,13 @@ export interface AiTool {
   name: string;
   kind: AiToolKind;
 }
+export type ProjectAiTool = (AiTool & { primary?: boolean }) | {
+  id: string;
+  name: string;
+  kind: "skill";
+  notes?: string;
+  primary?: never;
+};
 export const aiToolKindLabels = {
   model: "Model",
   harness: "Agent harness",

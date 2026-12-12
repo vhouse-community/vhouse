@@ -4,11 +4,11 @@ import { useTranslator } from "../ui/locale-provider";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { ChevronDown, Code2, Eye, EyeOff, FileText, Lightbulb, Link2, MailCheck, UserRoundPlus, Wallet } from "lucide-react";
+import { ChevronDown, Code2, Eye, EyeOff, FileText, Lightbulb, Link2, MailCheck, Sparkles, UserRoundPlus, Wallet } from "lucide-react";
 import { api, ApiError } from "../../lib/api";
-import { projectOwners, postTopicLabels, stageLabels, type AiTool, type Maker, type Post, type PostTopic, type Project } from "../../lib/types";
+import { projectOwners, postTopicLabels, stageLabels, type ProjectAiTool, type Maker, type Post, type PostTopic, type Project } from "../../lib/types";
 import { Back, Page, Status, useResource } from "./shared";
-import { AiStackPicker } from "./ai-stack";
+import { ProjectSetupEditor } from "./ai-stack";
 import { FilterSelect } from "../ui/select";
 import styles from "./feature.module.css";
 import authStyles from "./auth-form.module.css";
@@ -288,7 +288,7 @@ function ProjectFields({ project, currentHandle, manageOwners = true }: { projec
   const [images, setImages] = useState<ImageDraft[]>(() => (project?.images ?? []).map((image) => ({ ...image, key: image.id })));
   const [processing, setProcessing] = useState(false);
   const [coOwners, setCoOwners] = useState<Maker[]>(() => project ? projectOwners(project).filter(({ handle }) => handle !== project.maker.handle) : []);
-  const [aiStack, setAiStack] = useState<AiTool[]>(project?.aiStack ?? []);
+  const [aiStack, setAiStack] = useState<ProjectAiTool[]>(project?.aiStack ?? []);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     const { monthlyRevenue, ...payload } = Object.fromEntries(formValues(event));
@@ -366,10 +366,10 @@ function ProjectFields({ project, currentHandle, manageOwners = true }: { projec
         <fieldset className={styles.editorSection} data-tone="technology">
           <legend><span><Code2 size={17} aria-hidden />{t("Technology stack")}</span></legend>
           <TechnologyPicker value={technologies} onChange={setTechnologies} disabled={pending} />
-          <div className={styles.stackField}>
-            <span>{t("AI models and agent harnesses")}</span>
-            <AiStackPicker value={aiStack} onChange={setAiStack} disabled={pending} label={t("Built with")} />
-          </div>
+        </fieldset>
+        <fieldset className={styles.editorSection} disabled={pending}>
+          <legend><span><Sparkles size={17} aria-hidden />{t("AI setup")} · {t("Optional")}</span></legend>
+          <ProjectSetupEditor value={aiStack} onChange={setAiStack} disabled={pending} />
         </fieldset>
         <fieldset className={styles.editorSection} data-tone="business" disabled={pending}>
           <legend><span><Wallet size={17} aria-hidden />{t("Business details")}</span></legend>

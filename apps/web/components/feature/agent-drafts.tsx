@@ -5,8 +5,8 @@ import Image from 'next/image';
 import { usePathname } from 'next/navigation';
 import { Bot } from 'lucide-react';
 import { api } from '../../lib/api';
-import type { AiTool, Project, ProjectImageKind } from '../../lib/types';
-import { AiStackPicker } from './ai-stack';
+import type { AiTool, ProjectAiTool, Project, ProjectImageKind } from '../../lib/types';
+import { ProjectSetupEditor } from './ai-stack';
 import { ProjectImages, type ImageDraft } from './project-images';
 import { useTranslator, useFormats } from '../ui/locale-provider';
 import { Page, Status, LoadError, isApiStatus, useResource } from './shared';
@@ -77,14 +77,14 @@ function DraftProjectMedia({ project, slug, busy, onSave }: {
   const t = useTranslator();
   const [attempt, setAttempt] = useState(0);
   const [images, setImages] = useState<ImageDraft[]>();
-  const [tools, setTools] = useState<AiTool[]>();
+  const [tools, setTools] = useState<ProjectAiTool[]>();
   const [processing, setProcessing] = useState(false);
   const existing = useResource<Project>(slug && (!Array.isArray(project.images) || !Array.isArray(project.aiStack))
     ? `/projects/${encodeURIComponent(slug)}` : null, attempt);
   const projectImages = Array.isArray(project.images)
     ? draftImages(project.images, slug)
     : existing.data && (existing.data.images ?? []).map(image => ({ ...image, key: image.id }));
-  const projectTools = Array.isArray(project.aiStack) ? project.aiStack as AiTool[] : existing.data && (existing.data.aiStack ?? []);
+  const projectTools = Array.isArray(project.aiStack) ? project.aiStack as ProjectAiTool[] : existing.data && (existing.data.aiStack ?? []);
   if (existing.error) return <LoadError onRetry={() => setAttempt(a => a + 1)}>{t('Could not load current project details.')}</LoadError>;
   if (slug && (!projectImages || !projectTools)) return <Status>{t('Loading…')}</Status>;
 
@@ -98,7 +98,7 @@ function DraftProjectMedia({ project, slug, busy, onSave }: {
   return <div className={s.draftMediaEditor}>
     <ProjectImages images={images ?? projectImages ?? []} onChange={setImages} processing={processing} onProcessing={setProcessing} disabled={busy} />
     {images && <Status>{t('Save the draft changes to keep these images.')}</Status>}
-    <AiStackPicker value={tools ?? projectTools ?? []} onChange={setTools} disabled={busy} label={t('AI models and agent harnesses')} />
+    <ProjectSetupEditor value={tools ?? projectTools ?? []} onChange={setTools} disabled={busy} />
     <button type="button" className="button" disabled={busy || processing || (!images && !tools)} onClick={save}>{t('Save draft changes')}</button>
   </div>;
 }
