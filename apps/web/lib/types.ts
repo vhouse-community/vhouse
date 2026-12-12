@@ -79,6 +79,7 @@ export interface Project {
   stage: Stage;
   website: string;
   repositoryUrl?: string | null;
+  links?: { url: string; label: string }[];
   images?: ProjectImage[];
   githubUrl?: string | null;
   tags: string[];

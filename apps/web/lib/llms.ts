@@ -1,3 +1,4 @@
+import { linkPlatform } from "./project-links";
 import { stageLabels, type Project } from "./types";
 import { articlePath, publicContent, siteUrl, type PublicArticle, type PublicMaker } from "./site";
 
@@ -33,6 +34,7 @@ function projectEntry(project: Project, full: boolean) {
     `- Page: ${projectLink(project)}`,
     project.website ? `- Website: ${project.website}` : "",
     project.repositoryUrl || project.githubUrl ? `- Source code: ${project.repositoryUrl || project.githubUrl}` : "",
+    ...(project.links ?? []).map(({ url, label }) => `- ${label || linkPlatform(url).name}: ${url}`),
     `- Stage: ${stageLabels[project.stage] ?? project.stage}`,
     `- Votes: ${project.votes}`,
     `- Makers: ${makers}`,

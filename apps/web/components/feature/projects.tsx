@@ -1,5 +1,6 @@
 "use client";
 
+import { ProjectLinkButton } from "./project-links";
 import { useFormats, useTranslator } from "../ui/locale-provider";
 import { LoadingIndicator } from "../ui/loading-indicator";
 import Link from "next/link";
@@ -151,6 +152,7 @@ export function ProjectDetail({ slug, initialProject }: { slug: string; initialP
         {project.githubUrl && <a className="button" href={project.githubUrl} target="_blank" rel="noopener noreferrer">
           <GithubLogoIcon size={17} weight="bold" aria-hidden /><span dir="ltr">GitHub</span>
         </a>}
+        {project.links?.map((link) => <ProjectLinkButton key={link.url} link={link} />)}
         {owned && <Link className="button" href={`/submit?edit=${segment}`}><PencilSimpleIcon size={17} weight="bold" aria-hidden />{t("Edit product")}</Link>}
       </div>}>
       <dl className={styles.statusStrip} aria-label={t("Launch details")}>

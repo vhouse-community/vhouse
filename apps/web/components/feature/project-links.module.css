@@ -1,0 +1,37 @@
+.editor { display: grid; gap: 10px; }
+.title { font-weight: 700; }
+.title small, .hint { color: var(--muted); font-weight: 400; }
+.row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 2fr) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+}
+.icon {
+  display: grid;
+  place-items: center;
+  inline-size: 36px;
+  block-size: 36px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--lime) 12%, transparent);
+  color: var(--ink);
+}
+.remove {
+  display: grid;
+  place-items: center;
+  inline-size: 40px;
+  block-size: 40px;
+  border: 1px solid var(--control-line);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  transition: color .15s, scale .15s;
+}
+.remove:hover { color: #f87171; }
+.remove:active { scale: .92; }
+.add { justify-self: start; }
+@media (max-width: 640px) {
+  .row { grid-template-columns: auto minmax(0, 1fr) auto; }
+  .row > input:nth-of-type(2) { grid-column: 2 / 3; grid-row: 2; }
+}

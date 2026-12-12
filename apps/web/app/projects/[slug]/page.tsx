@@ -33,7 +33,7 @@ function structuredData(project: Project) {
     headline: project.tagline,
     description: project.description || project.tagline,
     url: siteUrl(pagePath(project.slug)),
-    sameAs: [project.website, project.repositoryUrl || project.githubUrl].filter(Boolean),
+    sameAs: [project.website, project.repositoryUrl || project.githubUrl, ...(project.links ?? []).map(({ url }) => url)].filter(Boolean),
     image: projectScreens(project).map((image) => siteUrl(image.url)),
     thumbnailUrl: icon ? siteUrl(icon.url) : undefined,
     applicationCategory: "WebApplication",

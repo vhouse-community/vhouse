@@ -17,6 +17,7 @@ import { EstimateFields, estimateCurrencies, estimateDrafts } from "./project-es
 import { ProjectImages, type ImageDraft } from "./project-images";
 import { ProjectOwnerPicker } from "./project-owner-picker";
 import { TechnologyPicker } from "./technology-picker";
+import { ProjectLinksEditor } from "./project-links";
 
 function formValues(event: FormEvent<HTMLFormElement>) {
   event.preventDefault();
@@ -291,6 +292,7 @@ function ProjectFields({ project, shared, currentHandle, manageOwners = true }: 
   const [processing, setProcessing] = useState(false);
   const [coOwners, setCoOwners] = useState<Maker[]>(() => project ? projectOwners(project).filter(({ handle }) => handle !== project.maker.handle) : []);
   const [aiStack, setAiStack] = useState<ProjectAiTool[]>(project?.aiStack ?? []);
+  const [links, setLinks] = useState(project?.links ?? []);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     const { monthlyRevenue, ...payload } = Object.fromEntries(formValues(event));
@@ -320,7 +322,7 @@ function ProjectFields({ project, shared, currentHandle, manageOwners = true }: 
           monthlyEstimates: estimates.map(({ month, users, revenue, currency }) => ({
             month, users: users === "" ? null : Number(users), revenue: revenue === "" ? null : Number(revenue), currency,
           })),
-          tags: technologies, aiStack,
+          tags: technologies, aiStack, links,
           images: images.map((image) => "id" in image ? { id: image.id, kind: image.kind } : { data: image.data, kind: image.kind }),
         }),
       });
@@ -362,6 +364,7 @@ function ProjectFields({ project, shared, currentHandle, manageOwners = true }: 
             <input name="repositoryUrl" type="url" dir="ltr" placeholder="https://github.com/owner/repository"
               defaultValue={project?.repositoryUrl ?? ""} />
           </label>
+          <ProjectLinksEditor initial={project?.links ?? []} onChange={setLinks} disabled={pending} />
         </fieldset>
       </div>
       <div className={styles.editorColumn}>
