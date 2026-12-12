@@ -1290,4 +1290,6 @@ export const persian: Readonly<Record<string, string>> = {
   "Bazaar": "بازار",
   "Myket": "مایکت",
   "Telegram": "تلگرام",
+  "Building something?": "چیزی می‌سازی؟",
+  "List your project on vhouse": "پروژه‌ات را در vhouse معرفی کن",
 };

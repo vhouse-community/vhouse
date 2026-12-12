@@ -1078,3 +1078,45 @@
   .compactPage { margin-block-start: 16px; }
   .closingArtwork { max-height: 210px; }
 }
+
+/* Project sidebar: other builders and a small listing prompt. */
+.sideBuilders ul { display: grid; gap: 4px; margin: 10px 0 0; padding: 0; list-style: none; }
+.sideBuilders li a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 8px;
+  border-radius: 10px;
+  color: inherit;
+  text-decoration: none;
+  transition: background .15s;
+}
+.sideBuilders li a:hover { background: var(--control-hover); }
+.sideBuilders .avatar { inline-size: 34px; block-size: 34px; flex: none; font-size: .9rem; }
+.sideBuilders li span { display: grid; min-inline-size: 0; line-height: 1.35; }
+.sideBuilders li bdi { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sideBuilders li small { color: var(--muted); font-size: .76rem; overflow: hidden; text-overflow: ellipsis; text-align: start; }
+.sideMore { display: inline-block; margin-block-start: 8px; color: var(--muted); font-size: .85rem; }
+.sideMore:hover { color: var(--ink); }
+.sideCta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px dashed color-mix(in srgb, var(--lime) 45%, transparent);
+  border-radius: 14px;
+  color: inherit;
+  text-decoration: none;
+  transition: border-color .15s, background .15s, scale .15s;
+}
+.sideCta > svg { flex: none; padding: 6px; box-sizing: content-box; border-radius: 9px; background: var(--action); color: #0b0c0e; }
+.sideCta span { display: grid; line-height: 1.4; }
+.sideCta strong { font-size: .92rem; }
+.sideCta small { color: var(--muted); font-size: .8rem; }
+.sideCta:hover { border-color: var(--lime); background: color-mix(in srgb, var(--lime) 6%, transparent); }
+.sideCta:active { scale: .98; }
+
+/* Wide pages get more room on large screens. */
+@media (min-width: 1300px) {
+  .page.widePage { inline-size: min(1440px, calc(100% - 64px)); }
+}

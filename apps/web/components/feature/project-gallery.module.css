@@ -91,7 +91,7 @@
   inset-block: 6%;
   inset-inline: 0;
   margin-inline: auto;
-  aspect-ratio: 9 / 19.5;
+  aspect-ratio: var(--shot-ratio, 9 / 19.5);
   block-size: 88%;
   padding: clamp(2px, .9cqi, 6px);
   border-radius: clamp(14px, 4.2cqi, 34px);

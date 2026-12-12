@@ -4,7 +4,7 @@ import { CaretLeftIcon, CaretRightIcon, CornersOutIcon, DeviceMobileIcon, Device
 import { ImageOff } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import { useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useRef, useState, type KeyboardEvent, type ReactNode, type SyntheticEvent } from "react";
 import { getDemoProject } from "../../lib/demo-projects";
 import { projectImageKindLabels, projectScreens, projectShowcase, type Project, type ProjectImage } from "../../lib/types";
 import { ProjectPreview } from "../home/project-preview";
@@ -29,8 +29,14 @@ type Slide =
   | { type: "preview"; key: string; opens: -1 };
 
 /** A screenshot in a device frame that matches what it shows. */
+/** Let a device frame take the screenshot's own shape so it is never cropped or squeezed. */
+function fitFrame(event: SyntheticEvent<HTMLImageElement>) {
+  const { naturalWidth, naturalHeight, parentElement } = event.currentTarget;
+  if (naturalWidth && naturalHeight) parentElement?.style.setProperty("--shot-ratio", `${naturalWidth} / ${naturalHeight}`);
+}
+
 function Screen({ url, alt, kind, eager, onError }: { url: string; alt: string; kind?: ProjectImage["kind"]; eager?: boolean; onError: () => void }) {
-  const image = <Image src={url} alt={alt} width={1200} height={750} unoptimized draggable={false} loading={eager ? "eager" : "lazy"} onError={onError} />;
+  const image = <Image src={url} alt={alt} width={1200} height={750} unoptimized draggable={false} loading={eager ? "eager" : "lazy"} onError={onError} onLoad={fitFrame} />;
   if (kind === "mobile") return <span className={styles.phone}>{image}</span>;
   if (kind === "web" || kind === "tablet") return <span className={styles.browser} data-kind={kind}><i aria-hidden />{image}</span>;
   return <span className={styles.plain}>{image}</span>;
@@ -49,7 +55,7 @@ function Showcase({ web, mobile, name, card, eager, onError }: {
       </span>
       <span className={styles.phone}>
         <Image src={mobile.url} alt={card ? "" : t("{name} mobile app", { name })} width={400} height={860} unoptimized draggable={false}
-          loading={eager ? "eager" : "lazy"} onError={() => onError(mobile.url)} />
+          loading={eager ? "eager" : "lazy"} onError={() => onError(mobile.url)} onLoad={fitFrame} />
       </span>
     </span>
   );

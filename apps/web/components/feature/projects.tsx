@@ -6,7 +6,7 @@ import { LoadingIndicator } from "../ui/loading-indicator";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Code2, Sparkles } from "lucide-react";
-import { ArrowFatUpIcon, ArrowUpRightIcon, CalendarDotsIcon, ChatsCircleIcon, ClockCounterClockwiseIcon, GithubLogoIcon, PencilSimpleIcon, ShareNetworkIcon, SquaresFourIcon, TrophyIcon, UsersThreeIcon, WalletIcon } from "@phosphor-icons/react";
+import { ArrowFatUpIcon, ArrowUpRightIcon, CalendarDotsIcon, ChatsCircleIcon, ClockCounterClockwiseIcon, GithubLogoIcon, PencilSimpleIcon, PlusIcon, ShareNetworkIcon, SquaresFourIcon, TrophyIcon, UsersThreeIcon, WalletIcon } from "@phosphor-icons/react";
 import { api } from "../../lib/api";
 import { compareProjectRank, getProjectLevel, hotProjects, monthlyLeader, rankProjects } from "../../lib/project-ranking";
 import { textDirection } from "../../lib/text-direction";
@@ -23,7 +23,7 @@ import { ProjectGrid } from "./project-grid";
 import { PostEditor } from "./forms";
 import { ProjectSetup } from "./ai-stack";
 import { openLinkedPost, PostCard } from "./post-card";
-import { LoadError, Back, isApiStatus, ProjectOwners, normalizeSearch, OpenSourceBadge, Page, ProjectCard, StageChip, Status, Tags, useResource, Vote } from "./shared";
+import { LoadError, Back, isApiStatus, MakerAvatar, ProjectOwners, normalizeSearch, OpenSourceBadge, Page, ProjectCard, StageChip, Status, Tags, useResource, Vote } from "./shared";
 import styles from "./feature.module.css";
 
 export function Projects({ initialQuery, initialStage }: { initialQuery: string; initialStage: string }) {
@@ -202,6 +202,11 @@ export function ProjectDetail({ slug, initialProject }: { slug: string; initialP
             <LevelCrest key={`${project.slug}:${level}`} category={project.category} level={level} compact />
             <LevelProgress votes={currentProject.votes} />
           </section>
+          <ProjectBuilders exclude={projectOwners(project).map(({ handle }) => handle)} />
+          <Link className={styles.sideCta} href="/submit">
+            <PlusIcon size={16} weight="bold" aria-hidden />
+            <span><strong>{t("Building something?")}</strong><small>{t("List your project on vhouse")}</small></span>
+          </Link>
         </aside>
       </div>
       <ProjectConversation key={slug} slug={slug} session={session.data} owned={owned} />
@@ -210,6 +215,29 @@ export function ProjectDetail({ slug, initialProject }: { slug: string; initialP
         {visit}
       </div>
     </Page>
+  );
+}
+
+function ProjectBuilders({ exclude }: { exclude: string[] }) {
+  const t = useTranslator();
+  const makers = useResource<(Maker & { projectCount: number })[]>("/makers");
+  const list = (makers.data ?? []).filter(({ handle, projectCount }) => projectCount > 0 && !exclude.includes(handle)).slice(0, 6);
+  if (!list.length) return null;
+  return (
+    <section className={`${styles.panel} ${styles.sideBuilders}`} aria-labelledby="side-builders-title">
+      <h2 id="side-builders-title" className={styles.projectSideTitle}><UsersThreeIcon size={18} weight="bold" aria-hidden />{t("Builders")}</h2>
+      <ul>
+        {list.map((maker) => (
+          <li key={maker.handle}>
+            <Link href={`/builders/${maker.handle}`}>
+              <MakerAvatar maker={maker} className={styles.avatar} />
+              <span><bdi>{maker.name}</bdi><small dir="ltr">@{maker.handle}</small></span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+      <Link className={styles.sideMore} href="/builders">{t("All builders")}</Link>
+    </section>
   );
 }
 
