@@ -292,7 +292,7 @@ function ProjectFields({ project, currentHandle, manageOwners = true }: { projec
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     const { monthlyRevenue, ...payload } = Object.fromEntries(formValues(event));
-    if (pending || processing) return;
+    if (pending || processing || !images.length) return;
     if (estimates.some(({ users, revenue }) => !users && !revenue)) {
       setFailure(t("Enter estimated users or revenue for each month, or remove the empty month."));
       return;
@@ -391,7 +391,7 @@ function ProjectFields({ project, currentHandle, manageOwners = true }: { projec
         </fieldset>}
       </div>
       {failure && <Status error>{failure}</Status>}
-      <button className="button primary" type="submit" disabled={pending || processing}>{pending ? t("Saving…") : project ? t("Save changes") : t("Publish product")}</button>
+      <button className="button primary" type="submit" disabled={pending || processing || !images.length}>{pending ? t("Saving…") : project ? t("Save changes") : t("Publish product")}</button>
     </form>
   );
 }

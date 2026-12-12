@@ -79,7 +79,7 @@ export function ProjectImages({ images, onChange, processing, onProcessing, disa
           warnings.push(error instanceof ImagePreparationError ? t(error.message) : t("Could not open one of the images."));
         }
       }
-      onChange([...images, ...added]);
+      if (added.length) onChange([...images, ...added]);
       setNotice([...new Set(warnings)].join(" "));
     } finally {
       onProcessing(false);
@@ -89,7 +89,8 @@ export function ProjectImages({ images, onChange, processing, onProcessing, disa
   return (
     <fieldset className={styles.media} disabled={disabled || processing}>
       <legend>{t("Product images")} <bdi>({t("{count} of {limit}", { count: formatNumber(images.length), limit: formatNumber(limit) })})</bdi></legend>
-      <p id={`${id}-hint`}>{t("Add up to five images. The first appears on your product card.")}</p>
+      <p id={`${id}-hint`}>{t("Add one to five images. The first appears on your product card.")}</p>
+      {!images.length && !processing && <p id={`${id}-required`} role="status">{t("At least one image is required to publish or update a project.")}</p>}
       <ol className={styles.imageList}>
         {images.map((image, index) => (
           <li key={image.key} className={styles.thumbnail} data-cover={index === 0 || undefined}>
@@ -103,7 +104,10 @@ export function ProjectImages({ images, onChange, processing, onProcessing, disa
               {index === 0 ? <span><Star size={14} aria-hidden /> {t("Cover")}</span> :
                 <button type="button" onClick={() => onChange([image, ...images.filter((item) => item.key !== image.key)])}
                   aria-label={t("Select image {index} as cover", { index: formatNumber(index + 1) })}><Star size={17} aria-hidden /></button>}
-              <button type="button" onClick={() => onChange(images.filter((item) => item.key !== image.key))}
+              <button type="button" onClick={() => {
+                setNotice("");
+                onChange(images.filter((item) => item.key !== image.key));
+              }}
                 aria-label={t("Remove image {index}", { index: formatNumber(index + 1) })}><X size={18} aria-hidden /></button>
             </div>
           </li>
@@ -111,7 +115,7 @@ export function ProjectImages({ images, onChange, processing, onProcessing, disa
       </ol>
       {images.length < limit && (
         <div className={styles.picker}>
-          <input id={id} type="file" accept="image/png,image/jpeg,image/webp" multiple aria-describedby={`${id}-hint`}
+          <input id={id} type="file" accept="image/png,image/jpeg,image/webp" multiple aria-describedby={!images.length && !processing ? `${id}-hint ${id}-required` : `${id}-hint`}
             onChange={(event) => {
               const files = Array.from(event.currentTarget.files ?? []);
               event.currentTarget.value = "";

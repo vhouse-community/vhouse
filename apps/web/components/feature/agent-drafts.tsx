@@ -25,10 +25,10 @@ function draftImages(images: unknown[], slug: string): ImageDraft[] {
     if (!value || typeof value !== 'object') return [];
     const image = value as Partial<DraftImage>;
     const key = `draft-image-${index}`;
-    if ('id' in image && typeof image.id === 'string' && slug) {
+    if ('id' in image && typeof image.id === 'string' && image.id.trim() && slug) {
       return [{ id: image.id, kind: image.kind, key, url: `/api/projects/${encodeURIComponent(slug)}/images/${encodeURIComponent(image.id)}` }];
     }
-    if ('data' in image && typeof image.data === 'string') {
+    if ('data' in image && typeof image.data === 'string' && image.data.trim()) {
       return [{
         data: image.data, kind: image.kind, key,
         url: `data:image/${image.data.startsWith('UklGR') ? 'webp' : 'jpeg'};base64,${image.data}`,
@@ -68,26 +68,21 @@ function Fields({ value, skipImages = false }: { value: Record<string, unknown>;
   })}</dl>;
 }
 
-function DraftProjectMedia({ project, slug, busy, onSave }: {
+function DraftProjectMedia({ project, slug, busy, existing, onSave }: {
   project: Record<string, unknown>;
   slug: string;
   busy: boolean;
+  existing?: Project;
   onSave: (project: Record<string, unknown>) => void;
 }) {
   const t = useTranslator();
-  const [attempt, setAttempt] = useState(0);
   const [images, setImages] = useState<ImageDraft[]>();
   const [tools, setTools] = useState<ProjectAiTool[]>();
   const [processing, setProcessing] = useState(false);
-  const existing = useResource<Project>(slug && (!Array.isArray(project.images) || !Array.isArray(project.aiStack))
-    ? `/projects/${encodeURIComponent(slug)}` : null, attempt);
   const projectImages = Array.isArray(project.images)
     ? draftImages(project.images, slug)
-    : existing.data && (existing.data.images ?? []).map(image => ({ ...image, key: image.id }));
-  const projectTools = Array.isArray(project.aiStack) ? project.aiStack as ProjectAiTool[] : existing.data && (existing.data.aiStack ?? []);
-  if (existing.error) return <LoadError onRetry={() => setAttempt(a => a + 1)}>{t('Could not load current project details.')}</LoadError>;
-  if (slug && (!projectImages || !projectTools)) return <Status>{t('Loading…')}</Status>;
-
+    : existing && (existing.images ?? []).map(image => ({ ...image, key: image.id }));
+  const projectTools = Array.isArray(project.aiStack) ? project.aiStack as ProjectAiTool[] : existing && (existing.aiStack ?? []);
   function save() {
     onSave({
       ...project,
@@ -110,12 +105,15 @@ export function ReviewAgentDraft({id}:{id:string}) {
  const d=state.data,active=d?.status==='pending'&&Date.parse(d.expiresAt)>Date.now(),deletion=d?.kind==='project_delete';
  const project = d?.kind === 'project' ? d.payload : d?.kind === 'project_update' ? d.payload.project as Record<string, unknown> : undefined;
  const slug = d?.kind === 'project_update' ? String(d.payload.slug) : '';
+ const galleryUnchanged = Boolean(slug && project?.images === undefined);
+ const needsCurrent = active && slug && (galleryUnchanged || (editMedia && !Array.isArray(project?.aiStack)));
+ const existing = useResource<Project>(needsCurrent ? `/projects/${encodeURIComponent(slug)}` : null, v);
+ const previews = Array.isArray(project?.images) ? draftImages(project.images, slug) : [];
+ const missingImages = Boolean(project && !(galleryUnchanged ? existing.data?.images?.length : previews.length));
  async function act(action:'confirm'|'reject'|'save', payload?: Record<string, unknown>) {
-  if(!d)return;setBusy(true);setError('');
+  if(!d || (action==='confirm' && missingImages))return;setBusy(true);setError('');
   try {await api(`/agent/drafts/${encodeURIComponent(id)}${action==='save'?'':`/${action}`}`,{method:action==='save'?'PATCH':'POST',body:JSON.stringify(action==='save'?{revision:d.revision,payload:payload ?? JSON.parse(edit??'{}')}:{revision:d.revision})});setEdit(null);setEditMedia(false);setV(x=>x+1);}catch(e){setError(e instanceof SyntaxError?t('Enter valid JSON.'):e instanceof Error?e.message:t('Please try again.'));}finally{setBusy(false);}
  }
- const previews = Array.isArray(project?.images) ? draftImages(project.images, slug) : [];
- const galleryUnchanged = Boolean(slug && project?.images === undefined);
  const target=d?.result?.url,link=target?.startsWith('/')&&!target.startsWith('//')&&!target.includes('\\')?target:null;
  return (
   <Page narrow title={t('Review before confirming')} description={t('Nothing is published or sent until you confirm here.')}>
@@ -135,24 +133,27 @@ export function ReviewAgentDraft({id}:{id:string}) {
       <div className={s.managementHeading}>
        <h2 id="draft-images-heading">{t('Product images')}</h2>
        {active && edit===null && <button className="button" type="button" disabled={busy} onClick={()=>setEditMedia(open=>!open)} aria-expanded={editMedia}>
-        {t(editMedia ? 'Cancel editing' : !previews.length && !galleryUnchanged ? 'Add images' : 'Edit images and AI tools')}
+        {t(editMedia ? 'Cancel editing' : missingImages && (!galleryUnchanged || existing.data) ? 'Add images' : 'Edit images and AI tools')}
        </button>}
       </div>
-      {editMedia && active
-       ? <DraftProjectMedia project={project} slug={slug} busy={busy} onSave={values=>void act('save', d.kind==='project' ? values : { ...d.payload, project: values })} />
+      {existing.error ? <LoadError onRetry={()=>setV(x=>x+1)}>{t('Could not load current project details.')}</LoadError>
+       : needsCurrent && !existing.data ? <Status>{t('Loading…')}</Status>
+       : editMedia && active
+       ? <DraftProjectMedia existing={existing.data} project={project} slug={slug} busy={busy} onSave={values=>void act('save', d.kind==='project' ? values : { ...d.payload, project: values })} />
        : previews.length
         ? <ul className={s.draftImages}>{previews.map((image, index) =>
           <li key={image.key}>
            <Image src={image.url} width={160} height={100} alt={t('Image {index}', { index: f.formatNumber(index + 1) })} unoptimized />
           </li>)}
          </ul>
+        : active && missingImages ? <p role="status" className={s.draftImageNotice}>{t('At least one image is required to publish or update a project.')}</p>
         : <p className={s.draftImageNotice}>{t(galleryUnchanged ? 'The current project images will stay as they are.' : 'No images were attached to this draft.')}</p>}
      </section>}
      {active ? (
       <section className={s.panel}>
        <p>{t(deletion ? 'Confirming permanently deletes this project, its images, votes and analytics. Existing project updates stay but are unlinked.' : 'Confirming applies this change to your account. It will be published only as shown.')}</p>
        <div className={s.actions}>
-        <button className="button primary" disabled={busy||edit!==null||editMedia} onClick={()=>act('confirm')}>{t(deletion ? 'Confirm project deletion' : 'Confirm and apply')}</button>
+        <button className="button primary" disabled={busy||edit!==null||editMedia||missingImages} onClick={()=>act('confirm')}>{t(deletion ? 'Confirm project deletion' : 'Confirm and apply')}</button>
         <button className="button" disabled={busy} onClick={()=>act('reject')}>{t('Reject draft')}</button>
         {!deletion && !editMedia && <button className="button" disabled={busy} onClick={()=>setEdit(edit===null?JSON.stringify(d.payload,null,2):null)}>{t(edit===null?'Edit details':'Cancel editing')}</button>}
        </div>

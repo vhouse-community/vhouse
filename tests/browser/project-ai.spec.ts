@@ -1,3 +1,4 @@
+import { resolve } from "node:path";
 import { expect, test } from "@playwright/test";
 
 test("makers publish, change and clear a project AI setup", async ({ page, context, baseURL }) => {
@@ -50,6 +51,14 @@ test("makers publish, change and clear a project AI setup", async ({ page, conte
   await page.getByRole("button", { name: "Add skill" }).click();
   await page.getByLabel("Skill name").fill("UI review");
   await page.getByLabel("How did you use this skill?").fill("بررسی دسترس‌پذیری");
+  const publish = page.getByRole("button", { name: "Publish project" });
+  await expect(publish).toBeDisabled();
+  const required = page.getByText("At least one image is required to publish or update a project.");
+  await expect(required).toBeVisible();
+  const upload = () => page.getByLabel("Add images").setInputFiles(resolve("apps/web/public/sections/projects-v2.webp"));
+  await upload();
+  await expect(publish).toBeEnabled();
+  await expect(required).toBeHidden();
   await page.route("**/api/projects", async (route) => {
     await expect(main).toBeDisabled();
     await expect(other).toBeDisabled();
@@ -61,7 +70,7 @@ test("makers publish, change and clear a project AI setup", async ({ page, conte
     await expect(page.getByLabel("How did you use this skill?")).toBeDisabled();
     await route.continue();
   }, { times: 1 });
-  await page.getByRole("button", { name: "Publish project" }).click();
+  await publish.click();
   const setup = page.getByRole("region", { name: "AI setup" });
   await expect(setup).toContainText("GPT-5");
   await page.reload();
@@ -73,6 +82,11 @@ test("makers publish, change and clear a project AI setup", async ({ page, conte
   await main.fill("Anthropic");
   await page.getByRole("option", { name: /Claude Sonnet/ }).click();
   const save = page.getByRole("button", { name: "Save changes" });
+  await expect(save).toBeEnabled();
+  await page.getByRole("button", { name: "Remove image 1" }).click();
+  await expect(save).toBeDisabled();
+  await expect(required).toBeVisible();
+  await upload();
   await save.click();
   await expect(setup).toContainText("Claude Sonnet");
   await expect(setup).not.toContainText("GPT-5");
