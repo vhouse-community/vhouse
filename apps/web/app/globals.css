@@ -617,3 +617,43 @@ body { line-height: 1.6; font-size: 1rem; text-rendering: optimizeLegibility; fo
 :where(p, li, dd, blockquote) { text-wrap: pretty; }
 :where(time, data, .tabular, [data-count]) { font-variant-numeric: tabular-nums; }
 :root:lang(fa) :is(*, *::before, *::after):not(.brand, .brand *, code, pre, kbd, [lang="en"], [lang="en"] *) { letter-spacing: normal !important; }
+
+/* Route loading: the big mark pulsing over a soft glow. */
+.app-loading {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-block-size: calc(100dvh - var(--mobile-dock-space, 0px) - 120px);
+  animation: app-loading-in .3s ease-out .15s both;
+}
+.app-loading::before {
+  content: "";
+  position: absolute;
+  inset: 50% auto auto 50%;
+  inline-size: 240px;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, #a78bfa40, #c4f54a14 60%, transparent);
+  animation: app-loading-glow 1.4s cubic-bezier(.45, 0, .55, 1) infinite;
+}
+.app-loading-mark {
+  position: relative;
+  inline-size: clamp(88px, 22vw, 128px);
+  block-size: auto;
+  filter: invert(1);
+  animation: app-loading-pulse 1.4s cubic-bezier(.45, 0, .55, 1) infinite;
+}
+:root[data-theme="light"] .app-loading-mark { filter: none; }
+@keyframes app-loading-in { from { opacity: 0; } }
+@keyframes app-loading-pulse {
+  0%, 100% { scale: .92; opacity: .72; }
+  50% { scale: 1.04; opacity: 1; }
+}
+@keyframes app-loading-glow {
+  0%, 100% { scale: .7; opacity: .4; }
+  50% { scale: 1.1; opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .app-loading-mark, .app-loading::before { animation: none; }
+}

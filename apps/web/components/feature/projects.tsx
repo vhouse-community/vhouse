@@ -53,7 +53,7 @@ export function Projects({ initialQuery, initialStage }: { initialQuery: string;
   }, [rankedProjects, query, sort, stage]);
 
   return (
-    <Page wide artwork="/sections/projects-v2.webp" title={t("Products")} description={t("Discover projects by Iranian builders and share your feedback.")} action={<Link href="/submit" className="button primary">{t("List a product")}</Link>}>
+    <Page wide compact artwork="/sections/projects-v2.webp" title={t("Products")} description={t("Discover projects by Iranian builders and share your feedback.")} action={<Link href="/submit" className="button primary">{t("List a product")}</Link>}>
       <div className={styles.toolbar}>
         <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t("Product name, builder, or technology")} aria-label={t("Search products")} />
         <FilterSelect label={t("Development stage")} value={stage} onChange={setStage}

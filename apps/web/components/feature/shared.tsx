@@ -21,7 +21,7 @@ import { CardRank } from "../ranking/project-rank";
 import rankStyles from "../ranking/ranking.module.css";
 import styles from "./feature.module.css";
 
-export function Page({ title, description, action, label, beforeHeading, icon, artwork, wide, narrow, agentTask: suggestedTask, children }: {
+export function Page({ title, description, action, label, beforeHeading, icon, artwork, wide, narrow, compact, agentTask: suggestedTask, children }: {
   title: string;
   icon?: ReactNode;
   description?: ReactNode;
@@ -32,10 +32,33 @@ export function Page({ title, description, action, label, beforeHeading, icon, a
   wide?: boolean;
   narrow?: boolean;
   agentTask?: AgentTask;
+  /** A short title bar on top; the artwork, action and agent hint close the page after its content. */
+  compact?: boolean;
   children: ReactNode;
 }) {
   const path = usePathname();
   const agentTask = suggestedTask ?? agentTaskForPath(path);
+  if (compact) return (
+    <div className={`shell ${styles.page} ${styles.compactPage} ${wide ? styles.widePage : ""} ${narrow ? styles.narrowPage : ""}`}>
+      {beforeHeading}
+      <header className={styles.compactHeading}>
+        {icon}
+        <div>
+          {label && <div className={styles.headingLabel}>{label}</div>}
+          <h1><bdi>{title}</bdi></h1>
+          {description && <p>{description}</p>}
+        </div>
+      </header>
+      {children}
+      {(artwork || action || agentTask) && (
+        <footer className={styles.pageClosing}>
+          {artwork && <Image className={styles.closingArtwork} src={artwork} alt="" width={900} height={600} loading="lazy" unoptimized />}
+          {action && <div className={styles.closingAction}>{action}</div>}
+          {agentTask && <AgentHint task={agentTask} />}
+        </footer>
+      )}
+    </div>
+  );
   return (
     <div className={`shell ${styles.page} ${wide ? styles.widePage : ""} ${narrow ? styles.narrowPage : ""}`}>
       {agentTask && <AgentHint task={agentTask} />}
