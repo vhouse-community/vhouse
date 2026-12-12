@@ -74,6 +74,9 @@ test("light project cards preserve voted feedback", async ({ page, context, base
   await page.goto("/projects");
   const selected = page.getByRole("button", { name: /^Vote for /, pressed: true });
   await expect(selected).toHaveCount(1);
-  await expect(selected).toHaveCSS("border-top-color", "rgb(82, 107, 0)");
-  await expect(selected).toHaveCSS("background-color", "rgb(232, 244, 198)");
+  await page.mouse.move(0, 0);
+  await expect(selected.locator(".lucide-check")).toBeVisible();
+  await expect(selected).toHaveCSS("background-color", "rgb(213, 250, 98)");
+  await expect(selected).toHaveCSS("color", "rgb(23, 32, 4)");
+  await expect(selected).toHaveCSS("border-top-color", "rgb(115, 147, 33)");
 });
