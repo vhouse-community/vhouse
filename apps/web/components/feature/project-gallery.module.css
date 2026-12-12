@@ -177,8 +177,8 @@
 .thumbnails :is(img, svg[data-art-category]) { display: block; inline-size: 100%; block-size: 100%; object-fit: cover; }
 .sample { display: block; margin-block-start: 6px; color: var(--muted); font-size: .74rem; }
 
-/* Card media: one lead image, no carousel. */
-.gallery[data-card] { aspect-ratio: 16 / 10; inline-size: 100%; }
+/* Card media: a small slideshow that plays while hovered. */
+.gallery[data-card] { position: relative; z-index: 1; aspect-ratio: 16 / 10; inline-size: 100%; }
 .cardMedia {
   container-type: size;
   position: absolute;
@@ -193,7 +193,56 @@
 }
 .cardMedia > :is(img, svg[data-art-category]) { display: block; inline-size: 100%; block-size: 100%; object-fit: cover; }
 .cardMedia .plain img { object-fit: cover; }
-.count { position: absolute; inset-block-end: 10px; inset-inline-end: 10px; pointer-events: none; }
+.cardSlide { grid-area: 1 / 1; display: grid; grid-template: 100% / 100%; min-inline-size: 0; min-block-size: 0; opacity: 0; }
+.cardSlide > * { grid-area: 1 / 1; }
+.cardSlide > :is(img, svg[data-art-category]) { display: block; inline-size: 100%; block-size: 100%; object-fit: cover; }
+.cardSlide[data-active] { opacity: 1; }
+.cardStep {
+  position: absolute;
+  inset-block-start: calc(50% - 14px);
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  inline-size: 28px;
+  block-size: 28px;
+  padding: 0;
+  border: 1px solid #ffffff30;
+  border-radius: 50%;
+  background: rgb(9 10 12 / 45%);
+  color: #fff;
+  cursor: pointer;
+  opacity: 0;
+  -webkit-backdrop-filter: blur(10px) saturate(1.4);
+  backdrop-filter: blur(10px) saturate(1.4);
+  transition: opacity 150ms ease, background-color 150ms ease;
+}
+.cardStep:hover { background: rgb(9 10 12 / 70%); }
+.cardStep[data-side="previous"] { inset-inline-start: 8px; }
+.cardStep[data-side="next"] { inset-inline-end: 8px; }
+.cardStep:dir(rtl) svg { scale: -1 1; }
+.gallery[data-card]:is(:hover, :focus-within) .cardStep, .cardStep:focus-visible { opacity: 1; }
+@media (hover: none) { .cardStep { opacity: .9; } }
+.cardDots {
+  position: absolute;
+  inset-block-end: 9px;
+  inset-inline: 0;
+  z-index: 2;
+  display: flex;
+  justify-content: center;
+  gap: 4px;
+  pointer-events: none;
+}
+.cardDots i {
+  position: relative;
+  inline-size: 6px;
+  block-size: 6px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #ffffff70;
+  box-shadow: 0 0 0 1px #0000002e;
+}
+.cardDots i[data-active] { inline-size: 22px; background: #ffffff45; }
+.cardDots b { position: absolute; inset: 0; border-radius: inherit; background: #fff; }
 
 @media (max-width: 600px) {
   .track { border-radius: 18px; aspect-ratio: 4 / 3.4; }
@@ -205,4 +254,11 @@
   .cardMedia :is(.browser, .phone, .showcase, img, svg) { transition: transform 260ms cubic-bezier(.2,.8,.2,1); }
   a.cardMedia:hover :is(.showcase, .browser:only-child, .phone:only-child, > img, > svg) { transform: scale(1.025); }
   .zoom:active { transform: scale(.99); }
+  .cardSlide { transition: opacity 420ms ease; }
+  .cardDots i { transition: inline-size 260ms cubic-bezier(.2,.8,.2,1); }
+  .cardDots b { transform-origin: left; scale: 0 1; }
+  .cardDots b:dir(rtl) { transform-origin: right; }
+  .gallery[data-playing] .cardDots b { animation: cardTimer var(--slide-ms) linear forwards; }
 }
+
+@keyframes cardTimer { to { scale: 1 1; } }

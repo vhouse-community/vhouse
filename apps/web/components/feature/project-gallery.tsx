@@ -4,7 +4,7 @@ import { CaretLeftIcon, CaretRightIcon, CornersOutIcon, DeviceMobileIcon, Device
 import { ImageOff } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import { useRef, useState, type KeyboardEvent, type ReactNode, type SyntheticEvent } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode, type SyntheticEvent, type CSSProperties } from "react";
 import { getDemoProject } from "../../lib/demo-projects";
 import { projectImageKindLabels, projectScreens, projectShowcase, type Project, type ProjectImage } from "../../lib/types";
 import { ProjectPreview } from "../home/project-preview";
@@ -22,6 +22,8 @@ const photoLabels: Record<string, string> = {
   winter: "Winter landscape",
 };
 const mediaIcons = { mobile: DeviceMobileIcon, web: MonitorIcon, tablet: DeviceTabletIcon, cover: ImageIcon, icon: ImageIcon } as const;
+
+const CARD_SLIDE_MS = 2800;
 
 type Slide =
   | { type: "showcase"; key: string; web: ProjectImage; mobile: ProjectImage; opens: number }
@@ -90,9 +92,18 @@ export function ProjectGallery({ project, coverLabel }: { project: Project; cove
     { type: "preview" as const, key: "preview", opens: -1 as const },
     ...viewerItems.map((item, index) => ({ type: "image" as const, key: item.url, url: item.url, label: item.label ?? "", alt: item.alt, opens: index })),
   ];
-  const visible = card ? slides.slice(0, 1) : slides;
+  const visible = slides;
   const last = visible.length - 1;
   const current = Math.min(selected, last);
+
+  const [hovered, setHovered] = useState(false);
+  const cardStep = (by: number) => setSelected((index) => (Math.min(index, last) + by + last + 1) % (last + 1));
+  // While a card is hovered, move on to its next image after a short pause.
+  useEffect(() => {
+    if (!card || !hovered || last < 1 || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const timer = setTimeout(() => setSelected((index) => (Math.min(index, last) + 1) % (last + 1)), CARD_SLIDE_MS);
+    return () => clearTimeout(timer);
+  }, [card, hovered, current, last]);
 
   function navigate(index: number) {
     const strip = track.current;
@@ -129,13 +140,29 @@ export function ProjectGallery({ project, coverLabel }: { project: Project; cove
   const kindLabel = visible[current]?.type === "showcase" ? t("Website and mobile app") : kind ? t(projectImageKindLabels[kind]) : undefined;
 
   if (card) {
-    const extra = screens.length - (usableShowcase ? 2 : 1);
+    const next = (current + 1) % visible.length;
     return (
-      <div className={styles.gallery} data-card="">
+      <div className={styles.gallery} data-card="" data-playing={hovered || undefined}
+        style={{ "--slide-ms": `${CARD_SLIDE_MS}ms` } as CSSProperties}
+        onPointerEnter={() => setHovered(true)} onPointerLeave={() => setHovered(false)}>
         <Link className={styles.cardMedia} href={`/projects/${project.slug}`} aria-label={coverLabel} tabIndex={-1}>
-          {frame(visible[0], 0)}
+          {visible.map((slide, index) => (index === current || index === next) && (
+            <span key={slide.key} className={styles.cardSlide} data-active={index === current || undefined}>{frame(slide, index)}</span>
+          ))}
         </Link>
-        {extra > 0 && <span className={styles.count} aria-hidden="true"><ImagesIcon size={13} weight="bold" /><bdi dir="ltr">+{formatNumber(extra)}</bdi></span>}
+        {last > 0 && <>
+          <button type="button" className={styles.cardStep} data-side="previous" aria-label={t("Previous image")} onClick={() => cardStep(-1)}>
+            <CaretLeftIcon size={14} weight="bold" aria-hidden />
+          </button>
+          <button type="button" className={styles.cardStep} data-side="next" aria-label={t("Next image")} onClick={() => cardStep(1)}>
+            <CaretRightIcon size={14} weight="bold" aria-hidden />
+          </button>
+          <span className={styles.cardDots} aria-hidden="true">
+            {visible.map((slide, index) => <i key={slide.key} data-active={index === current || undefined}>
+              {index === current && <b key={`${current}-${hovered}`} />}
+            </i>)}
+          </span>
+        </>}
       </div>
     );
   }
