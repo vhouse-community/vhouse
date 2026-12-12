@@ -151,7 +151,8 @@ test("dark English home fits supported widths and suppresses decorative motion",
   }
 });
 
-test("rankings respond to votes while respecting reduced motion", async ({ page }) => {
+test("rankings respond to votes while respecting reduced motion", async ({ page, context, baseURL }) => {
+  await context.addCookies([{ name: "vhouse-locale", value: "en", url: baseURL! }]);
   await page.clock.setFixedTime(new Date("2026-11-30T10:00:00Z"));
   const sample = {
     tagline: "پروژهٔ آزمایشی",

@@ -7,7 +7,7 @@ import { AgentHint } from "./agent-hint";
 import { agentTaskForPath, type AgentTask } from "../../lib/agent-tasks";
 import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
-import { ArrowLeft, ArrowUpRight, ChevronDown, CircleDot, Code2, Gamepad2, Globe, Smartphone } from "lucide-react";
+import { ArrowLeft, ArrowUpRight, ChevronDown, CircleDot, Code2, Gamepad2, Globe, LoaderCircle, Smartphone } from "lucide-react";
 import { Popover } from "radix-ui";
 import { demoAvatar } from "../../lib/demo-projects";
 import { DemoCardStats } from "./project-demo";
@@ -206,10 +206,21 @@ export function Vote({ project, className, onVote }: {
   }
 
   return (
-    <div>
-      <button className={`${styles.vote} ${className ?? ""}`} type="button" aria-label={t("Vote for {name}, {count} votes", { name: project.name, count: formatNumber(result.votes) })} aria-pressed={result.voted} disabled={pending} onClick={toggle}>
-        {result.voted ? <PiArrowFatUpFill aria-hidden size={18} /> : <PiArrowFatUp aria-hidden size={18} />}
-        <span><strong aria-live="polite">{formatNumber(result.votes)}</strong><small>{t("votes")}</small></span>
+    <div className={styles.voteControl}>
+      <button
+        className={`${styles.vote} ${className ?? ""}`}
+        type="button"
+        aria-label={t("Vote for {name}, {count} votes", { name: project.name, count: formatNumber(result.votes) })}
+        aria-pressed={result.voted}
+        aria-busy={pending}
+        disabled={pending}
+        data-confirmed={savedVote && !pending && !failed || undefined}
+        onClick={toggle}
+      >
+        {pending ? <LoaderCircle aria-hidden size={21} /> : result.voted
+          ? <PiArrowFatUpFill aria-hidden size={21} />
+          : <PiArrowFatUp aria-hidden size={21} />}
+        <strong aria-live="polite">{formatNumber(result.votes)}</strong>
       </button>
       {failed && <Status error>{t("Could not record your vote. Try again.")}</Status>}
     </div>
