@@ -39,16 +39,17 @@ export function LaunchFeed() {
 
   const allProjects = feed.status === "loaded" ? feed.projects : [];
   const projects = allProjects.filter((project) => isCurrentLaunchWeek(project.createdAt));
+  const compare = sort === "top" ? compareProjectRank : (a: Project, b: Project) => Date.parse(b.createdAt) - Date.parse(a.createdAt);
+  // With no launches this week, the earlier-projects list is what the sort control orders.
   const recentProjects = projects.length === 0 ? allProjects
     .filter((project) => Number.isFinite(Date.parse(project.createdAt)) && Date.parse(project.createdAt) <= Date.now())
-    .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt)) : [];
+    .sort(compare) : [];
   const winner = monthlyLeader(allProjects);
   const earlierWinner = winner && !projects.some((project) => project.slug === winner.slug)
     ? winner : undefined;
   const hotSlugs = new Set(hotProjects(projects).map(({ slug }) => slug));
   const ranks = rankProjects(projects);
-  const filtered = projects.slice()
-    .sort(sort === "top" ? compareProjectRank : (a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
+  const filtered = projects.slice().sort(compare);
 
   function updateVote(slug: string, result: { votes: number; voted: boolean }) {
     setFeed((current) => current.status === "loaded" ? {
@@ -100,7 +101,7 @@ export function LaunchFeed() {
         <section aria-labelledby="recent-projects-title">
           <h3 id="recent-projects-title">{t("Recent projects to explore")}</h3>
           <p>{t("These projects launched earlier. Try one, share feedback, or meet its builder.")}</p>
-          {recentProjects.length ? <ProjectGrid key="recent" projects={recentProjects} renderCard={(project) => (
+          {recentProjects.length ? <ProjectGrid key={`recent:${sort}`} projects={recentProjects} renderCard={(project) => (
             <ProjectCard project={project} headingLevel={3} onVote={(result) => updateVote(project.slug, result)} />
           )} /> : <p role="status">{t("No recent projects match these filters.")}</p>}
         </section>
