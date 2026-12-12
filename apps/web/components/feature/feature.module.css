@@ -87,12 +87,20 @@
   font-size: .85rem;
 }
 
+.pagination button {
+  min-block-size: 48px;
+  padding-inline: 20px;
+  font-size: .95rem;
+}
+
 .pagination button:disabled {
+  opacity: .55;
   cursor: default;
 }
 
 @media (max-width: 480px) {
-  .pagination { column-gap: 6px; font-size: .78rem; }
+  .pagination { display: grid; grid-template-columns: 1fr 1fr; font-size: .88rem; }
+  .pagination span { grid-column: 1 / -1; grid-row: 1; text-align: center; }
   .pagination button { gap: 4px; padding-inline: 8px; font-size: inherit; }
 }
 
@@ -124,8 +132,8 @@
   display: flex;
   flex-direction: column;
   min-inline-size: 0;
-  padding: 16px clamp(13px, 1.4vw, 18px) 9px;
-  gap: 10px;
+  padding: 13px clamp(13px, 1.4vw, 18px) 7px;
+  gap: 8px;
   border-block-start: 2px solid color-mix(in srgb, var(--stage) 68%, var(--line));
   background: linear-gradient(color-mix(in srgb, var(--stage) 7%, transparent), transparent 55%);
 }
@@ -141,22 +149,28 @@
 .cardHeading > div:first-child p {
   margin: 4px 0 0;
   color: var(--muted);
-  font-size: .94rem;
-  line-height: 1.55;
+  font-size: .86rem;
+  line-height: 1.5;
+  block-size: 2lh;
   overflow-wrap: anywhere;
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 
 .cardHeading { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 8px 14px; }
 .cardHeading .voteControl { display: contents; }
 .cardHeading .error { grid-column: 1 / -1; margin: 0; font-size: .85rem; }
 .cardHeading > div:first-child { min-width: 0; }
-.cardHeading > div:first-child :is(h2, h3, p) {
-  display: -webkit-box;
+.cardHeading :is(h2, h3) {
+  font-size: 1.1rem;
+  font-weight: 800;
+  line-height: 1.4;
   overflow: hidden;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
-.cardHeading :is(h2, h3) { font-weight: 800; }
 .card:dir(rtl) :is(.cardHeading h2, .cardHeading h3, .cardHeading p, .projectMaker strong) { text-align: right; }
 .card:dir(ltr) :is(.cardHeading h2, .cardHeading h3, .cardHeading p, .projectMaker strong) { text-align: left; }
 .card .tags { gap: 5px 12px; color: var(--muted); }
@@ -665,7 +679,6 @@
 .card[data-kind="mobile"] { --project-accent: #bde8a8; }
 .card[data-kind="game"] { --project-accent: #ffc387; }
 
-.card h2, .card h3 { font-size: clamp(1.22rem, 2vw, 1.4rem); line-height: 1.35; }
 .projectKind {
   display: inline-flex;
   align-items: center;

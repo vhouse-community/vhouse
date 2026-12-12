@@ -6,7 +6,7 @@ import type { Project } from "../../lib/types";
 import { useFormats, useTranslator } from "../ui/locale-provider";
 import styles from "./feature.module.css";
 
-const pageSize = 6;
+const pageSize = 12;
 
 export function ProjectGrid({ projects, renderCard }: {
   projects: Project[];
@@ -36,11 +36,11 @@ export function ProjectGrid({ projects, renderCard }: {
       {pageCount > 1 && (
         <nav className={styles.pagination} aria-label={t("Project pagination")}>
           <button type="button" className="button" disabled={page === 1} onClick={() => goToPage(page - 1)}>
-            <ChevronLeft size={16} aria-hidden />{t("Previous page")}
+            <ChevronLeft size={20} aria-hidden />{t("Previous page")}
           </button>
           <span role="status">{t("Page {page} of {total}", { page: formatNumber(page), total: formatNumber(pageCount) })}</span>
-          <button type="button" className="button" disabled={page === pageCount} onClick={() => goToPage(page + 1)}>
-            {t("Next page")}<ChevronRight size={16} aria-hidden />
+          <button type="button" className="button primary" disabled={page === pageCount} onClick={() => goToPage(page + 1)}>
+            {t("Next page")}<ChevronRight size={20} aria-hidden />
           </button>
         </nav>
       )}

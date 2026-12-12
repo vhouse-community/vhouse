@@ -275,7 +275,6 @@ export function ProjectCard({ project, rank, hot, weekly, monthlyWinner, heading
           </div>
           <Vote project={current} onVote={onVote ?? setLocalVote} />
         </div>
-        {hasProjectEstimates(project) ? <ProjectEstimates project={project} compact /> : <DemoCardStats project={project} />}
         <div className={styles.cardSignals}>
           <span className={styles.stage}><StageIcon size={14} aria-hidden />{t(stageLabels[project.stage])}</span>
           {monthlyWinner && <span className={rankStyles.monthlyMark} title={t("Most votes among projects launched this month")}>
@@ -284,6 +283,7 @@ export function ProjectCard({ project, rank, hot, weekly, monthlyWinner, heading
           <CardRank votes={current.votes} rank={rank} hot={hot && !monthlyWinner} weekly={weekly} />
         </div>
         {project.tags.length > 0 && <Tags tags={project.tags} projectHref={href} />}
+        {hasProjectEstimates(project) ? <ProjectEstimates project={project} compact /> : <DemoCardStats project={project} />}
         <div className={styles.cardFooter}>
           <ProjectOwners project={project} />
           {project.website ? <a className={styles.cardAction} href={project.website} target="_blank" rel="noopener noreferrer"

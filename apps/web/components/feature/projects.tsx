@@ -30,7 +30,7 @@ export function Projects({ initialQuery, initialStage }: { initialQuery: string;
   const projects = useResource<Project[]>("/projects", attempt);
   const [query, setQuery] = useState(initialQuery);
   const [stage, setStage] = useState(initialStage);
-  const [sort, setSort] = useState("recent");
+  const [sort, setSort] = useState("votes");
   const [votes, setVotes] = useState<Record<string, { votes: number; voted: boolean }>>({});
 
   const rankedProjects = useMemo(() => (projects.data ?? []).map((project) => ({
@@ -67,7 +67,7 @@ export function Projects({ initialQuery, initialStage }: { initialQuery: string;
               onVote={(result) => setVotes((last) => ({ ...last, [project.slug]: result }))} />
           )} />
         </>
-      ) : !rankedProjects.length ? <div className={styles.recovery}><Status>{t("No products yet. Share your idea or be the first to launch.")}</Status><Link className="button primary" href="/submit">{t("List a product")}</Link></div> : <div className={styles.recovery}><Status>{t("No projects match these filters.")}</Status><button type="button" className="button" onClick={() => { setQuery(""); setStage(""); setSort("recent"); }}>{t("Clear filters")}</button></div>}
+      ) : !rankedProjects.length ? <div className={styles.recovery}><Status>{t("No products yet. Share your idea or be the first to launch.")}</Status><Link className="button primary" href="/submit">{t("List a product")}</Link></div> : <div className={styles.recovery}><Status>{t("No projects match these filters.")}</Status><button type="button" className="button" onClick={() => { setQuery(""); setStage(""); setSort("votes"); }}>{t("Clear filters")}</button></div>}
     </Page>
   );
 }

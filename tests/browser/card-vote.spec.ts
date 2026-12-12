@@ -11,7 +11,9 @@ test("project card preserves a failed vote, retries and removes the vote", async
   });
   await page.goto("/projects");
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
-  const card = page.locator("article[data-level]").first();
+  const cards = page.locator("article[data-level]");
+  const title = await cards.first().getByRole("heading").innerText();
+  let card = cards.filter({ has: page.getByRole("heading", { name: title, exact: true }) });
   await expect(card).toBeVisible();
   const stages = await page.locator("article[data-stage]").evaluateAll(cards => cards.map(card => ({
     level: card.getAttribute("data-level"),
@@ -63,6 +65,7 @@ test("project card preserves a failed vote, retries and removes the vote", async
   }] }));
   await page.reload();
   await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
+  card = cards.filter({ has: page.getByRole("heading", { name: "Rang" }) });
   const mobileVote = card.locator("button[aria-pressed][aria-busy]");
   await expect(mobileVote).toHaveAttribute("aria-pressed", "false");
   await expect(mobileVote.locator(".lucide-chevron-up")).toHaveCSS("scale", "none");

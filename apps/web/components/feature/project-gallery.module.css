@@ -28,8 +28,17 @@
   aspect-ratio: 4 / 5;
   max-block-size: 460px;
 }
-.gallery[data-card] .track {
+.gallery[data-card] {
+  position: relative;
   aspect-ratio: 16 / 9;
+  inline-size: 100%;
+}
+.gallery[data-card] .track {
+  position: absolute;
+  inset: 0;
+  block-size: 100%;
+  max-block-size: none;
+  aspect-ratio: auto;
   border: 0;
   border-block-end: 1px solid var(--line);
   border-radius: 0;
@@ -58,9 +67,23 @@
   padding-block-start: 5px;
 }
 .gallery[data-card] .controls {
-  padding: 0 10px;
-  border-block-end: 1px solid var(--line);
+  position: absolute;
+  inset: 8px;
+  padding: 0;
+  pointer-events: none;
 }
+.gallery[data-card] :is(.mediaKind, .pagination) {
+  position: absolute;
+  margin: 0;
+  background: rgb(9 10 12 / 90%);
+  color: #fff;
+  border-radius: 8px;
+}
+.gallery[data-card] .mediaKind { inset-block-start: 0; inset-inline-start: 0; }
+.gallery[data-card] .pagination { inset-block-end: 0; inset-inline-end: 0; pointer-events: auto; }
+.gallery[data-card] :is(.position, button) { color: inherit; }
+.gallery[data-card] button:not([aria-disabled="true"]):hover { background: #ffffff26; }
+.gallery[data-card] button:focus-visible { outline: 2px solid #d5fa62; outline-offset: -3px; }
 .mediaToolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 5px; }
 .mediaToolbar > :only-child.pagination { margin-inline: auto; }
 .mediaToolbar > :only-child.expand { margin-inline-start: auto; }
