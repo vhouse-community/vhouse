@@ -15,3 +15,9 @@ export function isCurrentLaunchWeek(value: string, now = new Date()): boolean {
   const launch = new Date(value);
   return Number.isFinite(launch.getTime()) && launch <= now && startOfWeek(launch) === startOfWeek(now);
 }
+
+// Iran has no daylight saving time, so Tehran weeks are exactly seven days apart.
+export function isPreviousLaunchWeek(value: string, now = new Date()): boolean {
+  const launch = new Date(value);
+  return Number.isFinite(launch.getTime()) && startOfWeek(launch) === startOfWeek(now) - 7 * oneDay;
+}

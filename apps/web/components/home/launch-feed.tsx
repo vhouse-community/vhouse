@@ -5,7 +5,7 @@ import { ArrowRight, ArrowUpRight } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { api } from "../../lib/api";
-import { isCurrentLaunchWeek } from "../../lib/launch-week";
+import { isCurrentLaunchWeek, isPreviousLaunchWeek } from "../../lib/launch-week";
 import { compareProjectRank, hotProjects, monthlyLeader, rankProjects } from "../../lib/project-ranking";
 import { type Project } from "../../lib/types";
 import { ProjectCard } from "../feature/shared";
@@ -38,9 +38,13 @@ export function LaunchFeed() {
   }, [retry]);
 
   const allProjects = feed.status === "loaded" ? feed.projects : [];
-  const projects = allProjects.filter((project) => isCurrentLaunchWeek(project.createdAt));
+  const thisWeek = allProjects.filter((project) => isCurrentLaunchWeek(project.createdAt));
+  // Until the first launch of a new week, keep last week's ranking on the homepage.
+  const lastWeek = thisWeek.length === 0 ? allProjects.filter((project) => isPreviousLaunchWeek(project.createdAt)) : [];
+  const showingLastWeek = lastWeek.length > 0;
+  const projects = showingLastWeek ? lastWeek : thisWeek;
   const compare = sort === "top" ? compareProjectRank : (a: Project, b: Project) => Date.parse(b.createdAt) - Date.parse(a.createdAt);
-  // With no launches this week, the earlier-projects list is what the sort control orders.
+  // With no launches this week or last, the earlier-projects list is what the sort control orders.
   const recentProjects = projects.length === 0 ? allProjects
     .filter((project) => Number.isFinite(Date.parse(project.createdAt)) && Date.parse(project.createdAt) <= Date.now())
     .sort(compare) : [];
@@ -61,7 +65,7 @@ export function LaunchFeed() {
   return (
     <section className={`shell ${styles.launches}`} id="launches" aria-labelledby="launches-title" tabIndex={-1}>
       <div className={styles.sectionHeading}>
-        <h2 id="launches-title">{t("This week's launches")}</h2>
+        <h2 id="launches-title">{showingLastWeek ? t("Last week's launches") : t("This week's launches")}</h2>
         <Link className={styles.sectionLink} href="/projects">{t("All projects")} <ArrowUpRight size={16} aria-hidden /></Link>
       </div>
       <div className={styles.filterBar}>
@@ -84,7 +88,7 @@ export function LaunchFeed() {
           }}>{t("Try again")}</button>
         </div>
       )}
-      {feed.status === "loaded" && filtered.length === 0 && (
+      {feed.status === "loaded" && thisWeek.length === 0 && (
         <div className={styles.feedState} role="status">
           {t("Nothing has launched this week yet.")} <Link className={styles.sectionLink} href="/submit">{t("Be the first to launch")} <ArrowRight size={14} aria-hidden /></Link>
         </div>
@@ -107,8 +111,8 @@ export function LaunchFeed() {
         </section>
       )}
       {filtered.length > 0 && (
-        <section aria-label={t("This week's products")}>
-          <ProjectGrid key={sort} projects={filtered} renderCard={(project) => (
+        <section aria-label={showingLastWeek ? t("Last week's products") : t("This week's products")}>
+          <ProjectGrid key={`${showingLastWeek ? "last" : "this"}:${sort}`} projects={filtered} renderCard={(project) => (
               <ProjectCard project={project} rank={ranks.get(project.slug)}
                 hot={hotSlugs.has(project.slug)} monthlyWinner={winner?.slug === project.slug} weekly onVote={(result) => updateVote(project.slug, result)} />
           )} />

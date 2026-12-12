@@ -921,6 +921,8 @@ export const persian: Readonly<Record<string, string>> = {
   "This image is still too large. Choose a smaller one.": "این تصویر هنوز خیلی بزرگ است. تصویر کوچک‌تری انتخاب کنید.",
   "This image is too large. Choose a smaller one.": "این تصویر خیلی بزرگ است. تصویر کوچک‌تری انتخاب کنید.",
   "This project is unavailable.": "این پروژه در دسترس نیست.",
+  "Last week's launches": "تازه‌های هفتهٔ گذشته",
+  "Last week's products": "پروژه‌های هفتهٔ گذشته",
   "This week's launches": "تازه‌های این هفته",
   "This week's products": "پروژه‌های این هفته",
   "Title": "عنوان",
