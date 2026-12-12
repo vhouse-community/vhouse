@@ -30,8 +30,8 @@ test("a maker can retry a profile save and see the changes publicly", async ({ p
   // Give this test a separate maker without sending a verification email.
   const db = new DatabaseSync(new URL(process.env.VHOUSE_TEST_DATABASE!));
   try {
-    db.prepare(`INSERT INTO "User" (id, name, handle, email, passwordHash)
-      SELECT ?, ?, ?, ?, passwordHash FROM "User" WHERE email = 'maker@shipir.local'`)
+    db.prepare(`INSERT INTO "User" (id, name, handle, email, passwordHash, socialLinks, aiStack)
+      SELECT ?, ?, ?, ?, passwordHash, '{}', '[]' FROM "User" WHERE email = 'maker@shipir.local'`)
       .run(account.handle, account.name, account.handle, account.email);
   } finally {
     db.close();
