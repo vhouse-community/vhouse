@@ -16,6 +16,7 @@ import { MobileNavigation, tabRoutes } from "./mobile-navigation";
 import { AppBar } from "./app-bar";
 
 const links = [
+  ["/", "Home"],
   ["/projects", "Products"],
   ["/community", "Community"],
   ["/builders", "Builders"],
@@ -40,7 +41,7 @@ export function SiteHeader() {
     ? `/api/makers/${encodeURIComponent(maker.handle)}/avatar?v=${revision}`
     : "";
   const navigation = links.map(([href, label]) => (
-    <Link key={href} href={href} aria-current={path === href ? "page" : path.startsWith(`${href}/`) ? "location" : undefined}>{t(label)}</Link>
+    <Link key={href} href={href} aria-current={path === href ? "page" : href !== "/" && path.startsWith(`${href}/`) ? "location" : undefined}>{t(label)}</Link>
   ));
 
   useEffect(() => {
