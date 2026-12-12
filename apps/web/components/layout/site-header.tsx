@@ -12,7 +12,8 @@ import { ThemeSwitcher } from "./theme-switcher";
 import { LanguageSwitcher } from "./language-switcher";
 import { Brand } from "./brand";
 import { CommandSearch } from "./command-search";
-import { MobileNavigation } from "./mobile-navigation";
+import { MobileNavigation, tabRoutes } from "./mobile-navigation";
+import { AppBar } from "./app-bar";
 
 const links = [
   ["/projects", "Products"],
@@ -29,6 +30,10 @@ export function SiteHeader() {
   const [brokenAvatar, setBrokenAvatar] = useState("");
   const [search, setSearch] = useState(false);
   const searchTrigger = useRef<HTMLButtonElement>(null);
+  const [firstPath] = useState(path);
+  const [navigated, setNavigated] = useState(false);
+  const tabRoute = tabRoutes.has(path);
+  if (!navigated && path !== firstPath) setNavigated(true);
   const accountHref = maker ? "/profile" : "/login";
   const accountLabel = maker ? t("Profile") : t("Sign in");
   const avatar = maker?.avatarMimeType
@@ -68,7 +73,8 @@ export function SiteHeader() {
 
   return (
     <>
-      <header className="site-header">
+      <header className="site-header" data-subroute={tabRoute ? undefined : ""}>
+        {!tabRoute && <AppBar path={path} canGoBack={navigated} onSearch={() => setSearch(true)} />}
         <div className="shell header-inner">
           <Brand />
           <nav aria-label={t("Main navigation")} className="site-nav">
@@ -104,7 +110,7 @@ export function SiteHeader() {
         </div>
         {search && <CommandSearch trigger={searchTrigger} onClose={() => setSearch(false)} />}
       </header>
-      <MobileNavigation path={path} />
+      {tabRoute && <MobileNavigation path={path} />}
     </>
   );
 }

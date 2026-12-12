@@ -13,6 +13,8 @@
     "build": "npm run build -w @vhouse/api && npm run build -w @vhouse/web",
     "start": "concurrently --kill-others-on-fail -n api,web \"npm run start -w @vhouse/api\" \"npm run start -w @vhouse/web\"",
     "db:setup": "npm run db:setup -w @vhouse/api",
+    "db:production-copy": "scripts/dev-db-from-production.sh",
+    "dev:production-copy": "scripts/dev-production-copy.sh",
     "seed": "npm run seed -w @vhouse/api",
     "test": "npm run test -w @vhouse/api && tsx --test tests/launch-week.test.ts",
     "test:e2e": "playwright test"

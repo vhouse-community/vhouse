@@ -7,22 +7,23 @@ import { AgentHint } from "./agent-hint";
 import { agentTaskForPath, type AgentTask } from "../../lib/agent-tasks";
 import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
-import { ArrowLeft, ArrowUpRight, Check, ChevronUp, MessageCircle, Trophy, ChevronDown, FlaskConical, Hammer, Lightbulb, Radio, TrendingUp, Code2, Gamepad2, Globe, LoaderCircle, Smartphone } from "lucide-react";
+import { ArrowLeft, ChevronDown, Code2 } from "lucide-react";
+import { ArrowFatUpIcon, ArrowUpRightIcon, ChatCircleIcon, CircleNotchIcon, FlaskIcon, GitBranchIcon, HammerIcon, LightbulbIcon, RocketLaunchIcon, TrendUpIcon, TrophyIcon, type Icon } from "@phosphor-icons/react";
 import { Popover } from "radix-ui";
 import { demoAvatar } from "../../lib/demo-projects";
-import { DemoCardStats } from "./project-demo";
-import { hasProjectEstimates, ProjectEstimates } from "./project-estimates";
 import { api } from "../../lib/api";
 import { getProjectLevel } from "../../lib/project-ranking";
 import { categoryLabels, projectKindLabels, projectOwners, stageLabels, type Project } from "../../lib/types";
 import { ProjectGallery } from "./project-gallery";
+import { ProjectIcon } from "./project-icon";
 import { TechIcon } from "./tech-icon";
 import { CardRank } from "../ranking/project-rank";
 import rankStyles from "../ranking/ranking.module.css";
 import styles from "./feature.module.css";
 
-export function Page({ title, description, action, label, beforeHeading, artwork, wide, narrow, agentTask: suggestedTask, children }: {
+export function Page({ title, description, action, label, beforeHeading, icon, artwork, wide, narrow, agentTask: suggestedTask, children }: {
   title: string;
+  icon?: ReactNode;
   description?: ReactNode;
   action?: ReactNode;
   label?: ReactNode;
@@ -40,10 +41,13 @@ export function Page({ title, description, action, label, beforeHeading, artwork
       {agentTask && <AgentHint task={agentTask} />}
       {beforeHeading}
       <header className={artwork ? `${styles.heading} ${styles.illustratedHeading}` : styles.heading}>
-        <div>
-          {label && <div className={styles.headingLabel}>{label}</div>}
-          <h1><bdi>{title}</bdi></h1>
-          {description && <p>{description}</p>}
+        <div className={icon ? styles.headingIdentity : undefined}>
+          {icon}
+          <div>
+            {label && <div className={styles.headingLabel}>{label}</div>}
+            <h1><bdi>{title}</bdi></h1>
+            {description && <p>{description}</p>}
+          </div>
           {artwork && action && <div className={styles.illustratedAction}>{action}</div>}
         </div>
         {artwork ? (
@@ -181,15 +185,20 @@ export function ProjectKindLabel({ project: _project }: { project: Project }) {
   return null;
 }
 
-export function Vote({ project, className, onVote }: {
+export function Vote({ project, className, variant, onVote }: {
   project: Project;
   className?: string;
+  variant?: "compact" | "wide";
   onVote?: (result: { votes: number; voted: boolean }) => void;
 }) {
   const { formatNumber } = useFormats();
   const t = useTranslator();
-  const [savedVote, setResult] = useState<{ votes: number; voted: boolean }>();
+  const base = `${project.votes}:${project.voted}`;
+  const [saved, setSaved] = useState<{ votes: number; voted: boolean; base: string }>();
+  // Props that changed after this vote (another vote control on the page) take over.
+  const savedVote = saved && (saved.base === base || `${saved.votes}:${saved.voted}` === base) ? saved : undefined;
   const result = savedVote ?? { votes: project.votes, voted: project.voted };
+  const setResult = (next: { votes: number; voted: boolean }) => setSaved({ ...next, base });
   const [pending, setPending] = useState(false);
   const [failed, setFailed] = useState(false);
 
@@ -219,6 +228,7 @@ export function Vote({ project, className, onVote }: {
     <div className={styles.voteControl}>
       <button
         className={`${styles.vote} ${className ?? ""}`}
+        data-variant={variant}
         type="button"
         aria-label={t("Vote for {name}, {count} votes", { name: project.name, count: formatNumber(result.votes) })}
         aria-pressed={result.voted}
@@ -227,24 +237,30 @@ export function Vote({ project, className, onVote }: {
         data-confirmed={savedVote && !pending && !failed || undefined}
         onClick={toggle}
       >
-        {pending ? <LoaderCircle aria-hidden size={21} /> : result.voted
-          ? <Check aria-hidden size={23} strokeWidth={3} />
-          : <ChevronUp aria-hidden size={23} strokeWidth={3.5} />}
+        {pending ? <CircleNotchIcon aria-hidden size={20} weight="bold" />
+          : <ArrowFatUpIcon aria-hidden size={20} weight={result.voted ? "fill" : "bold"} />}
         <strong aria-live="polite">{formatNumber(result.votes)}</strong>
+        {variant === "wide" && <span>{result.voted ? t("Upvoted") : t("Upvote")}</span>}
       </button>
       {failed && <Status error>{t("Could not record your vote. Try again.")}</Status>}
     </div>
   );
 }
 
-const stageIcons = {
-  idea: Lightbulb,
-  building: Hammer,
-  beta: FlaskConical,
-  live: Radio,
-  growing: TrendingUp,
-  "open-source": Code2,
+export const stageIcons: Record<Project["stage"], Icon> = {
+  idea: LightbulbIcon,
+  building: HammerIcon,
+  beta: FlaskIcon,
+  live: RocketLaunchIcon,
+  growing: TrendUpIcon,
+  "open-source": GitBranchIcon,
 };
+
+export function StageChip({ stage }: { stage: Project["stage"] }) {
+  const t = useTranslator();
+  const StageIcon = stageIcons[stage];
+  return <span className={styles.stageChip} data-stage={stage}><StageIcon size={14} weight="bold" aria-hidden />{t(stageLabels[stage])}</span>;
+}
 
 export function ProjectCard({ project, rank, hot, weekly, monthlyWinner, headingLevel, onVote }: {
   project: Project;
@@ -259,7 +275,6 @@ export function ProjectCard({ project, rank, hot, weekly, monthlyWinner, heading
   const [localVote, setLocalVote] = useState<{ votes: number; voted: boolean }>();
   const current = localVote ? { ...project, ...localVote } : project;
   const href = `/projects/${project.slug}`;
-  const StageIcon = stageIcons[project.stage];
   const Title = (headingLevel ?? (weekly ? 3 : 2)) === 3 ? "h3" : "h2";
 
   return (
@@ -269,27 +284,29 @@ export function ProjectCard({ project, rank, hot, weekly, monthlyWinner, heading
       <ProjectGallery project={project} coverLabel={weekly ? t("View {name}", { name: project.name }) : project.name} />
       <div className={styles.cardContent}>
         <div className={styles.cardHeading}>
+          <ProjectIcon project={project} />
           <div>
-            <Link href={href}><Title dir="auto">{project.name}</Title></Link>
+            <Link href={href} className={styles.cardLink}><Title dir="auto">{project.name}</Title></Link>
             <p dir="auto">{project.tagline}</p>
           </div>
-          <Vote project={current} onVote={onVote ?? setLocalVote} />
+          <Vote project={current} variant="compact" onVote={onVote ?? setLocalVote} />
         </div>
         <div className={styles.cardSignals}>
-          <span className={styles.stage}><StageIcon size={14} aria-hidden />{t(stageLabels[project.stage])}</span>
+          <StageChip stage={project.stage} />
           {monthlyWinner && <span className={rankStyles.monthlyMark} title={t("Most votes among projects launched this month")}>
-            <Trophy size={14} aria-hidden /><bdi dir="ltr">#1</bdi><small>{t("Top this month")}</small>
+            <TrophyIcon size={14} weight="fill" aria-hidden /><bdi dir="ltr">#1</bdi><small>{t("Top this month")}</small>
           </span>}
           <CardRank votes={current.votes} rank={rank} hot={hot && !monthlyWinner} weekly={weekly} />
         </div>
         {project.tags.length > 0 && <Tags tags={project.tags} projectHref={href} />}
-        {hasProjectEstimates(project) ? <ProjectEstimates project={project} compact /> : <DemoCardStats project={project} />}
         <div className={styles.cardFooter}>
           <ProjectOwners project={project} />
           {project.website ? <a className={styles.cardAction} href={project.website} target="_blank" rel="noopener noreferrer"
-            aria-label={t("Visit {name} website", { name: project.name })}>
-            {t("Visit website")} <ArrowUpRight size={17} aria-hidden />
-          </a> : <Link className={styles.cardAction} href={`${href}#comments`}>{t("Leave a comment")} <MessageCircle size={17} aria-hidden /></Link>}
+            aria-label={t("Visit {name} website", { name: project.name })} title={t("Visit website")}>
+            <ArrowUpRightIcon size={18} weight="bold" aria-hidden />
+          </a> : <Link className={styles.cardAction} href={`${href}#comments`} aria-label={t("Leave a comment")} title={t("Leave a comment")}>
+            <ChatCircleIcon size={18} weight="bold" aria-hidden />
+          </Link>}
         </div>
       </div>
     </article>

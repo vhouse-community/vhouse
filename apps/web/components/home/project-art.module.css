@@ -3,19 +3,19 @@
 .orbit { opacity: .56; }
 
 @media (prefers-reduced-motion: no-preference) {
-  :is(a:hover, a:focus-visible) .illustration[data-art-category="dev"] .codeLines {
+  :is(a:hover, a:focus-visible, article:has(a:hover, a:focus-visible)) .illustration[data-art-category="dev"] .codeLines {
     animation: register-code 850ms ease-out;
   }
-  :is(a:hover, a:focus-visible) .illustration[data-art-category="productivity"] .documents {
+  :is(a:hover, a:focus-visible, article:has(a:hover, a:focus-visible)) .illustration[data-art-category="productivity"] .documents {
     animation: align-documents 720ms cubic-bezier(.22, .75, .24, 1);
   }
-  :is(a:hover, a:focus-visible) .illustration[data-art-category="design"] .pixels {
+  :is(a:hover, a:focus-visible, article:has(a:hover, a:focus-visible)) .illustration[data-art-category="design"] .pixels {
     animation: draw-pixels 710ms steps(5, end);
   }
-  :is(a:hover, a:focus-visible) .illustration[data-art-category="ai"] .signal {
+  :is(a:hover, a:focus-visible, article:has(a:hover, a:focus-visible)) .illustration[data-art-category="ai"] .signal {
     animation: transmit-signal 920ms ease-out;
   }
-  :is(a:hover, a:focus-visible) .illustration[data-art-category="other"] .orbit {
+  :is(a:hover, a:focus-visible, article:has(a:hover, a:focus-visible)) .illustration[data-art-category="other"] .orbit {
     animation: track-orbit 980ms ease-out;
   }
 }

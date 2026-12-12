@@ -28,7 +28,10 @@ test("mobile profile tab and launch jump support keyboard navigation", async ({ 
   await expect(signIn).toBeVisible();
   await signIn.click();
   await expect(page).toHaveURL(/\/login\?next=%2Fprofile$/);
-  await expect(profile).toHaveAttribute("aria-current", "location");
+  await expect(tabs).toHaveCount(0);
+  await page.getByRole("button", { name: "Back" }).click();
+  await expect(page).toHaveURL(/\/profile$/);
+  await expect(profile).toHaveAttribute("aria-current", "page");
 });
 
 test("mobile navigation moves the indicator while the destination is loading", async ({ page }) => {
@@ -184,13 +187,13 @@ test("rankings respond to votes while respecting reduced motion", async ({ page,
   await expect(card.getByRole("group", { name: "Technologies used" })).toHaveText("Canvas");
   await expect(card.getByRole("link", { name: "Visit قدیمی‌تر website" })).toHaveAttribute("href", sample.website);
   const pixels = card.locator('[data-art-category="design"] [class*="pixels"]');
-  await card.getByRole("link", { name: "View قدیمی‌تر" }).hover();
+  await card.getByRole("link", { name: "قدیمی‌تر", exact: true }).hover();
   await expect(pixels).not.toHaveCSS("animation-name", "none");
   await card.getByRole("button", { name: /Vote for/ }).click();
   await expect(winner).toHaveCount(1);
   await expect(winner.getByRole("heading", { name: "قدیمی‌تر" })).toBeVisible();
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await card.getByRole("link", { name: "View قدیمی‌تر" }).hover();
+  await card.getByRole("link", { name: "قدیمی‌تر", exact: true }).hover();
   await expect(pixels).toHaveCSS("animation-name", "none");
 
   await page.goto("/projects");
@@ -206,7 +209,10 @@ test("rankings respond to votes while respecting reduced motion", async ({ page,
     { ...sample, slug: "earlier", name: "برگزیدهٔ ماه", votes: 120, createdAt: "2026-11-26T09:00:00Z" },
   ] }));
   await page.goto("/#launches");
-  await expect(page.getByRole("region", { name: "Top project this month" }).getByText("#1", { exact: true })).toBeVisible();
+  // The monthly winner leads the single homepage grid, ahead of this week's launches.
+  const homeCards = page.getByRole("group", { name: "Project results" }).getByRole("article");
+  await expect(homeCards.first().getByRole("heading", { name: "برگزیدهٔ ماه" })).toBeVisible();
+  await expect(homeCards.first().getByText("#1", { exact: true })).toBeVisible();
   await expect(winner).toHaveCount(1);
 });
 

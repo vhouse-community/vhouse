@@ -4,7 +4,7 @@ import { useLocale, useTranslator } from "./locale-provider";
 import { direction } from "../../lib/locale";
 import { useEffect, useId, useRef, useState } from "react";
 import { Select } from "radix-ui";
-import { Check, ChevronDown, ChevronUp } from "lucide-react";
+import { CaretDownIcon, CaretUpIcon, CheckIcon } from "@phosphor-icons/react";
 import styles from "./select.module.css";
 
 // Radix renders a hidden native control for FormData and browser validation.
@@ -50,20 +50,20 @@ export function FilterSelect({ label, value, onChange, options, name, required, 
         aria-label={label} aria-required={required || undefined} aria-invalid={invalid || undefined} aria-describedby={invalid ? errorId : undefined} data-slot="select-trigger">
         {variant === "filter" && <span className={styles.label} aria-hidden>{label}</span>}
         <span className={styles.value}><Select.Value placeholder={placeholder} /></span>
-        <Select.Icon className={styles.icon}><ChevronDown size={16} aria-hidden /></Select.Icon>
+        <Select.Icon className={styles.icon}><CaretDownIcon size={16} weight="bold" aria-hidden /></Select.Icon>
       </Select.Trigger>
       <Select.Portal>
-        <Select.Content position="popper" sideOffset={6} collisionPadding={12} className={styles.content} data-slot="select-content">
-          <Select.ScrollUpButton className={styles.scroll}><ChevronUp size={16} aria-hidden /></Select.ScrollUpButton>
+        <Select.Content position="popper" sideOffset={6} collisionPadding={12} className={`dropdown-panel ${styles.content}`} data-slot="select-content">
+          <Select.ScrollUpButton className={styles.scroll}><CaretUpIcon size={16} weight="bold" aria-hidden /></Select.ScrollUpButton>
           <Select.Viewport className={styles.viewport}>
             {options.filter(([key]) => key !== "" || !required).map(([key, text]) => (
               <Select.Item key={key} value={key || emptyOption} className={styles.item}>
                 <Select.ItemText><bdi>{text}</bdi></Select.ItemText>
-                <Select.ItemIndicator className={styles.check}><Check size={16} aria-hidden /></Select.ItemIndicator>
+                <Select.ItemIndicator className={styles.check}><CheckIcon size={16} weight="bold" aria-hidden /></Select.ItemIndicator>
               </Select.Item>
             ))}
           </Select.Viewport>
-          <Select.ScrollDownButton className={styles.scroll}><ChevronDown size={16} aria-hidden /></Select.ScrollDownButton>
+          <Select.ScrollDownButton className={styles.scroll}><CaretDownIcon size={16} weight="bold" aria-hidden /></Select.ScrollDownButton>
         </Select.Content>
       </Select.Portal>
       {invalid && <span className={styles.error} id={errorId} role="alert">{t("Select an option")}</span>}

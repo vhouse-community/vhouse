@@ -29,6 +29,19 @@
 .imageActions :focus-visible { outline-offset: -3px; }
 .imageActions button:hover { color: var(--lime); }
 .picker { position: relative; }
+.iconField { display: flex; align-items: center; gap: 14px; margin-block-end: 16px; padding-block-end: 16px; border-block-end: 1px solid var(--line); }
+.iconField > div { display: grid; gap: 3px; min-inline-size: 0; }
+.iconField small { color: var(--muted); font-size: .82rem; }
+.iconPreview { display: grid; flex: 0 0 72px; place-items: center; block-size: 72px; overflow: hidden; border: 1px solid var(--line); border-radius: 18px; background: var(--control-surface); color: var(--muted); }
+.iconPreview[data-empty] { border-style: dashed; }
+.iconPreview img { inline-size: 100%; block-size: 100%; object-fit: cover; }
+.iconActions { display: flex; flex-wrap: wrap; gap: 6px; margin-block-start: 6px; }
+.iconActions :is(.button, label) { min-block-size: 44px; gap: 6px; }
+.iconPicker { position: relative; }
+.iconPicker input { position: absolute; inline-size: 1px; block-size: 1px; opacity: 0; }
+.iconPicker input:focus-visible + label { outline: 2px solid var(--lime); outline-offset: 3px; }
+.mediaWarning { display: flex; align-items: center; gap: 7px; color: var(--orange) !important; }
+.mediaWarning svg { flex: none; }
 .picker input[type="file"] { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
 .picker label { display: grid; justify-items: center; gap: 3px; min-height: 100px; padding: 14px; border: 1px dashed #a78bfa86; border-radius: 13px; background: #a78bfa11; color: var(--ink); text-align: center; }
 .picker svg { color: var(--violet); }
@@ -56,14 +69,10 @@
   z-index: 7;
   inset: 49px 0 auto;
   padding: 4px;
-  border: 1px solid var(--control-line);
-  border-radius: 10px;
-  background: var(--surface);
-  box-shadow: 0 12px 28px #0004;
 }
 .techMenu ul { max-block-size: min(38dvh, 220px); padding: 0; margin: 0; overflow: auto; overscroll-behavior: contain; list-style: none; }
 .techMenu li, .techMenu > div { display: flex; align-items: center; min-block-size: 44px; gap: 9px; padding: 6px 9px; overflow-wrap: anywhere; font-size: .88rem; }
-.techMenu li { border-radius: 6px; cursor: pointer; }
+.techMenu li { border-radius: 9px; cursor: pointer; }
 .techMenu li:is(:hover, [aria-selected="true"]) { background: var(--control-hover); }
 .techMenu svg, .techSelected > li > svg { color: var(--cyan); }
 .techMenu > div { color: var(--muted); }

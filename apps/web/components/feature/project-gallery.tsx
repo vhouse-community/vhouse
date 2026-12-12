@@ -1,13 +1,15 @@
 "use client";
 
-import { ArrowLeft, ArrowRight, Image as ImageIcon, ImageOff, Maximize2, Monitor, Smartphone, Tablet, X } from "lucide-react";
+import { CaretLeftIcon, CaretRightIcon, CornersOutIcon, DeviceMobileIcon, DeviceTabletIcon, ImageIcon, ImagesIcon, MonitorIcon } from "@phosphor-icons/react";
+import { ImageOff } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import { useRef, useState, type KeyboardEvent, type UIEvent } from "react";
+import { useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { getDemoProject } from "../../lib/demo-projects";
-import { projectImageKindLabels, type Project } from "../../lib/types";
+import { projectImageKindLabels, projectScreens, projectShowcase, type Project, type ProjectImage } from "../../lib/types";
 import { ProjectPreview } from "../home/project-preview";
 import { useFormats, useTranslator } from "../ui/locale-provider";
+import { MediaViewer, type ViewerItem } from "./media-viewer";
 import styles from "./project-gallery.module.css";
 
 const photoLabels: Record<string, string> = {
@@ -19,35 +21,72 @@ const photoLabels: Record<string, string> = {
   space: "Earth from orbit",
   winter: "Winter landscape",
 };
-const mediaIcons = { mobile: Smartphone, web: Monitor, tablet: Tablet, cover: ImageIcon } as const;
+const mediaIcons = { mobile: DeviceMobileIcon, web: MonitorIcon, tablet: DeviceTabletIcon, cover: ImageIcon, icon: ImageIcon } as const;
+
+type Slide =
+  | { type: "showcase"; key: string; web: ProjectImage; mobile: ProjectImage; opens: number }
+  | { type: "image"; key: string; url: string; alt: string; label: string; kind?: ProjectImage["kind"]; opens: number }
+  | { type: "preview"; key: string; opens: -1 };
+
+/** A screenshot in a device frame that matches what it shows. */
+function Screen({ url, alt, kind, eager, onError }: { url: string; alt: string; kind?: ProjectImage["kind"]; eager?: boolean; onError: () => void }) {
+  const image = <Image src={url} alt={alt} width={1200} height={750} unoptimized draggable={false} loading={eager ? "eager" : "lazy"} onError={onError} />;
+  if (kind === "mobile") return <span className={styles.phone}>{image}</span>;
+  if (kind === "web" || kind === "tablet") return <span className={styles.browser} data-kind={kind}><i aria-hidden />{image}</span>;
+  return <span className={styles.plain}>{image}</span>;
+}
+
+/** The website and mobile app shown together: the lead image of every project with both. */
+function Showcase({ web, mobile, name, card, eager, onError }: {
+  web: ProjectImage; mobile: ProjectImage; name: string; card: boolean; eager?: boolean; onError: (url: string) => void;
+}) {
+  const t = useTranslator();
+  return (
+    <span className={styles.showcase}>
+      <span className={styles.browser}><i aria-hidden />
+        <Image src={web.url} alt={card ? "" : t("{name} website", { name })} width={1200} height={750} unoptimized draggable={false}
+          loading={eager ? "eager" : "lazy"} onError={() => onError(web.url)} />
+      </span>
+      <span className={styles.phone}>
+        <Image src={mobile.url} alt={card ? "" : t("{name} mobile app", { name })} width={400} height={860} unoptimized draggable={false}
+          loading={eager ? "eager" : "lazy"} onError={() => onError(mobile.url)} />
+      </span>
+    </span>
+  );
+}
 
 export function ProjectGallery({ project, coverLabel }: { project: Project; coverLabel?: string }) {
   const { formatNumber } = useFormats();
   const t = useTranslator();
-  const track = useRef<HTMLElement | null>(null);
-  const fullImage = useRef<HTMLDialogElement>(null);
+  const track = useRef<HTMLDivElement>(null);
   const [selected, setSelected] = useState(0);
-  const [coverDimensions, setCoverDimensions] = useState<{ url: string; portrait: boolean }>();
+  const [viewing, setViewing] = useState<number>();
   const [failed, setFailed] = useState<Record<string, true>>({});
   const card = coverLabel !== undefined;
-  const uploads = project.images ?? [];
-  const demos = !card && !uploads.length ? getDemoProject(project)?.photos : undefined;
-  const slides = uploads.length
-    ? uploads.map(({ url }, index) => ({
-      url, label: t("Image {index}", { index: formatNumber(index + 1) }),
+  const screens = projectScreens(project);
+  const demos = !card && !screens.length ? getDemoProject(project)?.photos : undefined;
+  const fail = (url: string) => setFailed((images) => ({ ...images, [url]: true }));
+
+  // Everything the viewer can enlarge, in gallery order.
+  const viewerItems: ViewerItem[] = screens.length
+    ? screens.map(({ url, kind }, index) => ({
+      url, label: kind ? t(projectImageKindLabels[kind]) : t("Image {index}", { index: formatNumber(index + 1) }),
       alt: t("Image {index} of {name}", { index: formatNumber(index + 1), name: project.name }),
     }))
-    : [
-      { url: "", label: t("Project preview"), alt: "" },
-      ...(demos ?? []).map((photo) => ({ url: `/demo/${photo}.webp`, label: t(photoLabels[photo]), alt: t(photoLabels[photo]) })),
-    ];
-  const current = Math.min(selected, slides.length - 1);
-  const last = slides.length - 1;
-  const viewable = !card && slides[current].url && !failed[slides[current].url];
-  const cover = uploads[0];
-  const portrait = cover && (coverDimensions?.url === cover.url ? coverDimensions.portrait : cover.kind === "mobile");
-  const kind = uploads[current]?.kind;
-  const KindIcon = kind && mediaIcons[kind];
+    : (demos ?? []).map((photo) => ({ url: `/demo/${photo}.webp`, label: t(photoLabels[photo]), alt: t(photoLabels[photo]) }));
+  const showcase = projectShowcase(screens);
+  const usableShowcase = showcase && !failed[showcase.web.url] && !failed[showcase.mobile.url] ? showcase : undefined;
+
+  const slides: Slide[] = screens.length ? [
+    ...(usableShowcase ? [{ type: "showcase" as const, key: "showcase", ...usableShowcase, opens: screens.indexOf(usableShowcase.web) }] : []),
+    ...screens.map(({ url, kind }, index) => ({ type: "image" as const, key: url, url, kind, opens: index, label: viewerItems[index].label ?? "", alt: viewerItems[index].alt })),
+  ] : [
+    { type: "preview" as const, key: "preview", opens: -1 as const },
+    ...viewerItems.map((item, index) => ({ type: "image" as const, key: item.url, url: item.url, label: item.label ?? "", alt: item.alt, opens: index })),
+  ];
+  const visible = card ? slides.slice(0, 1) : slides;
+  const last = visible.length - 1;
+  const current = Math.min(selected, last);
 
   function navigate(index: number) {
     const strip = track.current;
@@ -57,7 +96,7 @@ export function ProjectGallery({ project, coverLabel }: { project: Project; cove
   }
 
   function handleKeys(event: KeyboardEvent<HTMLElement>) {
-    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || event.target !== event.currentTarget) return;
     const rtl = getComputedStyle(event.currentTarget).direction === "rtl";
     const step = rtl ? -1 : 1;
     const index = { ArrowRight: current + step, ArrowLeft: current - step, Home: 0, End: last }[event.key];
@@ -66,71 +105,79 @@ export function ProjectGallery({ project, coverLabel }: { project: Project; cove
     navigate(index);
   }
 
-  const trackProps = {
-    className: styles.track,
-    ref: (element: HTMLElement | null) => { track.current = element; },
-    onKeyDown: last ? handleKeys : undefined,
-    onScroll: last ? (event: UIEvent<HTMLElement>) => {
-      const { clientWidth, scrollLeft } = event.currentTarget;
-      if (clientWidth) setSelected(Math.round(Math.abs(scrollLeft) / clientWidth));
-    } : undefined,
-  };
+  function frame(slide: Slide, index: number): ReactNode {
+    if (slide.type === "preview") return <ProjectPreview project={project} describe={!card} />;
+    if (slide.type === "showcase") {
+      return <Showcase web={slide.web} mobile={slide.mobile} name={project.name} card={card} eager={index === 0} onError={fail} />;
+    }
+    if (failed[slide.url]) {
+      return <span className={styles.unavailable} role={card ? undefined : "img"} aria-label={card ? undefined : slide.alt}>
+        <ImageOff size={22} aria-hidden /> <span>{t("Image unavailable")}</span>
+      </span>;
+    }
+    return <Screen url={slide.url} alt={card ? "" : slide.alt} kind={slide.kind} eager={index === 0} onError={() => fail(slide.url)} />;
+  }
 
-  const frames = slides.map(({ url, alt }, index) => (
-    <div key={url || "preview"} className={styles.slide} aria-hidden={current !== index || undefined}>
-      {!url ? <ProjectPreview project={project} describe={!card} />
-        : failed[url] ? <div className={styles.unavailable} role={card ? undefined : "img"} aria-label={card ? undefined : alt}>
-          <ImageOff size={22} aria-hidden /> <span>{t("Image unavailable")}</span>
-        </div> : <Image src={url} alt={card ? "" : alt} width={900} height={506}
-          loading={!card && index === 0 ? "eager" : "lazy"} unoptimized draggable={false}
-          onLoad={!card && index === 0 ? ({ currentTarget: image }) => {
-            setCoverDimensions({ url, portrait: image.naturalHeight > image.naturalWidth });
-          } : undefined}
-          onError={() => setFailed((images) => ({ ...images, [url]: true }))} />}
-    </div>
-  ));
+  const kind = visible[current]?.type === "image" ? (visible[current] as Extract<Slide, { type: "image" }>).kind : undefined;
+  const KindIcon = visible[current]?.type === "showcase" ? ImagesIcon : kind ? mediaIcons[kind] : undefined;
+  const kindLabel = visible[current]?.type === "showcase" ? t("Website and mobile app") : kind ? t(projectImageKindLabels[kind]) : undefined;
+
+  if (card) {
+    const extra = screens.length - (usableShowcase ? 2 : 1);
+    return (
+      <div className={styles.gallery} data-card="">
+        <Link className={styles.cardMedia} href={`/projects/${project.slug}`} aria-label={coverLabel} tabIndex={-1}>
+          {frame(visible[0], 0)}
+        </Link>
+        {extra > 0 && <span className={styles.count} aria-hidden="true"><ImagesIcon size={13} weight="bold" /><bdi dir="ltr">+{formatNumber(extra)}</bdi></span>}
+      </div>
+    );
+  }
 
   return (
-    <section className={styles.gallery} data-card={card || undefined} data-portrait={!card && portrait || undefined} data-kind={kind ?? undefined}
-      aria-label={card ? (last ? t("{name} images", { name: project.name }) : undefined) : t("Project images")}>
-      {card ? <Link {...trackProps} href={`/projects/${project.slug}`} aria-label={coverLabel}>{frames}</Link>
-        : <div {...trackProps} aria-label={last ? t("Project images") : undefined} tabIndex={last ? 0 : undefined}>{frames}</div>}
-      {(last > 0 || KindIcon || viewable) && <div className={styles.controls}>
-        <div className={styles.mediaToolbar}>
-          {KindIcon && kind && <span className={styles.mediaKind} aria-live="polite"><KindIcon size={14} aria-hidden />{t(projectImageKindLabels[kind])}</span>}
-          {last > 0 && <div className={styles.pagination}>
-            <button type="button" aria-label={t("Previous image")} aria-disabled={!current} onClick={() => navigate(current - 1)}>
-              <ArrowLeft size={17} aria-hidden />
-            </button>
-            <span role="status" className={styles.position}>{t("{index} of {total}", {
-              index: formatNumber(current + 1), total: formatNumber(slides.length),
-            })}</span>
-            <button type="button" aria-label={t("Next image")} aria-disabled={current === last} onClick={() => navigate(current + 1)}>
-              <ArrowRight size={17} aria-hidden />
-            </button>
-          </div>}
-          {viewable && <button type="button" className={styles.expand} aria-label={t("View full image")} title={t("View full image")}
-            onClick={() => fullImage.current?.showModal()}><Maximize2 size={17} aria-hidden /></button>}
-        </div>
-        {!card && last > 0 && <div className={styles.thumbnails} role="group" aria-label={t("Select an image")}>
-          {slides.map(({ url, label }, index) => (
-            <button type="button" key={url || "preview"} aria-pressed={current === index} aria-label={label} onClick={() => navigate(index)}>
-              {failed[url] ? <ImageOff size={18} aria-hidden /> : url
-                ? <Image src={url} width={112} height={64} alt="" unoptimized draggable={false} />
-                : <ProjectPreview project={project} />}
+    <section className={styles.gallery} aria-label={t("Project images")}>
+      <div ref={track} className={styles.track} tabIndex={last ? 0 : undefined} aria-label={last ? t("Project images") : undefined}
+        onKeyDown={last ? handleKeys : undefined}
+        onScroll={last ? (event) => {
+          const { clientWidth, scrollLeft } = event.currentTarget;
+          if (clientWidth) setSelected(Math.round(Math.abs(scrollLeft) / clientWidth));
+        } : undefined}>
+        {visible.map((slide, index) => (
+          <div key={slide.key} className={styles.slide} aria-hidden={current !== index || undefined}>
+            {slide.opens >= 0 ? (
+              <button type="button" className={styles.zoom} tabIndex={current === index ? 0 : -1} onClick={() => setViewing(slide.opens)}
+                aria-label={t("View {label} full size", { label: slide.type === "image" ? slide.label : t("Website and mobile app") })}>
+                {frame(slide, index)}
+                <span className={styles.zoomHint} aria-hidden="true"><CornersOutIcon size={16} weight="bold" /></span>
+              </button>
+            ) : frame(slide, index)}
+          </div>
+        ))}
+      </div>
+      {(last > 0 || KindIcon) && <div className={styles.overlay}>
+        {KindIcon && kindLabel && <span className={styles.mediaKind} aria-live="polite"><KindIcon size={14} weight="bold" aria-hidden />{kindLabel}</span>}
+        {last > 0 && <span className={styles.position} role="status">{t("{index} of {total}", { index: formatNumber(current + 1), total: formatNumber(visible.length) })}</span>}
+      </div>}
+      {last > 0 && <>
+        <button type="button" className={styles.step} data-side="previous" aria-label={t("Previous image")} aria-disabled={!current} onClick={() => navigate(current - 1)}>
+          <CaretLeftIcon size={18} weight="bold" aria-hidden />
+        </button>
+        <button type="button" className={styles.step} data-side="next" aria-label={t("Next image")} aria-disabled={current === last} onClick={() => navigate(current + 1)}>
+          <CaretRightIcon size={18} weight="bold" aria-hidden />
+        </button>
+        <div className={styles.thumbnails} role="group" aria-label={t("Select an image")}>
+          {visible.map((slide, index) => (
+            <button type="button" key={slide.key} aria-pressed={current === index} onClick={() => navigate(index)}
+              aria-label={slide.type === "showcase" ? t("Website and mobile app") : slide.type === "image" ? slide.label : t("Project preview")}>
+              {slide.type === "showcase" ? <Image src={slide.web.url} width={112} height={70} alt="" unoptimized draggable={false} />
+                : slide.type === "image" ? (failed[slide.url] ? <ImageOff size={18} aria-hidden /> : <Image src={slide.url} width={112} height={70} alt="" unoptimized draggable={false} />)
+                  : <ProjectPreview project={project} />}
             </button>
           ))}
-        </div>}
-      </div>}
-      {viewable && <dialog ref={fullImage} className={styles.fullImage} aria-label={t("View full image")}>
-        <div>
-          <button type="button" className="button" autoFocus onClick={() => fullImage.current?.close()}>
-            <X size={17} aria-hidden />{t("Close")}
-          </button>
-          <Image src={slides[current].url} alt={slides[current].alt} width={900} height={506} unoptimized loading="lazy" />
         </div>
-      </dialog>}
+      </>}
       {demos && <span className={styles.sample}>{t("Sample preview and inspiration photos")}</span>}
+      {viewing !== undefined && viewerItems.length > 0 && <MediaViewer items={viewerItems} start={viewing} onClose={() => setViewing(undefined)} />}
     </section>
   );
 }

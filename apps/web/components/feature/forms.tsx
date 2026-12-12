@@ -274,7 +274,9 @@ function GitHubMark() {
   );
 }
 
-function ProjectFields({ project, currentHandle, manageOwners = true }: { project?: Project; currentHandle: string; manageOwners?: boolean }) {
+export type SharedProject = { name?: string; tagline?: string; website?: string };
+
+function ProjectFields({ project, shared, currentHandle, manageOwners = true }: { project?: Project; shared?: SharedProject; currentHandle: string; manageOwners?: boolean }) {
   const t = useTranslator();
   const router = useRouter();
   const [pending, setPending] = useState(false);
@@ -292,7 +294,7 @@ function ProjectFields({ project, currentHandle, manageOwners = true }: { projec
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     const { monthlyRevenue, ...payload } = Object.fromEntries(formValues(event));
-    if (pending || processing || !images.length) return;
+    if (pending || processing || !images.some(({ kind }) => kind !== "icon")) return;
     if (estimates.some(({ users, revenue }) => !users && !revenue)) {
       setFailure(t("Enter estimated users or revenue for each month, or remove the empty month."));
       return;
@@ -336,10 +338,10 @@ function ProjectFields({ project, currentHandle, manageOwners = true }: { projec
         <fieldset className={styles.editorSection}>
           <legend><span><FileText size={17} aria-hidden />{t("Product details")}</span></legend>
           <label>{t("Product name")}
-            <input name="name" dir="auto" minLength={2} maxLength={80} defaultValue={project?.name} required />
+            <input name="name" dir="auto" minLength={2} maxLength={80} defaultValue={project?.name ?? shared?.name} required />
           </label>
           <label>{t("Short description")}
-            <input name="tagline" dir="auto" minLength={5} maxLength={160} defaultValue={project?.tagline} required />
+            <input name="tagline" dir="auto" minLength={5} maxLength={160} defaultValue={project?.tagline ?? shared?.tagline} required />
           </label>
           <label>{t("About the product")}
             <textarea name="description" dir="auto" minLength={10} maxLength={4000} defaultValue={project?.description} required />
@@ -353,7 +355,7 @@ function ProjectFields({ project, currentHandle, manageOwners = true }: { projec
               options={Object.entries(stageLabels).map(([key, text]) => [key, t(text)] as const)} />
           </label>
           <label>{t("Product link")}
-            <input name="website" type="url" dir="ltr" placeholder="https://example.com" defaultValue={project?.website} required={needsWebsite} aria-describedby="product-link-hint" />
+            <input name="website" type="url" dir="ltr" placeholder="https://example.com" defaultValue={project?.website ?? shared?.website} required={needsWebsite} aria-describedby="product-link-hint" />
             <small id="product-link-hint">{needsWebsite ? t("Add a link people can visit to try your product.") : t("Optional while you are exploring an idea or building. Add it when your product is ready to try.")}</small>
           </label>
           <label>{t("GitHub repository")} <small>{t("Optional")}</small>
@@ -391,7 +393,7 @@ function ProjectFields({ project, currentHandle, manageOwners = true }: { projec
         </fieldset>}
       </div>
       {failure && <Status error>{failure}</Status>}
-      <button className="button primary" type="submit" disabled={pending || processing || !images.length}>{pending ? t("Saving…") : project ? t("Save changes") : t("Publish product")}</button>
+      <button className="button primary" type="submit" disabled={pending || processing || !images.some(({ kind }) => kind !== "icon")}>{pending ? t("Saving…") : project ? t("Save changes") : t("Publish product")}</button>
     </form>
   );
 }
@@ -405,7 +407,7 @@ function EditProject({ slug, maker }: { slug: string; maker: Maker }) {
   return <ProjectFields key={slug} project={project.data} currentHandle={maker.handle} manageOwners={project.data.maker.handle === maker.handle} />;
 }
 
-export function Submit({ edit }: { edit: string }) {
+export function Submit({ edit, shared }: { edit: string; shared?: SharedProject }) {
   const t = useTranslator();
   const session = useResource<Maker | null>("/auth/me");
   const destination = edit ? `/submit?edit=${encodeURIComponent(edit)}` : "/submit";
@@ -417,7 +419,7 @@ export function Submit({ edit }: { edit: string }) {
           <Link href={`/login?next=${encodeURIComponent(destination)}`} className="button primary">{t("Sign in")}</Link>
           <Link href={`/register?next=${encodeURIComponent(destination)}`} className="button">{t("Sign up")}</Link>
         </div>
-      ) : edit ? <EditProject slug={edit} maker={session.data} /> : <ProjectFields currentHandle={session.data.handle} />}
+      ) : edit ? <EditProject slug={edit} maker={session.data} /> : <ProjectFields shared={shared} currentHandle={session.data.handle} />}
     </Page>
   );
 }

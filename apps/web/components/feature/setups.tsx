@@ -200,13 +200,8 @@ export function SetupsBoard() {
             {t(setupCategories[key])}
           </button>)}
         </div>
-        <label className={styles.sort}>
-          <span>{t("Sort by")}</span>
-          <select value={sort} onChange={(event) => setSort(event.target.value === "latest" ? "latest" : "top")}>
-            <option value="top">{t("Top voted")}</option>
-            <option value="latest">{t("Newest")}</option>
-          </select>
-        </label>
+        <FilterSelect label={t("Sort by")} value={sort} onChange={(next) => setSort(next === "latest" ? "latest" : "top")}
+          options={[["top", t("Top voted")], ["latest", t("Newest")]]} />
       </div>
       {session.error ? <Status error>{t("Could not load your account. Refresh to vote.")}</Status> : null}
       <SetupFeed key={`${category}:${sort}`} category={category} sort={sort} session={session.data} />

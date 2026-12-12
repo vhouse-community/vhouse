@@ -2,7 +2,7 @@
 
 import { useTranslator } from "../ui/locale-provider";
 import Image from "next/image";
-import type { Project } from "../../lib/types";
+import { projectScreens, type Project } from "../../lib/types";
 import { ProjectArt } from "./project-art";
 import styles from "./project-art.module.css";
 
@@ -21,7 +21,7 @@ export function ProjectPreview({ project, describe = false }: {
   describe?: boolean;
 }) {
   const t = useTranslator();
-  const screenshot = project.images?.[0];
+  const screenshot = projectScreens(project)[0];
   if (screenshot) return <Image className={styles.screenshot} width={720} height={420}
     unoptimized src={screenshot.url} alt={describe ? t("Product cover") : ""} />;
 

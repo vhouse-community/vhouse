@@ -18,14 +18,13 @@ test("project card preserves a failed vote, retries and removes the vote", async
   const stages = await page.locator("article[data-stage]").evaluateAll(cards => cards.map(card => ({
     level: card.getAttribute("data-level"),
     stage: card.getAttribute("data-stage"),
-    rule: getComputedStyle(card.lastElementChild!).borderBlockStartColor,
+    rule: getComputedStyle(card.querySelector("[data-stage]:not(article)")!).color,
   })));
   expect(stages.some(a => stages.some(b =>
     a.level === b.level && a.stage !== b.stage && a.rule !== b.rule
   ))).toBe(true);
   const vote = card.getByRole("button", { name: /^Vote for / });
   await expect(vote).toHaveAttribute("aria-pressed", "false");
-  await expect(vote.locator(".lucide-chevron-up")).toBeVisible();
   const count = await vote.innerText();
   const release = Promise.withResolvers<void>();
   await page.route("**/api/projects/*/vote", async route => {
@@ -44,7 +43,6 @@ test("project card preserves a failed vote, retries and removes the vote", async
   await expect(vote).toBeFocused();
   await vote.press("Enter");
   await expect(vote).toHaveAttribute("aria-pressed", "true");
-  await expect(vote.locator(".lucide-check")).toBeVisible();
   await expect(vote).toHaveCSS("background-color", "rgb(213, 250, 98)");
   await expect(vote).toHaveText((Number(count.replaceAll(",", "")) + 1).toLocaleString("en-US"));
   await expect(card.getByRole("alert")).toHaveCount(0);
@@ -68,13 +66,10 @@ test("project card preserves a failed vote, retries and removes the vote", async
   card = cards.filter({ has: page.getByRole("heading", { name: "Rang" }) });
   const mobileVote = card.locator("button[aria-pressed][aria-busy]");
   await expect(mobileVote).toHaveAttribute("aria-pressed", "false");
-  await expect(mobileVote.locator(".lucide-chevron-up")).toHaveCSS("scale", "none");
+  await expect(mobileVote.locator("svg")).toHaveCSS("scale", "none");
   await expect(card.locator("a[target=_blank] svg")).toHaveCSS("scale", "-1 1");
   const heading = card.getByRole("heading").first();
   await expect(card.locator('a[href="/projects/building#technologies"]')).toContainText("+۳");
-  for (const arrow of ["left", "right"]) {
-    await expect(card.locator(`button .lucide-arrow-${arrow}`)).toHaveCSS("scale", "-1 1");
-  }
   await expect(heading).toHaveCSS("direction", "ltr");
   await expect(heading).toHaveCSS("text-align", "right");
   expect((await mobileVote.boundingBox())!.x).toBeLessThan((await heading.boundingBox())!.x);

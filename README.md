@@ -32,6 +32,18 @@ To try publishing, voting, feedback, profile editing and analytics, register a n
 
 For a first walkthrough, browse this week’s launches and open a project page. Sign in, submit a project, and use the maker dashboard to edit it. Visit the community to see how discussions, build updates, and requests for help fit into the experience.
 
+### Test against a copy of production
+
+Maintainers with production access can test against real data in a private local PostgreSQL copy. Docker is required.
+
+```sh
+VHOUSE_PROD_SSH=user@host npm run db:production-copy  # dump production and restore it locally
+npm run dev:production-copy                           # run the API and web app against that copy
+npm run db:setup                                      # switch back to the SQLite development database
+```
+
+The copy script deletes sessions, OAuth grants and email verification codes, and revokes agent API keys, so no production sign-in works locally. Save the `DATABASE_URL` it prints in `apps/api/.env.production-copy`. Keep the dump and that file on your machine: they contain real member data and must never be committed or shared.
+
 For a server deployment, use [the Docker Compose deployment guide](docs/DEPLOYMENT.md). It covers PostgreSQL migrations, Caddy, HTTPS and backups.
 
 ## Checks

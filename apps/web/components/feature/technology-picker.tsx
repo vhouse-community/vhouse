@@ -88,7 +88,7 @@ export function TechnologyPicker({ value, onChange, disabled }: {
           onKeyDown={full ? undefined : onKeyDown} />
         <ChevronDown size={16} aria-hidden />
       </div>
-      {expanded && <div className={styles.techMenu}>
+      {expanded && <div className={`dropdown-panel ${styles.techMenu}`}>
         <ul ref={list} id={`${id}-options`} role="listbox" aria-label={t("Technologies")}>
           {options.map(({ name, custom }, index) => (
             <li key={name} id={`${id}-${index}`} role="option" aria-selected={active === index}

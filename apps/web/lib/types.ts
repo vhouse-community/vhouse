@@ -47,7 +47,7 @@ export interface Maker {
   projects?: Project[];
 }
 
-export const projectImageKindLabels = { mobile: "Mobile UI", web: "Web UI", tablet: "Tablet UI", cover: "Cover artwork" } as const;
+export const projectImageKindLabels = { mobile: "Mobile UI", web: "Web UI", tablet: "Tablet UI", cover: "Cover artwork", icon: "App icon" } as const;
 export type ProjectImageKind = keyof typeof projectImageKindLabels;
 
 export interface ProjectImage {
@@ -89,6 +89,29 @@ export interface Project {
   votes: number;
   voted: boolean;
   art: "code" | "workspace" | "pixel";
+}
+
+/** The square logo shown next to the project name. It never appears in the gallery. */
+export function projectIcon(project: Pick<Project, "images">): ProjectImage | undefined {
+  return project.images?.find(({ kind }) => kind === "icon");
+}
+
+const screenOrder: Record<string, number> = { web: 0, mobile: 0, tablet: 1, cover: 2 };
+
+/** Gallery images with the product's own website and app UI first and cover artwork last. */
+export function projectScreens(project: Pick<Project, "images">): ProjectImage[] {
+  return (project.images ?? [])
+    .filter(({ kind }) => kind !== "icon")
+    .map((image, index) => ({ image, index }))
+    .sort((a, b) => (screenOrder[a.image.kind ?? ""] ?? 1) - (screenOrder[b.image.kind ?? ""] ?? 1) || a.index - b.index)
+    .map(({ image }) => image);
+}
+
+/** The website and mobile UI pair that leads a project card and page. */
+export function projectShowcase(screens: ProjectImage[]) {
+  const web = screens.find(({ kind }) => kind === "web" || kind === "tablet");
+  const mobile = screens.find(({ kind }) => kind === "mobile");
+  return web && mobile ? { web, mobile } : undefined;
 }
 
 export function projectOwners(project: Project): Maker[] {

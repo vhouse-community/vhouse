@@ -54,6 +54,17 @@ export function LaunchFeed() {
   const hotSlugs = new Set(hotProjects(projects).map(({ slug }) => slug));
   const ranks = rankProjects(projects);
   const filtered = projects.slice().sort(compare);
+  // One grid for the homepage: the monthly winner first, then this week's launches, then earlier
+  // projects so every row of three is full. Never fewer than two rows when there are projects to show.
+  const columns = 3;
+  const lead = [...(earlierWinner ? [earlierWinner] : []), ...filtered];
+  const target = Math.max(columns * 2, Math.ceil(lead.length / columns) * columns);
+  const shown = new Set(lead.map(({ slug }) => slug));
+  const fill = (recentProjects.length ? recentProjects : allProjects
+    .filter((project) => !shown.has(project.slug) && Number.isFinite(Date.parse(project.createdAt)) && Date.parse(project.createdAt) <= Date.now())
+    .sort(compare)).slice(0, Math.max(0, target - lead.length));
+  const gridProjects = [...lead, ...fill];
+  const weekSlugs = new Set(filtered.map(({ slug }) => slug));
 
   function updateVote(slug: string, result: { votes: number; voted: boolean }) {
     setFeed((current) => current.status === "loaded" ? {
@@ -93,29 +104,12 @@ export function LaunchFeed() {
           {t("Nothing has launched this week yet.")} <Link className={styles.sectionLink} href="/submit">{t("Be the first to launch")} <ArrowRight size={14} aria-hidden /></Link>
         </div>
       )}
-      {earlierWinner && projects.length > 0 && (
-        <section className={styles.monthlyPick} aria-labelledby="earlier-winner-title">
-          <h3 id="earlier-winner-title">{t("Top project this month")}</h3>
-          <ProjectGrid projects={[earlierWinner]} renderCard={(project) => (
-            <ProjectCard project={project} monthlyWinner onVote={(result) => updateVote(project.slug, result)} />
-          )} />
-        </section>
-      )}
-      {feed.status === "loaded" && projects.length === 0 && allProjects.length > 0 && (
-        <section aria-labelledby="recent-projects-title">
-          <h3 id="recent-projects-title">{t("Recent projects to explore")}</h3>
-          <p>{t("These projects launched earlier. Try one, share feedback, or meet its builder.")}</p>
-          {recentProjects.length ? <ProjectGrid key={`recent:${sort}`} projects={recentProjects} renderCard={(project) => (
-            <ProjectCard project={project} headingLevel={3} onVote={(result) => updateVote(project.slug, result)} />
-          )} /> : <p role="status">{t("No recent projects match these filters.")}</p>}
-        </section>
-      )}
-      {filtered.length > 0 && (
+      {gridProjects.length > 0 && (
         <section aria-label={showingLastWeek ? t("Last week's products") : t("This week's products")}>
-          <ProjectGrid key={`${showingLastWeek ? "last" : "this"}:${sort}`} projects={filtered} renderCard={(project) => (
-              <ProjectCard project={project} rank={ranks.get(project.slug)}
-                hot={hotSlugs.has(project.slug)} monthlyWinner={winner?.slug === project.slug} weekly onVote={(result) => updateVote(project.slug, result)} />
-          )} />
+          <ProjectGrid key={`${showingLastWeek ? "last" : "this"}:${sort}`} projects={gridProjects} renderCard={(project) => weekSlugs.has(project.slug)
+            ? <ProjectCard project={project} rank={ranks.get(project.slug)} hot={hotSlugs.has(project.slug)}
+                monthlyWinner={winner?.slug === project.slug} weekly onVote={(result) => updateVote(project.slug, result)} />
+            : <ProjectCard project={project} monthlyWinner={winner?.slug === project.slug} onVote={(result) => updateVote(project.slug, result)} />} />
         </section>
       )}
       {feed.status === "loaded" && filtered.length > 0 && (

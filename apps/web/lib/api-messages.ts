@@ -31,6 +31,7 @@ const messages: Record<string, string> = {
   "تنها سازنده می‌تواند پیشرفت پروژه را ثبت کند.": "Only the product owner can post a build update.",
   "توضیحات باید ۱۰ تا ۴۰۰۰ نویسه داشته باشد.": "Enter a description between 10 and 4,000 characters.",
   "حداکثر ۵ تصویر اضافه کن.": "Add up to five images.",
+  "فقط یک آیکون برای پروژه اضافه کن.": "Add only one project icon.",
   "درخواست از نشانی دیگری ارسال شده است.": "This request came from an unexpected site address.",
   "درخواست‌های زیادی فرستادی. کمی صبر کن و دوباره امتحان کن.": "Too many requests. Wait a moment and try again.",
   "طول هر برچسب باید ۱ تا ۳۲ نویسه باشد.": "Use 1 to 32 characters per tag.",

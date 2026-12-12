@@ -182,9 +182,26 @@ dialog[open]::backdrop {
   background: var(--control-hover);
   color: var(--ink);
 }
-.site-nav a[aria-current], .account-link[aria-current] {
-  text-decoration: underline;
-  text-underline-offset: .3em;
+.site-nav a { position: relative; }
+/* Active page: a short lime bar that grows from the centre instead of a text underline. */
+.site-nav a::after {
+  content: "";
+  position: absolute;
+  inset-inline: 30%;
+  inset-block-end: 4px;
+  block-size: 2px;
+  border-radius: 2px;
+  background: var(--lime);
+  scale: 0 1;
+  opacity: 0;
+}
+.site-nav a[aria-current]::after { scale: 1 1; opacity: 1; }
+.account-link[aria-current]:not(:has(.header-avatar)) { text-decoration: underline; text-underline-offset: .3em; }
+@media (prefers-reduced-motion: no-preference) {
+  .site-nav a, .account-link { transition: background-color 150ms ease, color 150ms ease, scale 120ms ease; }
+  .site-nav a::after { transition: scale 260ms cubic-bezier(.3, 1.4, .5, 1), opacity 160ms ease; }
+  .site-nav a:active, .account-link:active { scale: .95; }
+  .site-nav a:hover:not([aria-current])::after { scale: .4 1; opacity: .45; }
 }
 .account-link { flex: none; min-inline-size: 44px; min-block-size: 44px; }
 .account-link:has(.header-avatar) { border-radius: 50%; padding: 5px; text-decoration: none; }
@@ -235,6 +252,7 @@ dialog[open]::backdrop {
   }
 }
 .mobile-tab-bar { display: none; }
+.app-bar { display: none; }
 .mobile-tab-indicator { display: none; }
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
   .glass-surface { background: #1b2029; -webkit-backdrop-filter: none; backdrop-filter: none; }
@@ -296,7 +314,51 @@ dialog[open]::backdrop {
     font-size: 93.75%;
     scroll-padding-block: calc(82px + env(safe-area-inset-top)) var(--mobile-dock-space);
   }
-  body { padding-block-end: var(--mobile-dock-space); }
+  body:has(.mobile-tab-bar) { padding-block-end: var(--mobile-dock-space); }
+  .site-header[data-subroute] .header-inner { display: none; }
+  .site-header[data-subroute] {
+    border-bottom-color: color-mix(in srgb, var(--line) 70%, transparent);
+    background: color-mix(in srgb, var(--canvas) 88%, transparent);
+    -webkit-backdrop-filter: blur(18px) saturate(150%);
+    backdrop-filter: blur(18px) saturate(150%);
+  }
+  .app-bar {
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr) 44px;
+    align-items: center;
+    gap: 6px;
+    min-block-size: 56px;
+    padding-inline: max(8px, env(safe-area-inset-left)) max(8px, env(safe-area-inset-right));
+  }
+  .app-bar-button {
+    display: inline-grid;
+    place-items: center;
+    inline-size: 44px;
+    block-size: 44px;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--ink);
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .app-bar-button:active { background: var(--control-hover); }
+  .app-bar-button:focus-visible { outline: 2px solid var(--lime); outline-offset: -2px; }
+  .app-bar-back:dir(rtl) { scale: -1 1; }
+  .app-bar-title {
+    overflow: hidden;
+    font-size: 1rem;
+    font-weight: 800;
+    text-align: center;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    opacity: 0;
+    translate: 0 4px;
+  }
+  .app-bar-title[data-visible] { opacity: 1; translate: none; }
+  @media (prefers-reduced-motion: no-preference) {
+    .app-bar-title { transition: opacity 160ms ease, translate 160ms ease; }
+  }
   .site-header {
     position: sticky;
     inset-block-start: 0;
@@ -350,7 +412,7 @@ dialog[open]::backdrop {
     border: 1px solid #d5fa623b;
     border-radius: 19px;
     background: linear-gradient(150deg, #d5fa6226, #d5fa6210);
-    transition: translate 240ms cubic-bezier(.23,.88,.32,1), opacity 160ms ease;
+    transition: translate 380ms cubic-bezier(.3, 1.35, .45, 1), opacity 160ms ease;
     opacity: 0;
     pointer-events: none;
   }
@@ -377,8 +439,12 @@ dialog[open]::backdrop {
   }
   .mobile-tab svg { flex: none; }
   .mobile-tab[data-selected] { color: var(--lime); }
+  .mobile-tab:active { scale: .9; transition-duration: 80ms; }
+  .mobile-tab span { transition: opacity 160ms ease; }
+  .mobile-tab:not([data-selected]) span { opacity: .82; }
   @media (prefers-reduced-motion: no-preference) {
-    .page-transition { animation: mobile-page-enter 200ms ease-out both; }
+    .mobile-tab[data-selected] svg { animation: tab-icon-pop 420ms cubic-bezier(.3, 1.5, .5, 1); }
+    .page-transition { animation: mobile-page-enter 200ms ease-out backwards; }
   }
   .mobile-tab:focus-visible { outline-offset: -2px; }
   .command-dialog {
@@ -500,3 +566,54 @@ main :is(fieldset, form) { min-inline-size: 0; }
 @media (max-width: 850px) {
   html { scroll-padding-block-start: calc(132px + env(safe-area-inset-top)); }
 }
+
+.offline-page {
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  max-inline-size: 440px;
+  margin: clamp(48px, 16vh, 140px) auto;
+  padding-inline: 20px;
+  text-align: center;
+}
+.offline-page h1 { margin: 0; font-size: clamp(1.6rem, 5vw, 2.2rem); }
+.offline-page p { margin: 0; color: var(--muted); line-height: 1.7; }
+
+/* One surface and motion for every dropdown: Radix selects, comboboxes and pickers. */
+.dropdown-panel {
+  border: 1px solid var(--control-line);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--control-surface) 96%, transparent);
+  color: var(--ink);
+  box-shadow: 0 16px 36px #0009, 0 2px 6px #0005;
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  backdrop-filter: blur(18px) saturate(140%);
+  transform-origin: var(--radix-select-content-transform-origin, top center);
+}
+:root[data-theme="light"] .dropdown-panel { box-shadow: 0 14px 32px #2633122a, 0 2px 6px #26331214; }
+.dropdown-panel [role="option"] { transition: background-color 120ms ease, color 120ms ease; }
+@media (prefers-reduced-motion: no-preference) {
+  .dropdown-panel { animation: dropdown-in 180ms cubic-bezier(.2, .9, .3, 1.1) both; }
+  .dropdown-panel[data-state="closed"] { animation: dropdown-out 120ms ease-in both; }
+  .dropdown-panel[data-side="top"] { --dropdown-shift: 6px; }
+  .dropdown-panel [role="option"]:active { scale: .985; }
+}
+@keyframes dropdown-in { from { opacity: 0; transform: translateY(var(--dropdown-shift, -6px)) scale(.96); } }
+@keyframes dropdown-out { to { opacity: 0; transform: translateY(var(--dropdown-shift, -6px)) scale(.97); } }
+
+@keyframes tab-icon-pop {
+  0% { scale: 1; translate: 0 0; }
+  35% { scale: .78; translate: 0 2px; }
+  70% { scale: 1.14; translate: 0 -2px; }
+  100% { scale: 1; translate: 0 0; }
+}
+
+/* Type rhythm. Latin is set tighter. Persian needs taller lines for dots and descenders, and no tracking,
+   because letter-spacing breaks the joins between Arabic-script letters. */
+body { line-height: 1.6; font-size: 1rem; text-rendering: optimizeLegibility; font-kerning: normal; }
+:root:lang(fa) body { line-height: 1.75; }
+:where(h1, h2, h3, h4) { line-height: 1.2; text-wrap: balance; }
+:root:lang(fa) :where(h1, h2, h3, h4) { line-height: 1.45; }
+:where(p, li, dd, blockquote) { text-wrap: pretty; }
+:where(time, data, .tabular, [data-count]) { font-variant-numeric: tabular-nums; }
+:root:lang(fa) :is(*, *::before, *::after):not(.brand, .brand *, code, pre, kbd, [lang="en"], [lang="en"] *) { letter-spacing: normal !important; }

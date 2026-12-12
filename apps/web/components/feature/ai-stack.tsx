@@ -180,7 +180,7 @@ function Picker({ value, onChange, describedBy, disabled = false, label, catalog
         </button>
       </div>
       {expanded && (
-        <ul id={listId} role="listbox" aria-label={main ? t("Most-used model") : t("Models and agent harnesses")} className={styles.listbox}
+        <ul id={listId} role="listbox" aria-label={main ? t("Most-used model") : t("Models and agent harnesses")} className={`dropdown-panel ${styles.listbox}`}
           onMouseDown={(event) => event.preventDefault()}>
           {options.groups.map((group) => (
             <li key={group.kind} role="presentation" className={styles.group}>

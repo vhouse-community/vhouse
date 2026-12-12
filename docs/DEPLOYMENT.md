@@ -33,6 +33,14 @@ openssl rand -hex 32
 
 Put the generated value in `POSTGRES_PASSWORD` in `deploy/.env`. Set `APP_ORIGIN` to the public HTTPS origin and `CADDY_SITE_ADDRESS` to its hostname. Keep `COOKIE_SECURE` enabled. The hexadecimal password can be used directly in the PostgreSQL connection URL. Keep the environment file on the deployment host.
 
+### Search engines, crawlers and the installable app
+
+The web service uses `APP_ORIGIN` for canonical URLs, `sitemap.xml`, `robots.txt`, `llms.txt`, `llms-full.txt` and the web app manifest. Search engines and AI crawlers may read every public page. Accounts, drafts, messages and editing routes are disallowed.
+
+To verify Google Search Console, add a **URL prefix** property for the public origin and choose the **HTML tag** method. Put the `content` value in `GOOGLE_SITE_VERIFICATION` in the environment file and redeploy. Separate several tokens with commas. After verification, submit `sitemap.xml` under **Sitemaps**. A **Domain** property uses a DNS TXT record instead and needs no deployment.
+
+`public/sw.js` is served without caching so that updates reach installed apps. To change the install screenshots or icons, run `node apps/web/scripts/pwa-assets.mjs` and replace the files in `apps/web/public/pwa/screenshots/`.
+
 ```sh
 docker compose -f compose.fullstack.yaml --env-file deploy/.env up --build -d
 docker compose -f compose.fullstack.yaml --env-file deploy/.env ps -a

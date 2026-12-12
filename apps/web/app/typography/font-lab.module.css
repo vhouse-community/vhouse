@@ -1,0 +1,34 @@
+.lab { display: grid; gap: 24px; padding-block: 32px 64px; }
+.header h1 { margin: 0; font-size: 1.8rem; }
+.header p { margin: 6px 0 16px; color: var(--muted); }
+.controls { display: flex; flex-wrap: wrap; gap: 10px; }
+.sample {
+  display: grid;
+  gap: 14px;
+  padding: clamp(18px, 4vw, 36px);
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  background: var(--surface);
+  font-size: var(--lab-size);
+}
+.sample[lang="fa"] { font-family: var(--lab-fa), var(--lab-en), sans-serif; }
+.sample[lang="en"] { font-family: var(--lab-en), var(--lab-fa), sans-serif; }
+.sample :is(button, .button) { font-family: inherit; }
+.sample bdi[lang="en"] { font-family: var(--lab-en), sans-serif; }
+.sample bdi[lang="fa"] { font-family: var(--lab-fa), sans-serif; }
+.kicker { margin: 0; color: var(--lime); font-size: .82em; font-weight: 700; }
+.display { margin: 0; font-size: clamp(1.9em, 5vw, 3em); font-weight: 820; line-height: 1.25; text-wrap: balance; }
+.sample[lang="en"] .display { letter-spacing: -.025em; line-height: 1.1; }
+.lead { margin: 0; max-inline-size: 60ch; color: var(--muted); font-size: 1.12em; line-height: 1.75; }
+.heading { margin: 8px 0 0; font-size: 1.3em; font-weight: 750; line-height: 1.4; }
+.body { margin: 0; max-inline-size: 68ch; line-height: 1.85; text-wrap: pretty; }
+.sample[lang="en"] .body { line-height: 1.6; }
+.card { display: grid; grid-template-columns: auto 1fr auto; gap: 14px; align-items: start; max-inline-size: 560px; padding: 16px; border: 1px solid var(--control-line); border-radius: 18px; background: var(--canvas); }
+.card h3 { margin: 0; font-size: 1.08em; font-weight: 750; }
+.card p { margin: 4px 0 8px; color: var(--muted); font-size: .92em; line-height: 1.7; }
+.icon { display: grid; place-items: center; inline-size: 48px; block-size: 48px; border-radius: 13px; background: var(--lime); color: #131709; font-size: 1.4em; font-weight: 800; }
+.tags { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.tags li { padding: 2px 9px; border: 1px solid var(--line); border-radius: 999px; color: var(--muted); font-size: .78em; }
+.vote { display: inline-flex; align-items: center; gap: 4px; padding: 6px 10px; border: 1px solid var(--control-line); border-radius: 12px; font-weight: 750; font-variant-numeric: tabular-nums; }
+.row { display: flex; flex-wrap: wrap; gap: 10px; }
+.code { margin: 0; padding: 10px 14px; border-radius: 10px; background: var(--canvas); font: .9em/1.5 var(--mono); overflow-x: auto; }

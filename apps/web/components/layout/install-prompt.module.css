@@ -1,0 +1,53 @@
+.prompt {
+  position: fixed;
+  z-index: 30;
+  inset-inline: max(12px, env(safe-area-inset-left), env(safe-area-inset-right));
+  inset-block-end: calc(16px + env(safe-area-inset-bottom));
+  inline-size: min(460px, calc(100% - 24px));
+  margin-inline: auto;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid var(--control-line);
+  border-radius: 22px;
+  background: color-mix(in srgb, var(--control-surface) 94%, transparent);
+  color: var(--ink);
+  box-shadow: 0 18px 44px #000a;
+  -webkit-backdrop-filter: blur(24px) saturate(150%);
+  backdrop-filter: blur(24px) saturate(150%);
+}
+/* Sit above the floating tab bar on tab routes. */
+/* stylelint-disable-next-line */
+:global(body:has(.mobile-tab-bar)) .prompt { inset-block-end: calc(var(--mobile-dock-space, 0px) + 6px); }
+.icon { inline-size: 48px; block-size: 48px; border-radius: 12px; }
+.copy { min-inline-size: 0; }
+.copy strong { display: block; font-size: .95rem; font-weight: 800; }
+.copy p, .steps { margin: 2px 0 0; color: var(--muted); font-size: .82rem; line-height: 1.45; }
+.steps { padding-inline-start: 1.1em; }
+.steps li { display: list-item; }
+:global(:root:lang(fa)) .steps { list-style-type: persian; }
+.steps svg { vertical-align: -4px; color: var(--ink); }
+.install { min-block-size: 40px; padding-inline: 14px; border-radius: 14px; gap: 6px; }
+.close {
+  display: inline-grid;
+  place-items: center;
+  inline-size: 36px;
+  block-size: 36px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--muted);
+}
+.close:hover { background: var(--control-hover); color: var(--ink); }
+.close:focus-visible { outline: 2px solid var(--lime); outline-offset: 2px; }
+@media (prefers-reduced-motion: no-preference) {
+  .prompt { animation: rise 320ms cubic-bezier(.2, .9, .3, 1.15) both; }
+  .prompt[data-leaving] { animation: sink 200ms ease-in both; }
+  .close, .install { transition: scale 120ms ease, background-color 150ms ease; }
+  .close:active, .install:active { scale: .94; }
+}
+@keyframes rise { from { opacity: 0; translate: 0 24px; scale: .96; } }
+@keyframes sink { to { opacity: 0; translate: 0 24px; scale: .96; } }
+:global(:root[data-theme="light"]) .prompt { box-shadow: 0 14px 36px #26331230; }
