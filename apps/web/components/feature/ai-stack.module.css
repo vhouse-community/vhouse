@@ -96,7 +96,8 @@
   z-index: 6;
   inset-inline: 0;
   inset-block-start: calc(100% + 4px);
-  max-block-size: 300px;
+  max-block-size: min(300px, 40dvh);
+  overscroll-behavior: contain;
   overflow: auto;
   margin: 0;
   padding: 5px;

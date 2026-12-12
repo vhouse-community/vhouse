@@ -12,6 +12,10 @@ test("makers publish, change and clear a project AI setup", async ({ page, conte
   await page.route("**/catalog/ai-tools", (route) => route.fulfill({ json: {
     models: [
       { id: "openai/gpt-5", name: "GPT-5", provider: "OpenAI" },
+      ...Array.from({ length: 10 }, (_, i) => ({ id: `mistral/model-${i}`, name: `Model ${i}` })),
+      { id: "meta/example", name: "Meta example" },
+      { id: "moonshotai/example", name: "Moon example" },
+      { id: "zhipuai/example", name: "Z example" },
       { id: "anthropic/claude", name: "Claude Sonnet", provider: "Anthropic" },
     ],
     harnesses: [{ id: "harness/cli", name: "Example CLI" }],
@@ -22,16 +26,41 @@ test("makers publish, change and clear a project AI setup", async ({ page, conte
   await page.getByLabel("Short description").fill("A setup for testing");
   await page.getByLabel("About the project").fill("Example product with an agent skill.");
   const main = page.getByRole("combobox", { name: "Most-used model" });
+  for (const [alias, name] of [["Kimi", "Moon example"], ["GLM", "Z example"], ["Llama", "Meta example"]]) {
+    await main.fill(alias);
+    await expect(page.getByRole("option", { name }).locator("svg")).toHaveAttribute("fill", "currentColor");
+  }
+  await main.fill("Mistral");
+  const last = page.getByRole("option", { name: "Model 9", exact: true });
+  await expect(last.locator("svg")).toHaveAttribute("fill", "currentColor");
+  for (let i = 0; i < 9; i++) await main.press("ArrowDown");
+  await expect(last).toHaveAttribute("aria-selected", "true");
+  await expect(last).toBeInViewport();
+  await main.press("Enter");
+  await expect(page.getByRole("button", { name: "Clear model" })).toBeVisible();
   await main.fill("ChatGPT");
   await expect(page.getByRole("option", { name: /GPT-5/ }).locator("svg")).toBeVisible();
   await main.press("Enter");
   const other = page.getByRole("combobox", { name: "Other models and agent harnesses" });
   await other.fill("Example CLI");
   await other.press("Enter");
+  await other.press("Backspace");
+  await expect(page.getByRole("button", { name: "Remove Example CLI" })).toBeVisible();
   await other.press("Escape");
   await page.getByRole("button", { name: "Add skill" }).click();
   await page.getByLabel("Skill name").fill("UI review");
   await page.getByLabel("How did you use this skill?").fill("بررسی دسترس‌پذیری");
+  await page.route("**/api/projects", async (route) => {
+    await expect(main).toBeDisabled();
+    await expect(other).toBeDisabled();
+    await expect(page.getByRole("button", { name: "Clear model" })).toBeDisabled();
+    await expect(page.getByRole("button", { name: "Remove Example CLI" })).toBeDisabled();
+    await expect(page.getByRole("button", { name: "Add skill" })).toBeDisabled();
+    await expect(page.getByRole("button", { name: "Remove skill" })).toBeDisabled();
+    await expect(page.getByLabel("Skill name")).toBeDisabled();
+    await expect(page.getByLabel("How did you use this skill?")).toBeDisabled();
+    await route.continue();
+  }, { times: 1 });
   await page.getByRole("button", { name: "Publish project" }).click();
   const setup = page.getByRole("region", { name: "AI setup" });
   await expect(setup).toContainText("GPT-5");

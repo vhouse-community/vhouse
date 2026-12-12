@@ -6,7 +6,8 @@ import { useTranslator } from "../ui/locale-provider";
 import { normalizeSearch, useResource } from "./shared";
 import type { AiTool, AiToolKind, ProjectAiTool } from "../../lib/types";
 import { aiToolKindLabels } from "../../lib/types";
-import { RiClaudeFill, RiCopilotFill, RiDeepseekFill, RiGeminiFill, RiGrokAiFill, RiMetaFill, RiOpenaiFill, RiPerplexityFill, RiQwenAiFill } from "react-icons/ri";
+import { RiClaudeFill, RiCopilotFill, RiDeepseekFill, RiGeminiFill, RiGrokAiFill, RiMetaFill, RiOpenaiFill, RiPerplexityFill, RiQwenAiFill, RiZhipuAiFill } from "react-icons/ri";
+import { SiMistralai, SiMoonshotai } from "react-icons/si";
 import styles from "./ai-stack.module.css";
 
 type CatalogTool = { id: string; name: string; provider?: string };
@@ -27,12 +28,18 @@ const brands = [
   [/gpt|openai|codex/i, RiOpenaiFill, "ChatGPT OpenAI"],
   [/qwen|alibaba/i, RiQwenAiFill, "Qwen Alibaba"],
   [/grok|xai/i, RiGrokAiFill, "Grok xAI"],
-  [/llama|meta-llama/i, RiMetaFill, "Llama Meta"],
+  [/llama|^meta\//i, RiMetaFill, "Llama Meta Meta-Llama"],
+  [/zhipu|\bglm/i, RiZhipuAiFill, "GLM Zhipu AI ZhipuAI Z.ai"],
+  [/moonshot|\bkimi/i, SiMoonshotai, "Kimi Moonshot AI MoonshotAI"],
+  [/mistral|mixtral/i, SiMistralai, "Mistral AI MistralAI Mixtral"],
   [/perplexity|sonar/i, RiPerplexityFill, "Perplexity"],
 ] as const;
 
 function brand(tool: CatalogTool) {
-  return brands.find(([pattern]) => pattern.test(`${tool.id} ${tool.name} ${tool.provider ?? ""}`));
+  // Providers can also host models from other families.
+  const prefix = tool.id.split("/", 1)[0];
+  return brands.find(([pattern]) => pattern.test(`${prefix}/`))
+    ?? brands.find(([pattern]) => pattern.test(`${tool.id} ${tool.name} ${tool.provider ?? ""}`));
 }
 
 function ToolIcon({ tool, kind }: { tool: CatalogTool; kind: AiToolKind }) {
@@ -75,13 +82,15 @@ function Picker({ value, onChange, describedBy, disabled = false, label, catalog
   const optionId = (index: number) => `${baseId}-option-${index}`;
   const full = value.length >= limit;
 
+  const expanded = open && !full && !disabled;
+
   const options = useMemo(() => {
     const needle = normalizeSearch(query);
     const chosen = new Set(value.map((tool) => tool.id));
-    const matches = (tool: CatalogTool) => tool.id !== exclude && !chosen.has(tool.id) && (!needle || normalizeSearch(`${tool.name} ${tool.provider ?? ""} ${brand(tool)?.[2] ?? ""}`).includes(needle));
+    const matches = (tool: CatalogTool) => tool.id !== exclude && !chosen.has(tool.id) && (!needle || normalizeSearch(`${tool.id} ${tool.name} ${tool.provider ?? ""} ${brand(tool)?.[2] ?? ""}`).includes(needle));
     const groups = [
-      { kind: "model" as const, label: "Models", items: (catalog.data?.models ?? []).filter(matches).slice(0, needle ? 8 : 6) },
-      { kind: "harness" as const, label: "Agent harnesses", items: (main ? [] : catalog.data?.harnesses ?? []).filter(matches).slice(0, needle ? 8 : 6) },
+      { kind: "model" as const, label: "Models", items: (catalog.data?.models ?? []).filter(matches).slice(0, needle ? undefined : 6) },
+      { kind: "harness" as const, label: "Agent harnesses", items: (main ? [] : catalog.data?.harnesses ?? []).filter(matches).slice(0, needle ? undefined : 6) },
     ].filter((group) => group.items.length).map((group) => ({ ...group, start: 0 }));
     let index = 0;
     for (const group of groups) {
@@ -98,7 +107,7 @@ function Picker({ value, onChange, describedBy, disabled = false, label, catalog
   }, [catalog.data, query, value, full, main, exclude]);
 
   function add(tool: { id: string; name: string; kind: AiToolKind }) {
-    if (full || value.some((item) => item.id === tool.id)) return;
+    if (disabled || full || value.some((item) => item.id === tool.id)) return;
     onChange([...value, { id: tool.id, name: tool.name, kind: toolKind(tool.kind) }]);
     setQuery("");
     setActive(0);
@@ -114,7 +123,7 @@ function Picker({ value, onChange, describedBy, disabled = false, label, catalog
   const current = count ? Math.min(active, count - 1) : -1;
 
   function onKeyDown(event: KeyboardEvent<HTMLInputElement>) {
-    if (event.nativeEvent.isComposing) return;
+    if (disabled || event.nativeEvent.isComposing) return;
     if (event.key === "ArrowDown") {
       event.preventDefault();
       setOpen(true);
@@ -128,15 +137,13 @@ function Picker({ value, onChange, describedBy, disabled = false, label, catalog
       if (current >= 0) add(options.flat[current] ?? options.custom!);
     } else if (event.key === "Escape") {
       setOpen(false);
-    } else if (event.key === "Backspace" && !query && value.length) {
-      remove(value[value.length - 1].id);
     }
   }
 
   useEffect(() => {
     const id = input.current?.getAttribute("aria-activedescendant");
     if (id) document.getElementById(id)?.scrollIntoView({ block: "nearest" });
-  }, [open, current, query]);
+  }, [expanded, current, query]);
 
   return (
     <div className={styles.picker} data-disabled={disabled || undefined}
@@ -158,8 +165,8 @@ function Picker({ value, onChange, describedBy, disabled = false, label, catalog
       )}
       <div className={styles.combo}>
         <Search size={15} aria-hidden />
-        <input ref={input} role="combobox" aria-expanded={open && !full} aria-controls={open && !full ? listId : undefined} aria-autocomplete="list"
-          aria-activedescendant={open && !full && current >= 0 ? optionId(current) : undefined}
+        <input ref={input} role="combobox" aria-expanded={expanded} aria-controls={expanded ? listId : undefined} aria-autocomplete="list"
+          aria-activedescendant={expanded && current >= 0 ? optionId(current) : undefined}
           aria-describedby={describedBy}
           aria-label={label ?? t("AI models and agent harnesses")}
           maxLength={80} value={query} disabled={disabled || full}
@@ -172,7 +179,7 @@ function Picker({ value, onChange, describedBy, disabled = false, label, catalog
           <RefreshCw size={13} aria-hidden />
         </button>
       </div>
-      {open && !full && (
+      {expanded && (
         <ul id={listId} role="listbox" aria-label={main ? t("Most-used model") : t("Models and agent harnesses")} className={styles.listbox}
           onMouseDown={(event) => event.preventDefault()}>
           {options.groups.map((group) => (
@@ -252,7 +259,7 @@ export function ProjectSetupEditor({ value, onChange, disabled }: {
       <strong>{t("Most-used model")}</strong>
       {primary && <div className={styles.main}>
         <ToolIcon tool={primary} kind="model" /><bdi>{primary.name}</bdi>
-        <button type="button" onClick={() => remove(primary.id)}>{t("Clear model")}</button>
+        <button type="button" disabled={disabled} onClick={() => remove(primary.id)}>{t("Clear model")}</button>
       </div>}
       <Picker main catalog={catalog} value={[]} label={t("Most-used model")} disabled={disabled}
         limit={available + Number(!!primary)}
@@ -270,19 +277,19 @@ export function ProjectSetupEditor({ value, onChange, disabled }: {
         <div className={styles.skill} key={skill.id}>
           <div className={styles.row}>
             <label>{t("Skill name")}
-              <input dir="auto" required pattern=".*\S.*" maxLength={80} value={skill.name}
+              <input disabled={disabled} dir="auto" required pattern=".*\S.*" maxLength={80} value={skill.name}
                 onChange={(event) => onChange(value.map((item) => item === skill ? { ...skill, name: event.target.value } : item))} />
             </label>
-            <button type="button" aria-label={t("Remove skill")} onClick={() => remove(skill.id)}><X size={17} aria-hidden /></button>
+            <button type="button" disabled={disabled} aria-label={t("Remove skill")} onClick={() => remove(skill.id)}><X size={17} aria-hidden /></button>
           </div>
           <label>{t("How did you use this skill?")}
-            <textarea dir="auto" rows={2} maxLength={600} value={skill.notes ?? ""}
+            <textarea disabled={disabled} dir="auto" rows={2} maxLength={600} value={skill.notes ?? ""}
               placeholder={t("For example, review pull requests for accessibility issues.")}
               onChange={(event) => onChange(value.map((item) => item === skill ? { ...skill, notes: event.target.value } : item))} />
           </label>
         </div>
       ))}
-      <button type="button" className={styles.add} disabled={!available}
+      <button type="button" className={styles.add} disabled={disabled || !available}
         onClick={() => onChange([...value, { id: `skill/${crypto.getRandomValues(new Uint32Array(3)).join("-")}`, name: "", kind: "skill" }])}>
         <Plus size={16} aria-hidden />{t("Add skill")}
       </button>
