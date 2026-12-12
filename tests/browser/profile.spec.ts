@@ -1,4 +1,5 @@
 import { expect, test, type Route } from "@playwright/test";
+import { DatabaseSync } from "node:sqlite";
 import { resolve } from "node:path";
 
 const profilePath = "/profile/edit";
@@ -24,10 +25,19 @@ test("a maker can retry a profile save and see the changes publicly", async ({ p
     name: "سازندهٔ آزمایشی",
     handle: "profile-browser-maker",
     email: "profile-browser-maker@example.test",
-    password: "Example-password-2026",
+    password: "ShipIR-demo-2026",
   };
-  const registration = await page.request.post("/api/auth/register", { data: account });
-  expect(registration.status()).toBe(201);
+  // Give this test a separate maker without sending a verification email.
+  const db = new DatabaseSync(new URL(process.env.VHOUSE_TEST_DATABASE!));
+  try {
+    db.prepare(`INSERT INTO "User" (id, name, handle, email, passwordHash)
+      SELECT ?, ?, ?, ?, passwordHash FROM "User" WHERE email = 'maker@shipir.local'`)
+      .run(account.handle, account.name, account.handle, account.email);
+  } finally {
+    db.close();
+  }
+  const session = await page.request.post("/api/auth/login", { data: { email: account.email, password: account.password } });
+  expect(session.status()).toBe(200);
 
   const invalidName = await page.request.patch(profileApi, { data: { name: "  " } });
   expect(invalidName.status()).toBe(400);
@@ -51,7 +61,8 @@ test("a maker can retry a profile save and see the changes publicly", async ({ p
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
 
   const updatedProfile = {
-    skills: "", lookingFor: "", availability: "not_looking", contactUrl: "",
+    skills: "", lookingFor: "", availability: "not_looking", contactUrl: "https://example.test/contact",
+    socialLinks: { github: "https://github.com/maker", telegram: "https://t.me/maker" },
     aiStack: [], avatarMimeType: "image/webp",
     name: "نام تازهٔ سازنده",
     handle: account.handle,
@@ -59,6 +70,9 @@ test("a maker can retry a profile save and see the changes publicly", async ({ p
   };
   await name.fill(` ${updatedProfile.name} `);
   await bio.fill(updatedProfile.bio);
+  await main.getByLabel("Public contact link").fill(updatedProfile.contactUrl);
+  await main.getByLabel("GitHub", { exact: true }).fill(updatedProfile.socialLinks.github);
+  await main.getByLabel("Telegram", { exact: true }).fill(updatedProfile.socialLinks.telegram);
   await main.locator('input[type="file"]').setInputFiles(resolve("apps/web/public/demo/ali.webp"));
   await expect(main.getByRole("button", { name: "Remove photo" })).toBeVisible();
 
@@ -91,15 +105,27 @@ test("a maker can retry a profile save and see the changes publicly", async ({ p
   await expect(page).toHaveURL(`/builders/${account.handle}`);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(updatedProfile.name);
   await expect(page.getByText(updatedProfile.bio, { exact: true })).toBeVisible();
+  const links = main.getByRole("navigation", { name: "Public social links" });
+  await expect(links.getByRole("link")).toHaveCount(2);
+  await expect(links.getByRole("link", { name: "GitHub" })).toHaveAttribute("href", updatedProfile.socialLinks.github);
+  await expect(links.getByRole("link", { name: "Telegram" })).toHaveAttribute("href", updatedProfile.socialLinks.telegram);
+  await expect(main.getByRole("link", { name: "Contact", exact: true })).toHaveAttribute("href", updatedProfile.contactUrl);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
   const portrait = main.locator('header img[src$="/avatar"]');
   await expect.poll(() => portrait.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
+
+  await main.getByRole("link", { name: "Edit profile" }).click();
+  await expect(main.getByLabel("GitHub", { exact: true })).toHaveValue(updatedProfile.socialLinks.github);
+  await main.getByLabel("GitHub", { exact: true }).clear();
+  await save.click();
+  await expect(main.getByRole("status")).toHaveText("Profile saved.");
 
   const newHandle = "profile-browser-renamed";
   const partialUpdate = await page.request.patch(profileApi, {
     data: { bio: "", handle: newHandle, email: "discard-this-email@example.test" },
   });
   expect(partialUpdate.status()).toBe(200);
-  expect(await partialUpdate.json()).toEqual({ ...updatedProfile, handle: newHandle, bio: "" });
+  expect(await partialUpdate.json()).toEqual({ ...updatedProfile, socialLinks: { telegram: updatedProfile.socialLinks.telegram }, handle: newHandle, bio: "" });
   const login = await request.post("/api/auth/login", { data: { email: account.email, password: account.password } });
   expect(login.status()).toBe(200);
 });

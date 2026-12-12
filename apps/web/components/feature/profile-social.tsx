@@ -1,6 +1,7 @@
 "use client";
 
 import { ArrowUpRight, MessageSquare, UserPlus } from "lucide-react";
+import { FaGithub, FaLinkedin, FaTelegram, FaXTwitter } from "react-icons/fa6";
 import Link from "next/link";
 import { Popover } from "radix-ui";
 import { useState, type ReactNode } from "react";
@@ -9,13 +10,22 @@ import type { Maker } from "../../lib/types";
 import { useFormats, useTranslator } from "../ui/locale-provider";
 import { isApiStatus, LoadError, MakerAvatar, Status, useResource } from "./shared";
 import styles from "./makers.module.css";
+import links from "./profile-links.module.css";
+
+export const platforms = [
+  { key: "github", name: "GitHub", example: "https://github.com/username", Icon: FaGithub },
+  { key: "linkedin", name: "LinkedIn", example: "https://www.linkedin.com/in/username", Icon: FaLinkedin },
+  { key: "x", name: "X", example: "https://x.com/username", Icon: FaXTwitter },
+  { key: "telegram", name: "Telegram", example: "https://t.me/username", Icon: FaTelegram },
+] as const;
 
 type Network = { followers: Maker[]; following: Maker[]; followed: boolean; self: boolean };
 
-export function ProfileSocial({ handle, viewer, contactUrl, ownActions }: {
+export function ProfileSocial({ handle, viewer, contactUrl, socialLinks, ownActions }: {
   handle: string;
   viewer?: Maker | null;
   contactUrl?: string;
+  socialLinks?: Maker["socialLinks"];
   ownActions?: ReactNode;
 }) {
   const t = useTranslator();
@@ -54,6 +64,15 @@ export function ProfileSocial({ handle, viewer, contactUrl, ownActions }: {
 
   return (
     <div className={styles.profileSocial}>
+      {socialLinks && platforms.some(({ key }) => socialLinks[key]) && (
+        <nav className={links.row} aria-label={t("Public social links")}>
+          {platforms.map(({ key, name, Icon }) => socialLinks[key] && (
+            <a key={key} href={socialLinks[key]} target="_blank" rel="noopener noreferrer" dir="ltr">
+              <Icon size={17} aria-hidden />{name}
+            </a>
+          ))}
+        </nav>
+      )}
       {data && <div className={styles.networkStats}>
         <NetworkList label={t("Followers")} makers={followers} />
         <NetworkList label={t("Following")} makers={data.following} />

@@ -133,7 +133,7 @@ export function MakerDetail({ handle, initialMaker }: { handle: string; initialM
           </div>
           {available && <span className={featureStyles.availabilityBadge}>{t(availabilityLabels[available])}</span>}
           {maker.bio && <p className={styles.profileBio} dir={textDirection(maker.bio)}>{maker.bio}</p>}
-          <ProfileSocial handle={handle} viewer={session.data} contactUrl={maker.contactUrl}
+          <ProfileSocial handle={handle} viewer={session.data} contactUrl={maker.contactUrl} socialLinks={maker.socialLinks}
             ownActions={ownProfile && <>
               <Link className="button primary" href="/profile/edit"><Pencil size={16} aria-hidden />{t("Edit profile")}</Link>
               <Link className="button" href="/submit">{t("List a product")}</Link>

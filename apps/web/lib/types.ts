@@ -38,6 +38,7 @@ export interface Maker {
   lookingFor?: string;
   availability?: Availability;
   contactUrl?: string;
+  socialLinks?: Partial<Record<"github" | "linkedin" | "x" | "telegram", string>>;
   aiStack?: AiTool[];
   avatarMimeType?: string | null;
   name: string;
