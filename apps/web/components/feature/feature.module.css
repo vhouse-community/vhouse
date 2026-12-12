@@ -125,7 +125,7 @@
   flex-direction: column;
   min-inline-size: 0;
   padding: 16px clamp(13px, 1.4vw, 18px) 9px;
-  gap: 13px;
+  gap: 10px;
   border-block-start: 2px solid color-mix(in srgb, var(--stage) 68%, var(--line));
   background: linear-gradient(color-mix(in srgb, var(--stage) 7%, transparent), transparent 55%);
 }
@@ -157,12 +157,25 @@
   -webkit-line-clamp: 2;
 }
 .cardHeading :is(h2, h3) { font-weight: 800; }
-.card .tags { gap: 5px; }
-.card .tags span { max-inline-size: 100%; padding: 2px 6px; font-size: .72rem; color: var(--muted); }
-
-.cardMetadata { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 9px; }
-.cardSignals { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 8px; }
-.cardMetadata .stage { font-size: .78rem; font-weight: 700; color: var(--stage); }
+.card:dir(rtl) :is(.cardHeading h2, .cardHeading h3, .cardHeading p, .projectMaker strong) { text-align: right; }
+.card:dir(ltr) :is(.cardHeading h2, .cardHeading h3, .cardHeading p, .projectMaker strong) { text-align: left; }
+.card .tags { gap: 5px 12px; color: var(--muted); }
+.card .tags > span { max-inline-size: 100%; padding: 0; border: 0; background: none; font-size: .75rem; }
+.card .tags a {
+  display: inline-grid;
+  place-items: center;
+  min-inline-size: 44px;
+  min-block-size: 44px;
+  margin-block: -10px;
+  color: var(--ink);
+  font-size: .8rem;
+  font-weight: 700;
+}
+.card .tags a:hover { text-decoration: underline; }
+.tags[id] { scroll-margin-block-start: 9rem; }
+.cardSignals { container-type: inline-size; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+.cardSignals .stage { font-size: .78rem; font-weight: 700; color: var(--stage); }
+.cardAction:dir(rtl) :global(.lucide-arrow-up-right) { scale: -1 1; }
 
 .cardFooter {
   margin-block-start: auto;
@@ -186,7 +199,8 @@
 }
 .projectOwners > li { min-inline-size: 0; }
 .cardFooter > .projectMaker { flex: 1; min-inline-size: 0; min-block-size: 44px; }
-.cardFooter .makerInitial { width: 32px; height: 32px; flex-basis: 32px; border-radius: 50%; }
+.cardFooter .makerInitial { width: 28px; height: 28px; flex-basis: 28px; border-radius: 50%; }
+.cardFooter .projectMaker small { display: none; }
 .cardFooter:has(> .ownerTrigger) { flex-wrap: wrap; }
 .cardFooter > .ownerTrigger { margin-inline-end: auto; }
 .cardFooter > .projectMaker :is(strong, small) {
@@ -318,16 +332,16 @@
   font-variant-numeric: tabular-nums;
   line-height: 1.15;
 }
-.cardHeading .vote { flex-direction: column; gap: 3px; min-block-size: 58px; }
-.vote svg { color: var(--lime); }
+.cardHeading .vote { flex-direction: column; gap: 0; min-inline-size: 52px; min-block-size: 56px; padding: 4px 8px 7px; background: var(--ink); color: var(--canvas); border-color: transparent; }
+.vote svg { color: inherit; }
 .vote strong { font-size: 1.05rem; font-weight: 800; }
 .vote:focus-visible { outline: 2px solid var(--lime); outline-offset: 3px; }
 .vote[aria-busy="true"] { cursor: progress; }
 .vote:hover:not([aria-disabled="true"]) { border-color: var(--lime); }
 .vote[aria-pressed="true"] {
-  border-color: var(--lime);
-  color: var(--lime);
-  background: color-mix(in srgb, var(--lime) 18%, var(--surface));
+  border-color: light-dark(#739321, #d5fa62);
+  color: #172004;
+  background: #d5fa62;
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -905,15 +919,13 @@
 :global([data-theme="light"]) .projectKind[data-kind="web"] { color: #126779; }
 :global([data-theme="light"]) .projectKind[data-kind="mobile"] { color: #456a23; }
 :global([data-theme="light"]) .projectKind[data-kind="game"] { color: #96500b; }
-:global([data-theme="light"]) :is(.tags span, .commentAvatar) { background: var(--control-hover); border-color: var(--line); }
+:global([data-theme="light"]) :is(.tags[id] > span, .commentAvatar) { background: var(--control-hover); border-color: var(--line); }
 :global([data-theme="light"]) .tags svg { color: var(--muted); }
 :global([data-theme="light"]) .avatar { background: #ede5f8; color: var(--violet); }
 :global([data-theme="light"]) .openSource { background: #e0efe6; color: #226442; }
 :global([data-theme="light"]) .error { color: var(--orange); }
 :global([data-theme="light"]) .makerInitial { background: var(--control-hover); border-color: var(--line); color: var(--project-accent, var(--ink)); }
 /* Preserve interaction feedback above the light surface overrides. */
-:global([data-theme="light"]) .vote[aria-pressed="true"] { border-color: var(--lime); color: var(--lime); background: #e8f4c6; }
-
 /* Keep form headings and fields on the same readable column. */
 .page.narrowPage { max-inline-size: 760px; }
 .heading > div { max-inline-size: 100%; }

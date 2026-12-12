@@ -7,18 +7,17 @@ import { AgentHint } from "./agent-hint";
 import { agentTaskForPath, type AgentTask } from "../../lib/agent-tasks";
 import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
-import { ArrowLeft, ArrowUpRight, ChevronDown, FlaskConical, Hammer, Lightbulb, Radio, TrendingUp, Code2, Gamepad2, Globe, LoaderCircle, Smartphone } from "lucide-react";
+import { ArrowLeft, ArrowUpRight, Check, ChevronUp, MessageCircle, Trophy, ChevronDown, FlaskConical, Hammer, Lightbulb, Radio, TrendingUp, Code2, Gamepad2, Globe, LoaderCircle, Smartphone } from "lucide-react";
 import { Popover } from "radix-ui";
 import { demoAvatar } from "../../lib/demo-projects";
 import { DemoCardStats } from "./project-demo";
 import { hasProjectEstimates, ProjectEstimates } from "./project-estimates";
-import { PiArrowFatUp, PiArrowFatUpFill } from "react-icons/pi";
 import { api } from "../../lib/api";
 import { getProjectLevel } from "../../lib/project-ranking";
 import { categoryLabels, projectKindLabels, projectOwners, stageLabels, type Project } from "../../lib/types";
 import { ProjectGallery } from "./project-gallery";
 import { TechIcon } from "./tech-icon";
-import { ProjectRank } from "../ranking/project-rank";
+import { CardRank } from "../ranking/project-rank";
 import rankStyles from "../ranking/ranking.module.css";
 import styles from "./feature.module.css";
 
@@ -97,9 +96,19 @@ export function normalizeSearch(value: string) {
   return value.toLowerCase().replaceAll("ي", "ی").replaceAll("ك", "ک").replace(/[\u200c\s]+/g, " ").trim();
 }
 
-export function Tags({ tags }: { tags: string[] }) {
+export function Tags({ tags, projectHref }: { tags: string[]; projectHref?: string }) {
   const t = useTranslator();
-  return <div className={styles.tags} role="group" aria-label={t("Technologies used")}>{tags.map((tag, index) => <span key={`${tag}-${index}`}><TechIcon name={tag} /><bdi>{tag}</bdi></span>)}</div>;
+  const { formatNumber } = useFormats();
+  const visible = projectHref && tags.length > 3 ? tags.slice(0, 2) : tags;
+  return (
+    <div id={projectHref ? undefined : "technologies"} className={styles.tags} role="group" aria-label={t("Technologies used")}>
+      {visible.map((tag, index) => <span key={`${tag}-${index}`}><TechIcon name={tag} /><bdi>{tag}</bdi></span>)}
+      {visible.length < tags.length && <Link href={`${projectHref}#technologies`}>
+        <bdi dir="ltr">+{formatNumber(tags.length - visible.length)}</bdi>
+        <span className={rankStyles.visuallyHidden}>{t("Technology stack")}</span>
+      </Link>}
+    </div>
+  );
 }
 
 export function MakerLink({ maker }: { maker: Project["maker"] }) {
@@ -219,8 +228,8 @@ export function Vote({ project, className, onVote }: {
         onClick={toggle}
       >
         {pending ? <LoaderCircle aria-hidden size={21} /> : result.voted
-          ? <PiArrowFatUpFill aria-hidden size={21} />
-          : <PiArrowFatUp aria-hidden size={21} />}
+          ? <Check aria-hidden size={23} strokeWidth={3} />
+          : <ChevronUp aria-hidden size={23} strokeWidth={3.5} />}
         <strong aria-live="polite">{formatNumber(result.votes)}</strong>
       </button>
       {failed && <Status error>{t("Could not record your vote. Try again.")}</Status>}
@@ -268,21 +277,19 @@ export function ProjectCard({ project, rank, hot, weekly, monthlyWinner, heading
         </div>
         {hasProjectEstimates(project) ? <ProjectEstimates project={project} compact /> : <DemoCardStats project={project} />}
         <div className={styles.cardSignals}>
-          <div className={styles.cardMetadata}>
-            <span className={styles.stage}><StageIcon size={14} aria-hidden />{t(stageLabels[project.stage])}</span>
-            {monthlyWinner && <span className={rankStyles.monthlyMark} title={t("Most votes among projects launched this month")}>
-              <bdi dir="ltr">#1</bdi><small>{t("Top this month")}</small>
-            </span>}
-          </div>
-          <ProjectRank votes={current.votes} rank={rank} hot={hot} weekly={weekly} />
+          <span className={styles.stage}><StageIcon size={14} aria-hidden />{t(stageLabels[project.stage])}</span>
+          {monthlyWinner && <span className={rankStyles.monthlyMark} title={t("Most votes among projects launched this month")}>
+            <Trophy size={14} aria-hidden /><bdi dir="ltr">#1</bdi><small>{t("Top this month")}</small>
+          </span>}
+          <CardRank votes={current.votes} rank={rank} hot={hot && !monthlyWinner} weekly={weekly} />
         </div>
-        {project.tags.length > 0 && <Tags tags={project.tags} />}
+        {project.tags.length > 0 && <Tags tags={project.tags} projectHref={href} />}
         <div className={styles.cardFooter}>
           <ProjectOwners project={project} />
           {project.website ? <a className={styles.cardAction} href={project.website} target="_blank" rel="noopener noreferrer"
             aria-label={t("Visit {name} website", { name: project.name })}>
-            {t("Visit website")} <ArrowUpRight size={14} aria-hidden />
-          </a> : <Link className={styles.cardAction} href={`${href}#comments`}>{t("Leave a comment")} <ArrowUpRight size={14} aria-hidden /></Link>}
+            {t("Visit website")} <ArrowUpRight size={17} aria-hidden />
+          </a> : <Link className={styles.cardAction} href={`${href}#comments`}>{t("Leave a comment")} <MessageCircle size={17} aria-hidden /></Link>}
         </div>
       </div>
     </article>

@@ -1,9 +1,10 @@
 "use client";
 
 import { useFormats, useTranslator } from "../ui/locale-provider";
+import { Flame, Medal } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { motion, useAnimationControls, useReducedMotion } from "motion/react";
-import { PiCrownSimpleFill, PiMedalFill, PiFireFill, PiLightningFill, PiPlantFill, PiRocketLaunchFill } from "react-icons/pi";
+import { PiCrownSimpleFill, PiMedalFill, PiLightningFill, PiPlantFill, PiRocketLaunchFill } from "react-icons/pi";
 import { getProjectLevel } from "../../lib/project-ranking";
 
 import styles from "./ranking.module.css";
@@ -18,12 +19,26 @@ const tierMotion = [
 
 const tierIcons = [PiPlantFill, PiLightningFill, PiMedalFill, PiRocketLaunchFill, PiCrownSimpleFill] as const;
 
-export function ProjectRank({ votes, rank, hot, weekly }: {
+export function CardRank({ votes, rank, hot, weekly }: {
   votes: number;
   rank?: number;
   hot?: boolean;
   weekly?: boolean;
 }) {
+  const { formatNumber } = useFormats();
+  const t = useTranslator();
+  const tier = getProjectLevel(votes);
+  return (
+    <span className={styles.compactRank} aria-live="polite">
+      <Medal size={15} aria-hidden />
+      {rank !== undefined && <span><span className={styles.rankLabel}>{t("Rank")} </span>{weekly ? t("Weekly") : t("Overall")} <bdi>{formatNumber(rank)}</bdi></span>}
+      <span className={rank !== undefined ? styles.visuallyHidden : undefined}>{t(tier.name)} · {t("Level")} {formatNumber(tier.level)}</span>
+      {hot && <span title={t("Trending")}><Flame size={15} aria-hidden /><span className={styles.visuallyHidden}>{t("Trending")}</span></span>}
+    </span>
+  );
+}
+
+export function ProjectRank({ votes }: { votes: number }) {
   const { formatNumber } = useFormats();
   const t = useTranslator();
   const tier = getProjectLevel(votes);
@@ -54,8 +69,6 @@ export function ProjectRank({ votes, rank, hot, weekly }: {
       <span className={styles.tierSteps} aria-hidden="true">
         {Array.from({ length: 5 }, (_, index) => <i key={index} data-active={index < tier.level || undefined} />)}
       </span>
-      {rank !== undefined && <span className={styles.rank}>{t("Rank")} {weekly ? t("Weekly") : t("Overall")} <bdi>{formatNumber(rank)}</bdi></span>}
-      {hot && <span className={styles.hot} title={t("Trending")}><PiFireFill size={18} aria-hidden /><span className={styles.visuallyHidden}>{t("Trending")}</span></span>}
     </div>
   );
 }

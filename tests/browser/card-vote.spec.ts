@@ -23,6 +23,7 @@ test("project card preserves a failed vote, retries and removes the vote", async
   ))).toBe(true);
   const vote = card.getByRole("button", { name: /^Vote for / });
   await expect(vote).toHaveAttribute("aria-pressed", "false");
+  await expect(vote.locator(".lucide-chevron-up")).toBeVisible();
   const count = await vote.innerText();
   const release = Promise.withResolvers<void>();
   await page.route("**/api/projects/*/vote", async route => {
@@ -41,6 +42,8 @@ test("project card preserves a failed vote, retries and removes the vote", async
   await expect(vote).toBeFocused();
   await vote.press("Enter");
   await expect(vote).toHaveAttribute("aria-pressed", "true");
+  await expect(vote.locator(".lucide-check")).toBeVisible();
+  await expect(vote).toHaveCSS("background-color", "rgb(213, 250, 98)");
   await expect(vote).toHaveText((Number(count.replaceAll(",", "")) + 1).toLocaleString("en-US"));
   await expect(card.getByRole("alert")).toHaveCount(0);
   await card.screenshot({ path: testInfo.outputPath("desktop-en.png"), animations: "disabled" });
@@ -49,13 +52,29 @@ test("project card preserves a failed vote, retries and removes the vote", async
   await expect(vote).toHaveText(count);
 
   await context.addCookies([{ name: "vhouse-locale", value: "fa", url: baseURL! }]);
-  await page.setViewportSize({ width: 360, height: 800 });
+  await page.setViewportSize({ width: 320, height: 800 });
   await page.evaluate(() => localStorage.setItem("vhouse:theme", "dark"));
   await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.route("**/api/projects", route => route.fulfill({ json: [{
+    name: "Rang", slug: "building", tagline: "A shared workspace", stage: "building", category: "dev",
+    website: "https://example.com", maker: { name: "Mina", handle: "mina" }, votes: 3, voted: false,
+    tags: ["React", "TypeScript", "Node.js", "Python", "Go"], createdAt: "2026-10-01T12:00:00Z",
+    images: [{ url: "/demo/studio.webp", kind: "web" }, { url: "/demo/workspace.webp", kind: "web" }],
+  }] }));
   await page.reload();
   await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
   const mobileVote = card.locator("button[aria-pressed][aria-busy]");
   await expect(mobileVote).toHaveAttribute("aria-pressed", "false");
+  await expect(mobileVote.locator(".lucide-chevron-up")).toHaveCSS("scale", "none");
+  await expect(card.locator("a[target=_blank] svg")).toHaveCSS("scale", "-1 1");
+  const heading = card.getByRole("heading").first();
+  await expect(card.locator('a[href="/projects/building#technologies"]')).toContainText("+۳");
+  for (const arrow of ["left", "right"]) {
+    await expect(card.locator(`button .lucide-arrow-${arrow}`)).toHaveCSS("scale", "-1 1");
+  }
+  await expect(heading).toHaveCSS("direction", "ltr");
+  await expect(heading).toHaveCSS("text-align", "right");
+  expect((await mobileVote.boundingBox())!.x).toBeLessThan((await heading.boundingBox())!.x);
   await mobileVote.hover();
   await page.mouse.down();
   await expect(mobileVote).toHaveCSS("scale", "none");
