@@ -7,7 +7,7 @@ import { AgentHint } from "./agent-hint";
 import { agentTaskForPath, type AgentTask } from "../../lib/agent-tasks";
 import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
-import { ArrowLeft, ArrowUpRight, ChevronDown, CircleDot, Code2, Gamepad2, Globe, LoaderCircle, Smartphone } from "lucide-react";
+import { ArrowLeft, ArrowUpRight, ChevronDown, FlaskConical, Hammer, Lightbulb, Radio, TrendingUp, Code2, Gamepad2, Globe, LoaderCircle, Smartphone } from "lucide-react";
 import { Popover } from "radix-ui";
 import { demoAvatar } from "../../lib/demo-projects";
 import { DemoCardStats } from "./project-demo";
@@ -185,6 +185,7 @@ export function Vote({ project, className, onVote }: {
   const [failed, setFailed] = useState(false);
 
   async function toggle() {
+    if (pending) return;
     setPending(true);
     setFailed(false);
     try {
@@ -213,7 +214,7 @@ export function Vote({ project, className, onVote }: {
         aria-label={t("Vote for {name}, {count} votes", { name: project.name, count: formatNumber(result.votes) })}
         aria-pressed={result.voted}
         aria-busy={pending}
-        disabled={pending}
+        aria-disabled={pending}
         data-confirmed={savedVote && !pending && !failed || undefined}
         onClick={toggle}
       >
@@ -226,6 +227,15 @@ export function Vote({ project, className, onVote }: {
     </div>
   );
 }
+
+const stageIcons = {
+  idea: Lightbulb,
+  building: Hammer,
+  beta: FlaskConical,
+  live: Radio,
+  growing: TrendingUp,
+  "open-source": Code2,
+};
 
 export function ProjectCard({ project, rank, hot, weekly, monthlyWinner, headingLevel, onVote }: {
   project: Project;
@@ -240,12 +250,13 @@ export function ProjectCard({ project, rank, hot, weekly, monthlyWinner, heading
   const [localVote, setLocalVote] = useState<{ votes: number; voted: boolean }>();
   const current = localVote ? { ...project, ...localVote } : project;
   const href = `/projects/${project.slug}`;
+  const StageIcon = stageIcons[project.stage];
   const Title = (headingLevel ?? (weekly ? 3 : 2)) === 3 ? "h3" : "h2";
 
   return (
     <article className={`${styles.card} ${rankStyles.rankedCard}`}
       data-level={getProjectLevel(current.votes).level} data-hot={hot || undefined} data-kind={project.kind ?? undefined}
-      data-monthly-winner={monthlyWinner || undefined}>
+      data-stage={project.stage} data-monthly-winner={monthlyWinner || undefined}>
       <ProjectGallery project={project} coverLabel={weekly ? t("View {name}", { name: project.name }) : project.name} />
       <div className={styles.cardContent}>
         <div className={styles.cardHeading}>
@@ -258,7 +269,7 @@ export function ProjectCard({ project, rank, hot, weekly, monthlyWinner, heading
         {hasProjectEstimates(project) ? <ProjectEstimates project={project} compact /> : <DemoCardStats project={project} />}
         <div className={styles.cardSignals}>
           <div className={styles.cardMetadata}>
-            {project.stage === "open-source" ? <OpenSourceBadge /> : <span className={styles.stage}><CircleDot size={13} aria-hidden />{t(stageLabels[project.stage])}</span>}
+            <span className={styles.stage}><StageIcon size={14} aria-hidden />{t(stageLabels[project.stage])}</span>
             {monthlyWinner && <span className={rankStyles.monthlyMark} title={t("Most votes among projects launched this month")}>
               <bdi dir="ltr">#1</bdi><small>{t("Top this month")}</small>
             </span>}
