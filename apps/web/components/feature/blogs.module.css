@@ -1,0 +1,170 @@
+.list, .card, .card label {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+.list + .list { margin-block-start: 32px; }
+.card {
+  padding: clamp(16px, 3vw, 24px);
+  border-radius: 18px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+}
+.card > :is(h2, h3, p) { margin: 0; }
+.card label { gap: 6px; }
+.card :is(input:not([type="checkbox"]), textarea) { min-inline-size: 0; inline-size: 100%; }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.actions > :last-child { margin-inline-start: auto; }
+.preview {
+  inline-size: min(52rem, 94vw);
+  max-block-size: 88dvh;
+  overscroll-behavior: contain;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: 0 clamp(14px, 4vw, 36px) 24px;
+  background: var(--surface);
+  color: var(--ink);
+}
+.preview::backdrop { background: rgb(0 0 0 / .58); }
+.preview header {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-block: 12px;
+  margin-block-end: 18px;
+  background: var(--surface);
+  border-block-end: 1px solid var(--line);
+}
+.reading { min-inline-size: 0; overflow-wrap: anywhere; }
+.reading > :is(h2, p, span) { display: block; text-align: start; margin-block: 0 12px; }
+.reading > span { color: var(--muted); }
+.reading audio { max-inline-size: 100%; }
+.reading > article { margin-block: 24px; }
+.meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  font-size: .9rem;
+  color: var(--muted);
+}
+.meta strong { color: var(--ink); }
+.link, .card h3 a { text-decoration: underline; text-underline-offset: .25em; }
+.link { margin-inline-start: auto; }
+.card a:hover { color: var(--lime); }
+.feedback { padding-inline-start: 14px; border-inline-start: 3px solid var(--violet); }
+.feedback p, .source { white-space: pre-wrap; line-height: 1.85; }
+.importer { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; margin-block-end: 10px; color: var(--muted); }
+.blockMoves { display: flex; gap: 4px; }
+.blockMoves button { padding-inline: 10px; min-inline-size: 42px; }
+.imageImportPrompt { display: grid; gap: 10px; margin-block: 10px; padding: 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); }
+.imageImportPrompt p { margin: 0; }
+.imageImportPrompt ol { display: grid; gap: 6px; max-block-size: 10rem; margin: 0; padding-inline-start: 1.5rem; overflow: auto; }
+.imageImportPrompt li { min-inline-size: 0; }
+.imageImportPrompt code { display: block; overflow-wrap: anywhere; color: var(--muted); }
+.editor :global(.milkdown) {
+  --crepe-color-background: var(--surface);
+  --crepe-color-on-background: var(--ink);
+  --crepe-color-surface: var(--control-surface);
+  --crepe-color-surface-low: var(--control-hover);
+  --crepe-color-on-surface: var(--ink);
+  --crepe-color-on-surface-variant: var(--muted);
+  --crepe-color-outline: var(--muted);
+  --crepe-color-primary: var(--violet);
+  --crepe-color-secondary: var(--control-hover);
+  --crepe-color-on-secondary: var(--ink);
+  --crepe-color-inverse: var(--ink);
+  --crepe-color-on-inverse: var(--surface);
+  --crepe-color-inline-code: var(--lime);
+  --crepe-color-error: #c73535;
+  --crepe-color-hover: var(--control-hover);
+  --crepe-color-selected: color-mix(in srgb, var(--violet) 18%, transparent);
+  --crepe-color-inline-area: var(--control-surface);
+  --crepe-base-font-size: 1rem;
+  --crepe-font-default: var(--body-font);
+  --crepe-font-title: var(--body-font);
+  --crepe-font-code: var(--mono);
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--ink);
+}
+.editor :global(.milkdown .ProseMirror blockquote) {
+  border-inline-start: 3px solid var(--violet);
+  padding-inline: 1em 0;
+}
+.editor :global(.milkdown .ProseMirror blockquote)::before { content: none; }
+.editor :global(.milkdown pre), .editor :global(.milkdown code) {
+  direction: ltr;
+  unicode-bidi: isolate;
+  border-radius: 4px;
+}
+.editor :global(.milkdown pre) { overflow-x: auto; }
+.editor :global(.milkdown :focus-visible) { outline: 2px solid var(--violet); outline-offset: -2px; }
+.editor :global(.milkdown .milkdown-code-block:focus-within .tools button) { opacity: 1; }
+.editor :global(.milkdown .ProseMirror) {
+  min-inline-size: 0;
+  block-size: clamp(18rem, 60svh, 40rem);
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  padding-block: clamp(16px, 3vw, 36px);
+  padding-inline: max(5rem, 50% - 24rem);
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+.editor :global(.milkdown .ProseMirror):focus { outline: 2px solid var(--violet); border-radius: inherit; }
+.editor :global(.milkdown .ProseMirror *)::selection { color: inherit; }
+/* Leave room for the page header, the menu tabs and the caret when Crepe flips the menu. */
+.editor :global(.milkdown .milkdown-slash-menu .menu-groups) {
+  max-block-size: clamp(8rem, 50svh - 8rem, 420px);
+}
+.editor :global(.milkdown .ProseMirror p) { line-height: 1.75; }
+.editor :global(.milkdown .ProseMirror :is(h1, h2, h3, h4, h5, h6)) {
+  font-weight: 700;
+  line-height: 1.4;
+  margin-block: 1em .3em;
+}
+.editor :global(.milkdown .ProseMirror h1) { font-size: clamp(1.65rem, 3vw, 2.1rem); }
+.editor :global(.milkdown .ProseMirror h2) { font-size: clamp(1.4rem, 2.5vw, 1.75rem); }
+.editor :global(.milkdown .ProseMirror h3) { font-size: 1.3rem; }
+.editor :global(.milkdown .ProseMirror h4) { font-size: 1.15rem; }
+.editor :global(.milkdown .ProseMirror h5) { font-size: 1.05rem; }
+.editor :global(.milkdown .ProseMirror h6) { font-size: 1rem; }
+.editor :global(.milkdown .ProseMirror > :first-child) { margin-block-start: 0; }
+.editor :global(.milkdown .ProseMirror > :is(ul, ol, blockquote, .milkdown-code-block, .milkdown-table-block)) {
+  margin-block: 1em;
+}
+.editor :global(.milkdown .milkdown-code-block) { border-radius: 8px; }
+.editor :global(.milkdown .table-wrapper) { overflow-x: auto; }
+.editor :global(.milkdown table) { inline-size: max-content; max-inline-size: 100%; }
+.editor :global(.milkdown .milkdown-table-block :is(th, td)) { min-inline-size: 6rem; padding-inline: .75em; }
+.editor :global(.milkdown .link-preview),
+.editor :global(.milkdown .link-edit) {
+  max-inline-size: calc(100vw - 24px);
+}
+.editor :global(.milkdown .link-display),
+.editor :global(.milkdown .input-area) {
+  min-inline-size: 0;
+  direction: ltr;
+}
+.editor :global(.milkdown .button),
+.editor :global(.milkdown input) { min-block-size: 0; }
+/* Crepe parks unused table handles at -999px, extending RTL pages. */
+.editor :global(.milkdown-table-block .cell-handle[data-show="false"]) { display: none; }
+.editor :global(.milkdown .ProseMirror > *) { max-inline-size: 100%; }
+.editor :global(.milkdown .ProseMirror pre) { padding: 12px; }
+.editor :global(.milkdown .ProseMirror img) { max-inline-size: 100%; block-size: auto; }
+
+@media (max-width: 700px) {
+  .editor :global(.milkdown .ProseMirror) { padding-inline: 16px; }
+  .editor :global(.milkdown .milkdown-block-handle) { flex-direction: column; }
+  .editor :global(.milkdown .milkdown-code-block) { padding: 8px; }
+  .editor :global(.milkdown .milkdown-code-block .tools :is(.language-button, .copy-button)) { opacity: 1; }
+}

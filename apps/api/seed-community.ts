@@ -1,5 +1,6 @@
 import 'dotenv/config';
 import { Database } from './src/database';
+import type { Prisma } from './src/generated/prisma/client';
 import { hashPassword } from './src/identity';
 const db = new Database();
 async function main() {
@@ -21,7 +22,11 @@ async function main() {
  {slug:'demo-idea-research',title:'ایدهٔ نمونه: گزارش‌گیری ساده برای تیم کوچک',kind:'idea',summary:'نمونهٔ ساختار گزارش ایده: مسئله، مخاطب، راه‌حل، مدل درآمد و آزمایش اولیه.',body:'گزارش نمونه و خیالی.\n\nمخاطب: تیم‌های کوچک مستقل.\nمسئله: جمع‌آوری گزارش پیشرفت وقت‌گیر است.\nراه‌حل پیشنهادی: یک فرم کوتاه و جمع‌بندی هفتگی.\nمدل کسب‌وکار: اشتراک ماهانه.\nآزمایش: ابتدا این کار را دستی برای سه تیم انجام دهید و تمایل آن‌ها به پرداخت را بررسی کنید.\nریسک: وجود ابزارهای جایگزین و عادت‌های کاری فعلی.',premium:true},
  {slug:'demo-podcast',title:'پادکست نمونه: یک قدم کوچک در هر هفته',kind:'podcast',summary:'نمونهٔ محلی پخش صوت و متن قسمت؛ فایل صوتی آزمایشی شامل سه نت است و مصاحبهٔ واقعی نیست.',body:'متن نمونهٔ یک قسمت آموزشی:\n\nمیزبان: برای انتخاب کار هفته از کجا شروع کنیم؟\nسازنده: از یک سؤال روشن: این هفته چه چیزی دربارهٔ کاربران نمی‌دانیم؟\nمیزبان: بعد از آزمایش چه کار کنیم؟\nسازنده: نتیجه را بنویسیم، با جامعه به اشتراک بگذاریم و آزمایش بعدی را انتخاب کنیم.\n\nصوت این صفحه فقط سه نت آزمایشی است.',premium:false,audioUrl:'http://localhost:3100/audio/community-demo.wav'},
  {slug:'demo-starting-up',title:'راهنمای شروع: از مسئله تا آزمایش اول',kind:'guide',summary:'یک راهنمای عملی کوتاه برای تعریف مسئله، گفت‌وگو با مخاطب و ثبت نتیجه.',body:'۱. یک مخاطب مشخص انتخاب کنید.\n۲. مشکل تکرارشوندهٔ او را با مثال واقعی بنویسید.\n۳. پیش از ساخت، با چند نفر گفت‌وگو کنید.\n۴. ساده‌ترین آزمایش ممکن را اجرا کنید.\n۵. نتیجه و قدم بعدی را در گزارش ساخت ثبت کنید.',premium:false}];
- for(const a of samples) await db.article.upsert({where:{slug:a.slug},update:{},create:{...a,featured:true,published:true,projectSlug:project.slug,authorId:editor.id}});
+ for(const a of samples) {
+   const publishedAt = new Date();
+   await db.article.upsert({where:{slug:a.slug},update:{},create:{...a,featured:true,published:true,publishedAt,projectSlug:project.slug,authorId:editor.id}});
+   await db.article.updateMany({where:{slug:a.slug,published:true,publishedAt:null},data:{publishedAt}});
+ }
  const aiStackProject=await db.project.upsert({where:{slug:'ai-stack-demo'},update:{},create:{slug:'ai-stack-demo',name:'پیش‌نمایش ابزارهای ساخت (نمونه)',tagline:'نمونه‌ای از پروژه‌ای که با ابزارهای هوش مصنوعی ساخته شده',description:'پروژهٔ خیالی برای نمایش پیوند فهرست ابزارها با پروژه‌ها. فهرست ابزارهای این پروژه دادهٔ نمونه است.',category:'dev',kind:'web',stage:'building',website:'',tags:['TypeScript'],art:'workspace',makerId:member.id,businessModel:'free',businessCategory:'software',aiStack:[{id:'harness/cursor',name:'Cursor',kind:'harness'},{id:'harness/claude-code',name:'Claude Code',kind:'harness'}]}});
  const toolSamples=[
  {slug:'cursor',name:'Cursor',tagline:'ویرایشگر کد با دستیار هوش مصنوعی برای نوشتن، ویرایش و بازبینی کد',description:'ویرایشگر مبتنی بر VS Code با گفت‌وگو روی کل پروژه، ویرایش چندفایلی و تکمیل خودکار کد. نمونهٔ محلی برای آزمایش فهرست ابزارها.',category:'ide',tags:['multiple_models','desktop','tab_completion'],pricing:'freemium',website:'https://cursor.com',catalogId:'harness/cursor'},
@@ -31,7 +36,7 @@ async function main() {
  {slug:'v0',name:'v0',tagline:'طراحی و تولید رابط کاربری React و Tailwind از متن',description:'ابزار تولید قطعه‌های رابط کاربری از توصیف متنی یا تصویر، با کد آمادهٔ پروژه‌های Next.js. نمونهٔ محلی.',category:'app_builder',tags:['web'],pricing:'freemium',website:'https://v0.dev',catalogId:''},
  {slug:'aider',name:'Aider',tagline:'همکار کد خط فرمان که هر تغییر را در گیت ثبت می‌کند',description:'ابزار متن‌باز در ترمینال که فایل‌های مخزن را می‌خواند، تغییر پیشنهاد می‌دهد و هر تغییر را با پیام کامیت ثبت می‌کند. نمونهٔ محلی.',category:'cli',tags:['open_source','multiple_models'],pricing:'open_source',website:'https://aider.chat',catalogId:''},
  {slug:'cline',name:'Cline',tagline:'عامل برنامه‌نویسی متن‌باز داخل VS Code که پیش از هر اقدام تأیید می‌گیرد',description:'افزونهٔ متن‌باز برای VS Code که کار را گام‌به‌گام انجام می‌دهد و پیش از خواندن فایل، اجرای دستور یا ویرایش، از شما تأیید می‌گیرد. نمونهٔ محلی.',category:'ide_plugin',tags:['open_source','multiple_models'],pricing:'open_source',website:'https://cline.bot',catalogId:'harness/cline'},
- ];
+ ] satisfies Omit<Prisma.ToolUncheckedCreateInput, 'submitterId'>[];
  for (const tool of toolSamples) await db.tool.upsert({where:{slug:tool.slug},update:{},create:{...tool,catalogId:tool.catalogId||null,status:'approved',submitterId:member.id}});
  for (const [slug,userId] of [['cursor',editor.id],['cursor',member.id],['claude-code',member.id],['cline',member.id],['lovable',editor.id]] as const) {
    const { id: toolId } = await db.tool.findUniqueOrThrow({where:{slug},select:{id:true}});

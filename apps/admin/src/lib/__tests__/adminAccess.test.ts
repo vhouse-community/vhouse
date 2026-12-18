@@ -52,6 +52,7 @@ describe("adminAccess multi-role helpers", () => {
 
     expect(hasPermission(identity, "articles.create")).toBe(true);
     expect(hasPermission(identity, "articles.delete")).toBe(true);
+    expect(hasPermission(identity, "articles.moderate")).toBe(false);
     expect(hasPermission(identity, "posts.update")).toBe(true);
     expect(hasPermission(identity, "reports.read")).toBe(true);
     expect(hasPermission(identity, "reports.update")).toBe(false);
@@ -81,5 +82,17 @@ describe("adminAccess multi-role helpers", () => {
     expect(hasPermission(member, "articles.read")).toBe(false);
     expect(canAccessResource("articles", member)).toBe(false);
     expect(canAccessResource("appearance", member)).toBe(false);
+  });
+
+  it("allows a dedicated blog reviewer with articles.moderate to access the articles resource", () => {
+    const reviewer: AdminIdentity = {
+      id: "u4",
+      isAdmin: true,
+      roleKeys: ["blog_reviewer"],
+      permissions: ["admin.access", "articles.moderate"],
+    };
+    expect(hasPermission(reviewer, "articles.moderate")).toBe(true);
+    expect(hasPermission(reviewer, "articles.read")).toBe(false);
+    expect(canAccessResource("articles", reviewer)).toBe(true);
   });
 });

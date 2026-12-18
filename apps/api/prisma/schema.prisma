@@ -77,6 +77,9 @@ model User {
   memberships GroupMember[]
   ownedGroups CommunityGroup[]
   articles Article[]
+  blogSubmissions BlogSubmission[] @relation("BlogSubmissionAuthor")
+  reviewedBlogSubmissions BlogSubmission[] @relation("BlogSubmissionReviewer")
+  blogImages BlogImage[]
   subscription Subscription?
   reports Report[]
   authIdentities AuthIdentity[]
@@ -439,11 +442,77 @@ model Article {
   published Boolean @default(false)
   audioUrl String @default("")
   projectSlug String @default("")
+  contentVersion Int @default(0)
+  publishedAt DateTime?
   authorId String
   author User @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  submissions BlogSubmission[]
+  imageReferences BlogImageReference[]
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
   @@index([kind, published, createdAt])
+  @@index([kind, published, publishedAt, id])
+}
+
+model BlogSubmission {
+  id String @id @default(cuid())
+  authorId String
+  author User @relation("BlogSubmissionAuthor", fields: [authorId], references: [id], onDelete: Cascade)
+  articleId String?
+  article Article? @relation(fields: [articleId], references: [id], onDelete: Cascade)
+  baseVersion Int @default(0)
+  revision Int @default(1)
+  status String @default("draft")
+  title String @default("")
+  summary String @default("")
+  body String @default("")
+  proposedSlug String @default("")
+  projectSlug String @default("")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  submittedAt DateTime?
+  reviewerId String?
+  reviewer User? @relation("BlogSubmissionReviewer", fields: [reviewerId], references: [id], onDelete: SetNull)
+  decidedAt DateTime?
+  decisionReason String?
+  imageReferences BlogImageReference[]
+
+  @@index([authorId, updatedAt, id])
+  @@index([status, submittedAt, id])
+  @@index([articleId, status])
+  @@index([reviewerId])
+}
+model BlogImage {
+  id String @id @default(cuid())
+  authorId String
+  author User @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  mimeType String @default("image/webp")
+  data Bytes
+  width Int
+  height Int
+  createdAt DateTime @default(now())
+  references BlogImageReference[]
+
+  @@index([authorId, createdAt])
+  @@index([createdAt])
+}
+model BlogImageReference {
+  id String @id @default(cuid())
+  imageId String
+  image BlogImage @relation(fields: [imageId], references: [id], onDelete: Cascade)
+  submissionId String?
+  submission BlogSubmission? @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+  revision Int?
+  articleId String?
+  article Article? @relation(fields: [articleId], references: [id], onDelete: Cascade)
+  contentVersion Int?
+  createdAt DateTime @default(now())
+
+  @@unique([imageId, submissionId, revision])
+  @@unique([imageId, articleId, contentVersion])
+  @@index([imageId])
+  @@index([submissionId, revision])
+  @@index([articleId, contentVersion])
 }
 model NewsletterSubscriber {
   email String @id

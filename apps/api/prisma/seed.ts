@@ -396,11 +396,16 @@ async function seed() {
       body: "انتشار محصول مستقل فقط ساختن کد نیست؛ معرفی روشن مسئله، نمایش نمونه واقعی و گوش دادن به اولین تسترها بیشترین اثر را دارد.",
       kind: "blog",
       published: true,
+      publishedAt: releaseDate(0),
       featured: true,
       premium: false,
       projectSlug: "hamnevesht",
       authorId: ali.id,
     },
+  });
+  await database.article.updateMany({
+    where: { slug: "vhouse-launch-notes", published: true, publishedAt: null },
+    data: { publishedAt: releaseDate(0) },
   });
 
   await database.article.upsert({

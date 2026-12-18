@@ -11,7 +11,7 @@ import { Dashboard } from "./dashboard";
 import { LoadError, MakerAvatar, Page, Status, useResource } from "./shared";
 import styles from "./profile-hub.module.css";
 
-export function ProfileHub() {
+export function ProfileHub({ writing }: { writing: boolean }) {
   const t = useTranslator();
   const router = useRouter();
   const [attempt, setAttempt] = useState(0);
@@ -63,6 +63,8 @@ export function ProfileHub() {
         <div className={styles.shortcuts}>
           {maker && <nav className={styles.group} aria-label={t("Builder account")}>
             <ProfileLink href="#dashboard" icon={LayoutDashboard}>{t("Builder dashboard")}</ProfileLink>
+            {writing && <ProfileLink href="/dashboard/blogs" icon={Bookmark}>{t("My blogs")}</ProfileLink>}
+            {writing && <ProfileLink href="/dashboard/blogs/new" icon={Pencil}>{t("Write a blog")}</ProfileLink>}
             <ProfileLink href="/messages" icon={MessageSquare}>{t("Messages")}</ProfileLink>
             <ProfileLink href="/saved" icon={Bookmark}>{t("Saved posts")}</ProfileLink>
           </nav>}

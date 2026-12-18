@@ -171,8 +171,16 @@ export const PERMISSION_CATALOG: readonly PermissionDefinition[] = [
     resource: "articles",
     action: "manage",
     domain: "content",
-    label: "مدیریت کامل بلاگ و مقالات",
-    description: "تمامی دسترسی‌های بلاگ، داستان‌ها، راهنماها و پادکست‌ها",
+    label: "مدیریت بلاگ و مقالات",
+    description: "مشاهده، ایجاد، ویرایش و حذف مقالات بدون مجوز بررسی بلاگ‌ها",
+  },
+  {
+    key: "articles.moderate",
+    resource: "articles",
+    action: "moderate",
+    domain: "content",
+    label: "بررسی و تأیید بلاگ‌ها",
+    description: "تأیید یا رد بلاگ‌هایی که اعضا برای انتشار ارسال کرده‌اند",
   },
 
   {

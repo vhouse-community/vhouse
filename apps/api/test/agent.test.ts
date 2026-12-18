@@ -1,22 +1,16 @@
 import 'reflect-metadata';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { execFileSync } from 'node:child_process';
-import { mkdtemp, rm, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 import { createHash, randomBytes } from 'node:crypto';
-import { createApp } from '../src/app';
+import { startTestApp } from './test-app';
 import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/client';
 import { AgentActions } from '../src/agent-actions';
 import { Database } from '../src/database';
 import { registerAccount, verificationMailbox } from './auth-helpers';
 
 test('OAuth PKCE, scoped MCP tools, private ownership and atomic reviewed changes', {timeout:120000}, async t=>{
- const dir=await mkdtemp(join(tmpdir(),'vhouse-agent-'));t.after(()=>rm(dir,{recursive:true,force:true}));
- process.env.DATABASE_URL=`file:${join(dir,'agent.db')}`;process.env.APP_ORIGIN='http://localhost:3000';process.env.NODE_ENV='test';
- await writeFile(join(dir,'agent.db'),'');execFileSync('prisma',['db','push'],{stdio:'pipe'});
- const app=await createApp(false);t.after(()=>app.close());await app.listen(0,'127.0.0.1');const base=await app.getUrl();
+ process.env.NODE_ENV='test';
+ const { app, base } = await startTestApp(t);
  const jar=new Map<string,string>();
  async function request(path:string,method='GET',body?:unknown,headers:Record<string,string>={}) {
   const parsed=new URL(path,'http://localhost:3000');

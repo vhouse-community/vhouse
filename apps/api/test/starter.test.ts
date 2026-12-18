@@ -1,11 +1,7 @@
 import "reflect-metadata";
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import { test } from "node:test";
-import { createApp } from "../src/app";
+import { startTestApp } from "./test-app";
 import { Database } from "../src/database";
 import { shiftDay, tehranDay, tehranWeekStart } from "../src/time";
 import { registerAccount, verificationMailbox } from "./auth-helpers";
@@ -28,17 +24,8 @@ const project = {
 };
 
 test("maker collaboration profiles and ideas without product links", async (t) => {
-  const directory = await mkdtemp(join(tmpdir(), "vhouse-starter-"));
-  t.after(() => rm(directory, { recursive: true, force: true }));
-  process.env.DATABASE_URL = `file:${join(directory, "test.db")}`;
-  process.env.APP_ORIGIN = "http://localhost:3000";
   process.env.COOKIE_SECURE = "false";
-  await writeFile(join(directory, "test.db"), "");
-  execFileSync(process.platform === "win32" ? "prisma.cmd" : "prisma", ["db", "push"], { stdio: "pipe" });
-  const app = await createApp(false);
-  t.after(() => app.close());
-  await app.listen(0, "127.0.0.1");
-  const base = await app.getUrl();
+  const { app, base } = await startTestApp(t);
   function request(path: string, method = "GET", body?: object, session?: string) {
     const headers = new Headers();
     if (session) headers.set("Cookie", session);

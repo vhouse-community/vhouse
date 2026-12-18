@@ -1,4 +1,5 @@
 "use client";
+import { ArticleBody, PlainArticle } from './article-reader';
 import Link from "../ui/locale-link";
 import { usePathname } from "../../lib/locale-navigation";
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
@@ -83,12 +84,43 @@ export function GroupPage({slug}:{slug:string}) {
  return <Page wide title={g?.name??t('Group')} description={g?.description}><HubNav/>{state.error?isApiStatus(state.error,404)?<div><Status>{t('Group not found.')}</Status><Link className="button" href="/groups">{t('Groups')}</Link></div>:<LoadError onRetry={()=>setV(x=>x+1)}>{fail(state.error)}</LoadError>:!g?<Status>{t('Loading…')}</Status>:<><p>{t('Facilitator')}: {g.owner.name} · {g.members?.length}/{g.capacity} {t('members')}</p><Action label={g.joined?'Leave group':'Join group'} pressed={g.joined} run={async()=>{await api(`/hub/groups/${enc(slug)}/membership`,{method:'PUT',body:JSON.stringify({active:!g.joined})});setV(x=>x+1);}}/><div className={s.actions}>{g.members?.map(m=><Link key={m.handle} href={`/builders/${enc(m.handle)}`}>{m.name}</Link>)}</div>{g.joined&&<Form label="Publish to group" onSubmit={async d=>{await api(`/hub/groups/${enc(slug)}/posts`,{method:'POST',body:JSON.stringify(d)});setV(x=>x+1);}}><Field name="title" label="Title"/><Field name="body" label="Body" type="textarea" max={12000}/></Form>}<HubFeed key={v} group={slug}/></>}</Page>;
 }
 
-export function ArticlesPage({kind='story'}:{kind?:string}) {
+export function ArticlesPage({kind='story',writing=false}:{kind?:string;writing?:boolean}) {
  const t=useTranslator();const [q,setQ]=useState('');const [v,setV]=useState(0);const state=useResource<Article[]>(`/hub/articles?kind=${kind}`,v);const matches=state.data?.filter(a=>(a.title+' '+a.summary).toLowerCase().includes(q.toLowerCase()))??[];
- return <Page wide title={t(kind==='blog'?'Blog':kind==='idea'?'Ideas database':kind==='podcast'?'Podcast':kind==='guide'?'Starting up':'Founder stories')} description={t('Practical lessons from independent builders.')}><HubNav/><div className={s.filters}><label>{t('Search')}<input value={q} type="search" onChange={e=>setQ(e.target.value)}/></label></div><div className={s.grid}>{state.error?<LoadError onRetry={()=>setV(x=>x+1)}>{fail(state.error)}</LoadError>:!state.data?<Status>{t('Loading…')}</Status>:matches.map(a=><ArticleCard key={a.id} article={a}/>)}</div>{state.data&&matches.length===0&&<div><Status>{t(q?'No articles match this search.':'No articles yet.')}</Status>{q&&<button type="button" className="button" onClick={()=>setQ('')}>{t('Clear filters')}</button>}</div>}</Page>;
+ const actions = writing && kind === 'blog' && <div className={s.actions}>
+   <Link className="button" href="/dashboard/blogs">{t('My blogs')}</Link>
+   <Link className="button primary" href="/dashboard/blogs/new">{t('Write a blog')}</Link>
+ </div>;
+ return <Page wide action={actions} title={t(kind==='blog'?'Blog':kind==='idea'?'Ideas database':kind==='podcast'?'Podcast':kind==='guide'?'Starting up':'Founder stories')} description={t('Practical lessons from independent builders.')}><HubNav/><div className={s.filters}><label>{t('Search')}<input value={q} type="search" onChange={e=>setQ(e.target.value)}/></label></div><div className={s.grid}>{state.error?<LoadError onRetry={()=>setV(x=>x+1)}>{fail(state.error)}</LoadError>:!state.data?<Status>{t('Loading…')}</Status>:matches.map(a=><ArticleCard key={a.id} article={a}/>)}</div>{state.data&&matches.length===0&&<div><Status>{t(q?'No articles match this search.':'No articles yet.')}</Status>{q&&<button type="button" className="button" onClick={()=>setQ('')}>{t('Clear filters')}</button>}</div>}</Page>;
 }
 function ArticleCard({article:a}:{article:Article}) {const t=useTranslator();return <article className={s.card}><div className={s.meta}>{a.premium&&<span className={s.badge}>Plus</span>}{a.featured&&<span className={s.badge}>{t('Featured')}</span>}<bdi>{a.author?.name}</bdi></div><h2 dir="auto"><Link href={`/${a.kind==='blog'?'blog':'stories'}/${enc(a.slug)}`}>{a.title}</Link></h2><p dir="auto">{a.summary}</p></article>;}
-export function ArticlePage({slug}:{slug:string}) {const t=useTranslator();const [v,setV]=useState(0);const a=useResource<Article>(`/hub/articles/${enc(slug)}`,v);return <Page title={a.data?.title??t('Article')} description={a.data?.summary ? <span dir="auto" style={{display:"block"}}>{a.data.summary}</span> : undefined}><HubNav/>{a.error?isApiStatus(a.error,404)?<div><Status>{t('Article not found.')}</Status><Link className="button" href="/blog">{t('Blog')}</Link></div>:<LoadError onRetry={()=>setV(x=>x+1)}>{fail(a.error)}</LoadError>:!a.data?<Status>{t('Loading…')}</Status>:a.data.locked?<div className={s.note}><p>{t('This article is available to Plus members.')}</p><Link className="button primary" href="/plus">{t('View membership')}</Link></div>:<><p dir="auto">{a.data.author?.name}</p>{a.data.audioUrl&&<audio controls preload="metadata" src={a.data.audioUrl} aria-label={a.data.title}/>}<article className={s.body} dir={textDirection(a.data.body)}>{a.data.body}</article>{a.data.projectSlug&&<Link className="button" href={`/projects/${enc(a.data.projectSlug)}`}>{t('Related product')}</Link>}</>}</Page>;}
+export function ArticlePage({slug}:{slug:string}) {
+  const t = useTranslator();
+  const [v, setV] = useState(0);
+  const {data: article, error} = useResource<Article>(`/hub/articles/${enc(slug)}`, v);
+  const blog = article?.kind === 'blog';
+  return (
+    <Page title={article?.title ?? t('Article')} description={article?.summary ? <span dir="auto" style={{display:"block"}}>{article.summary}</span> : undefined}>
+      <HubNav/>
+      {error ? isApiStatus(error, 404) ? (
+        <><Status>{t('Article not found.')}</Status><Link className="button" href="/blog">{t('Blog')}</Link></>
+      ) : <LoadError onRetry={() => setV(x => x + 1)}>{fail(error)}</LoadError>
+        : !article ? <Status>{t('Loading…')}</Status>
+        : article.locked ? (
+          <div className={s.note}>
+            <p>{t('This article is available to Plus members.')}</p>
+            <Link className="button primary" href="/plus">{t('View membership')}</Link>
+          </div>
+        ) : (
+          <>
+            <p dir="auto">{article.author?.name}</p>
+            {article.audioUrl && <audio controls preload="metadata" src={article.audioUrl} aria-label={article.title}/>}
+            {blog ? <ArticleBody body={article.body ?? ''}/> : <PlainArticle body={article.body ?? ''}/>}
+            {article.projectSlug && <Link className="button" href={`/projects/${enc(article.projectSlug)}`}>{t('Related product')}</Link>}
+          </>
+        )}
+    </Page>
+  );
+}
 
 function NotificationText({text}:{text:string}) {
  const t=useTranslator();

@@ -1,31 +1,16 @@
 import 'reflect-metadata';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { execFileSync } from 'node:child_process';
-import { mkdtemp, rm, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/client';
-import { createApp } from '../src/app';
+import { startTestApp } from './test-app';
 import { Database } from '../src/database';
 import { registerAccount, verificationMailbox } from './auth-helpers';
 
 test('Multi-role RBAC, full Admin REST API, and role-scoped site-wide Admin MCP', { timeout: 120000 }, async (t) => {
-  const dir = await mkdtemp(join(tmpdir(), 'vhouse-admin-rbac-'));
-  t.after(() => rm(dir, { recursive: true, force: true }));
-  process.env.DATABASE_URL = `file:${join(dir, 'admin-rbac.db')}`;
-  process.env.APP_ORIGIN = 'http://localhost:3000';
   process.env.ADMIN_ORIGIN = 'http://localhost:3002';
   process.env.NODE_ENV = 'test';
   delete process.env.COMMUNITY_ADMIN_HANDLES;
-
-  await writeFile(join(dir, 'admin-rbac.db'), '');
-  execFileSync('prisma', ['db', 'push'], { stdio: 'pipe' });
-
-  const app = await createApp(false);
-  t.after(() => app.close());
-  await app.listen(0, '127.0.0.1');
-  const base = await app.getUrl();
+  const { app, base } = await startTestApp(t);
   const db = app.get(Database);
 
   async function request(path: string, method = 'GET', body?: unknown, cookie = '', extraHeaders: Record<string, string> = {}) {
@@ -131,7 +116,7 @@ test('Multi-role RBAC, full Admin REST API, and role-scoped site-wide Admin MCP'
   );
 
   // 4. Admin REST API CRUD across blog/articles, community, newsletter, subscriptions
-  const articleRes = await request(
+  const blockedBlogRes = await request(
     '/admin/articles',
     'POST',
     {
@@ -145,12 +130,46 @@ test('Multi-role RBAC, full Admin REST API, and role-scoped site-wide Admin MCP'
     },
     multiCookie,
   );
+  assert.equal(blockedBlogRes.status, 403);
+  assert.equal((await request('/hub/articles/admin-rest-blog')).status, 404);
+
+  const blogDraftRes = await request(
+    '/admin/articles',
+    'POST',
+    {
+      slug: 'admin-rest-blog',
+      title: 'پست بلاگ از پنل ادمین',
+      summary: 'خلاصه تستی برای بررسی ایجاد پست بلاگ از طریق API ادمین.',
+      body: 'متن کامل مقاله بلاگ برای تست پنل ادمین وی‌هاوس.',
+      kind: 'blog',
+      published: false,
+      featured: true,
+    },
+    multiCookie,
+  );
+  assert.equal(blogDraftRes.status, 201);
+  assert.equal((await request('/hub/articles/admin-rest-blog')).status, 404);
+
+  const articleRes = await request(
+    '/admin/articles',
+    'POST',
+    {
+      slug: 'admin-rest-story',
+      title: 'داستان از پنل ادمین',
+      summary: 'خلاصه تستی برای بررسی ایجاد داستان از طریق API ادمین.',
+      body: 'متن کامل داستان برای تست پنل ادمین وی‌هاوس.',
+      kind: 'story',
+      published: true,
+      featured: true,
+    },
+    multiCookie,
+  );
   assert.equal(articleRes.status, 201);
   const createdArticle = await articleRes.json();
-  assert.equal(createdArticle.slug, 'admin-rest-blog');
+  assert.equal(createdArticle.slug, 'admin-rest-story');
 
-  const publicBlog = await request('/hub/articles/admin-rest-blog');
-  assert.equal(publicBlog.status, 200);
+  const publicStory = await request('/hub/articles/admin-rest-story');
+  assert.equal(publicStory.status, 200);
 
   const adminPostRes = await request(
     '/admin/posts',

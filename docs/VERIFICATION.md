@@ -5,9 +5,12 @@ vhouse exercises the local SQLite setup and the PostgreSQL deployment separately
 | Check | Coverage |
 | --- | --- |
 | `npm ci` and `npm audit` | Reproducible dependency install and registry advisory scan |
-| `npm test` | Tehran launch weeks, authentication and sessions, ownership, votes, posts and replies, and browser-day analytics |
+| `npm test` | Run the API and web unit suites in sequence |
+| `npm run test:api` | Generate the SQLite Prisma client and run `apps/api/test/*.test.ts` |
+| `npm run test:web` | Run `tests/*.test.ts` and `tests/*.test.tsx` |
 | `npm run build` | Production NestJS and Next.js builds, TypeScript and route generation |
 | `npm run test:e2e` | 11 Chromium tests covering LTR navigation and Persian content, keyboard and command search, reduced motion, failed-request recovery, launch and gallery filters, screenshot cards, vote rankings and tiers, registration, publishing and editing, analytics, profile editing, help requests, feedback, and build logs |
+| `npm run test:review` | Chromium checks for blog writing, admin review, MCP approval, publication, access revocation and pausing submissions |
 
 The Chromium suite starts its own services on ports 4300 and 4400 and uses a temporary SQLite database. The mobile checks include keyboard navigation and long project text at 320px. On Ubuntu 26.04, install Chromium using the Ubuntu 24.04 Playwright build if the native platform is unrecognized.
 
@@ -50,3 +53,14 @@ If a system proxy intercepts localhost, run local checks with proxy variables un
 Theme browser checks cover system preference changes, manual override persistence, returning to System, failed color detection, blocked storage, cross-tab synchronization, mobile layout, and keyboard focus return. The dark-only visual regression explicitly emulates a dark system preference.
 
 Light card regression checks also retain the active vote border and tinted background. The light palette uses darker hot indicators and a pale gold monthly-winner badge to keep status text readable.
+
+## Blog review across clients
+
+Install the root and admin dependencies and run `npx playwright install chromium firefox`. Run one browser per invocation so each suite has fresh test accounts and write limits.
+
+- `npm run test:review` runs Chromium with temporary SQLite. CI runs this command.
+- `npm run test:e2e -- --config playwright.review.config.ts --project=firefox` runs the same checks in Firefox.
+
+The review suite starts the web app on port 4300, the API on 4400 and an isolated admin panel on 4500. It also starts a second API on a free loopback port to verify that existing reviews and public reads work with submissions disabled. It uses fictional accounts and makes real writes.
+
+To verify PostgreSQL, set `VHOUSE_REVIEW_POSTGRES` to the connection URL of a new, empty, disposable database on `127.0.0.1` named `vhouse_review_<suffix>`. The suite applies migrations, generates the PostgreSQL client and seeds this database. Discard the database after the run. Set `VHOUSE_REVIEW_API_DIR` to a standalone backend checkout with its dependencies installed to test that implementation instead of `apps/api`. Run `npm test` in the selected API checkout to regenerate its SQLite client before local SQLite work.

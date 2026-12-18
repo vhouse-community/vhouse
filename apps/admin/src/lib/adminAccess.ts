@@ -23,9 +23,9 @@ export interface AdminIdentity {
   canUseAdminMcp?: boolean;
 }
 
-const RESOURCE_PERMISSIONS: Record<string, string> = {
+const RESOURCE_PERMISSIONS: Record<string, string | readonly string[]> = {
   dashboard: "dashboard.read",
-  articles: "articles.read",
+  articles: ["articles.read", "articles.moderate"],
   projects: "projects.read",
   setups: "setups.read",
   tools: "tools.read",
@@ -93,7 +93,9 @@ export function canAccessResource(
   if (!identity?.isAdmin && !isSuperAdmin(identity)) return false;
   const required = RESOURCE_PERMISSIONS[resource];
   if (!required) return isSuperAdmin(identity);
-  return hasPermission(identity, required);
+  return typeof required === "string"
+    ? hasPermission(identity, required)
+    : hasAnyPermission(identity, required);
 }
 
 export function filterAccessibleResources<T extends { name: string }>(

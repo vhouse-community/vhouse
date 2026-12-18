@@ -10,6 +10,8 @@ export function LanguageSwitcher() {
   const label = next === "en" ? "English" : "فارسی";
 
   function switchLanguage() {
+    const change = new CustomEvent("vhouse:before-language-change", { cancelable: true, detail: next });
+    if (!window.dispatchEvent(change)) return;
     window.location.assign(localePath(window.location.pathname + window.location.search + window.location.hash, next));
   }
 

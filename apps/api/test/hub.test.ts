@@ -1,22 +1,12 @@
 import 'reflect-metadata';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { execFileSync } from 'node:child_process';
-import { mkdtemp, rm, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { createApp } from '../src/app';
+import { startTestApp } from './test-app';
 import { registerAccount, verificationMailbox } from './auth-helpers';
 
 test('community permissions, nested replies, idempotent votes and premium access', { timeout: 90000 }, async t => {
- const dir=await mkdtemp(join(tmpdir(),'vhouse-hub-'));
- t.after(()=>rm(dir,{recursive:true,force:true}));
- process.env.DATABASE_URL=`file:${join(dir,'test.db')}`;
  process.env.COMMUNITY_ADMIN_HANDLES='editor-test';
- process.env.APP_ORIGIN='http://localhost:3000';
- await writeFile(join(dir,'test.db'),'');
- execFileSync('prisma',['db','push'],{stdio:'pipe'});
- const app=await createApp(false);t.after(()=>app.close());await app.listen(0,'127.0.0.1');const base=await app.getUrl();
+ const { base } = await startTestApp(t);
  async function request(path:string,method='GET',body?:unknown,cookie='') {return fetch(`${base}${path}`,{method,headers:{'Content-Type':'application/json',Cookie:cookie},body:body===undefined?undefined:JSON.stringify(body)});}
  const mailbox=verificationMailbox(t);
  async function register(handle:string) {return registerAccount(mailbox,(path,body)=>request(path,'POST',body),{handle,email:`${handle}@example.test`,name:handle,password:'test-password-123'});}

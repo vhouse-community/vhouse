@@ -1,3 +1,4 @@
+import { blogWritingEnabled } from "../../lib/blog-writing";
 import { getTranslator } from "../../lib/locale-server";
 import type { Metadata } from "next";
 import { ProfileHub } from "../../components/feature/profile-hub";
@@ -8,5 +9,5 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default function ProfilePage() {
-  return <ProfileHub />;
+  return <ProfileHub writing={blogWritingEnabled()} />;
 }

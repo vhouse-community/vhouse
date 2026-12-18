@@ -40,7 +40,8 @@ export const getSetupPage = cache((id: string) =>
 
 export type BlogArticle = {
   slug: string; title: string; summary: string; body?: string; kind: string;
-  locked?: boolean; premium?: boolean; createdAt?: string; updatedAt?: string;
+  published: boolean; locked?: boolean; premium?: boolean; createdAt?: string; updatedAt?: string;
+  publishedAt?: string | null; audioUrl?: string; projectSlug?: string;
   author?: { name: string; handle: string };
 };
 

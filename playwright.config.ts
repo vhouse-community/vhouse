@@ -41,6 +41,7 @@ export default defineConfig({
         DATABASE_URL: process.env.VHOUSE_TEST_DATABASE,
         APP_ORIGIN: baseURL,
         COOKIE_SECURE: "false",
+        BLOG_SUBMISSIONS_ENABLED: "true",
         PORT: String(apiPort),
       },
     },
@@ -48,7 +49,7 @@ export default defineConfig({
       command: `npm run dev -w @vhouse/web -- --port ${webPort}`,
       url: baseURL,
       timeout: 120_000,
-      env: { API_ORIGIN: apiURL, VHOUSE_DIST_DIR: webPort === 4300 ? ".next-e2e" : `.next-e2e-${webPort}` },
+      env: { API_ORIGIN: apiURL, BLOG_SUBMISSIONS_ENABLED: "true", VHOUSE_DIST_DIR: webPort === 4300 ? ".next-e2e" : `.next-e2e-${webPort}` },
     },
   ],
 });

@@ -50,7 +50,7 @@ test("Explore opens from the dock and separates image controls from project navi
 });
 
 test.describe("RTL touch navigation", () => {
-  test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 }, reducedMotion: "reduce" });
+  test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 }, contextOptions: { reducedMotion: "reduce" } });
 
   test("swiping right changes the image and swiping up changes the project", async ({ page, context, baseURL }) => {
     await context.addCookies([{ name: "vhouse-locale", value: "fa", url: baseURL! }]);

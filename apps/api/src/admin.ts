@@ -4,7 +4,9 @@ import {
   ConflictException,
   Controller,
   Delete,
+  ForbiddenException,
   Get,
+  HttpCode,
   Inject,
   Injectable,
   NotFoundException,
@@ -18,9 +20,12 @@ import {
 import type { Request } from "express";
 import { z } from "zod";
 import { Database, isConflict, makerSelect } from "./database";
-import { articleInput } from "./hub";
+import { articlePathFor, assertBlogWriteAllowed, blogVersion, saveArticleBySlug } from "./article-writes";
+import { replaceArticleImageReferences } from "./blog-image-references";
+import { reviewBlogSubmission } from "./blog-review";
+import { articleInput, articlePatchInput } from "./hub";
 import { formatProject, projectInclude } from "./projects";
-import { PERMISSION_CATALOG, RbacService, normalizePermissions } from "./rbac";
+import { PERMISSION_CATALOG, RbacService, normalizePermissions, type UserAccess } from "./rbac";
 import { setupInput } from "./setups";
 import { createTool, findDuplicateTool, toolCategory, toolPatchInput, toolStatus } from "./tools";
 import { queuePublishedArticle, queuePublishedTool } from "./integrations";
@@ -70,12 +75,6 @@ const adminProjectUpdateSchema = z
   })
   .refine((v) => Object.values(v).some((item) => item !== undefined), {
     error: "حداقل یک فیلد برای ویرایش پروژه ارسال کنید.",
-  });
-
-const adminArticlePatchSchema = articleInput
-  .partial()
-  .refine((v) => Object.values(v).some((item) => item !== undefined), {
-    error: "حداقل یک فیلد برای ویرایش مقاله ارسال کنید.",
   });
 
 const adminPostCreateSchema = z.object({
@@ -624,6 +623,66 @@ export class AdminService {
     return { id: existing.id, slug: existing.slug, deleted: true };
   }
 
+  async listBlogSubmissions(query: Record<string, string | undefined>) {
+    const { page, limit } = paginate(query);
+    const status = query.status
+      ? read(z.enum(["pending", "approved", "rejected"]), query.status)
+      : "pending";
+    const where = { status };
+    const orderBy = status === "pending"
+      ? [{ submittedAt: "asc" as const }, { id: "asc" as const }]
+      : [{ decidedAt: "desc" as const }, { id: "desc" as const }];
+    // A withdrawal between reads must not change the total for this page.
+    const [rows, total] = await this.db.$transaction([
+      this.db.blogSubmission.findMany({
+        where,
+        orderBy,
+        skip: (page - 1) * limit,
+        take: limit,
+        select: {
+          id: true, revision: true, status: true, submittedAt: true, decidedAt: true, title: true, summary: true,
+          author: { select: { id: true, name: true, handle: true } },
+          reviewer: { select: { id: true, name: true, handle: true } },
+          article: { select: { slug: true, kind: true, published: true, authorId: true } },
+        },
+      }),
+      this.db.blogSubmission.count({ where }),
+    ], { isolationLevel: "Serializable" });
+    const data = rows.map(({ article, ...row }) => ({
+      ...row,
+      liveSlug: article?.published && article.kind === "blog" && article.authorId === row.author.id ? article.slug : null,
+    }));
+    return listResult(data, total, page, limit);
+  }
+
+  async getBlogSubmission(id: string) {
+    const draft = await this.db.blogSubmission.findUnique({
+      where: { id, status: { in: ["pending", "approved", "rejected"] } },
+      select: {
+        id: true, revision: true, status: true, submittedAt: true, decidedAt: true, decisionReason: true, baseVersion: true,
+        title: true, summary: true, body: true, projectSlug: true, proposedSlug: true,
+        author: { select: { id: true, name: true, handle: true } },
+        reviewer: { select: { id: true, name: true, handle: true } },
+        article: { select: {
+          id: true, authorId: true, kind: true, contentVersion: true, published: true,
+          slug: true, title: true, summary: true, body: true, projectSlug: true,
+        } },
+      },
+    });
+    if (!draft) throw new NotFoundException();
+    const { article } = draft;
+    const sameBlog = article?.kind === "blog" && article.authorId === draft.author.id;
+    if (draft.status === "pending" && article && !sameBlog) {
+      throw new ConflictException("The original blog changed.");
+    }
+    return { ...draft, article: sameBlog && article.published ? article : null };
+  }
+
+  reviewBlogSubmission(id: string, input: unknown, access: UserAccess) {
+    if (!this.rbac.hasPermission(access, "articles.moderate")) throw new ForbiddenException();
+    return reviewBlogSubmission(this.db, id, access.userId, input);
+  }
+
   async listArticles(query: Record<string, string | undefined>) {
     const { page, limit, search, sortBy, sortOrder } = paginate(query);
     const published = parseBool(query.published);
@@ -673,56 +732,53 @@ export class AdminService {
     return article;
   }
 
-  async saveArticle(authorId: string, rawInput: unknown) {
+  async saveArticle(authorId: string, rawInput: unknown, intent: "save" | "self-publish" = "save") {
     const data = read(articleInput, rawInput);
-    if (data.projectSlug) {
-      const linked = await this.db.project.findUnique({
-        where: { slug: data.projectSlug },
-        select: { id: true },
-      });
-      if (!linked) throw new BadRequestException("پروژه متصل‌شده پیدا نشد.");
-    }
-    return this.db.$transaction(async (tx) => {
-      const previous = await tx.article.findUnique({ where: { slug: data.slug }, select: { published: true } });
-      const article = await tx.article.upsert({
-        where: { slug: data.slug },
-        create: { ...data, authorId },
-        update: data,
-        include: { author: { select: makerSelect } },
-      });
-      if (!previous?.published) await queuePublishedArticle(tx, article);
-      return article;
-    });
+    const access = await this.rbac.getUserAccess(authorId);
+    const canUpdate = this.rbac.hasPermission(access, "articles.update");
+    const selfPublish = intent === "self-publish" && data.kind === "blog" && data.published;
+    if (selfPublish && !this.rbac.hasPermission(access, "articles.moderate")) throw new ForbiddenException();
+    return saveArticleBySlug(this.db, authorId, data, { canUpdate, selfPublish });
   }
 
-  async updateArticle(idOrSlug: string, rawInput: unknown) {
-    const existing = await this.db.article.findFirst({
-      where: { OR: [{ id: idOrSlug }, { slug: idOrSlug }] },
-      select: { id: true },
-    });
-    if (!existing) throw new NotFoundException("مقاله مورد نظر پیدا نشد.");
-
-    const data = read(adminArticlePatchSchema, rawInput);
-    if (data.projectSlug) {
-      const linked = await this.db.project.findUnique({
-        where: { slug: data.projectSlug },
-        select: { id: true },
-      });
-      if (!linked) throw new BadRequestException("پروژه متصل‌شده پیدا نشد.");
-    }
-
+  async updateArticle(idOrSlug: string, rawInput: unknown, actorId: string) {
     try {
       return await this.db.$transaction(async (tx) => {
-        const previous = await tx.article.findUniqueOrThrow({ where: { id: existing.id }, select: { published: true } });
+        const previous = await tx.article.findFirst({
+          where: { OR: [{ id: idOrSlug }, { slug: idOrSlug }] },
+        });
+        if (!previous) throw new NotFoundException("مقاله مورد نظر پیدا نشد.");
+
+        const data = read(articlePatchInput(previous), rawInput);
+        assertBlogWriteAllowed(previous, data, actorId, false);
+        if (data.projectSlug) {
+          const linked = await tx.project.findUnique({
+            where: { slug: data.projectSlug },
+            select: { id: true },
+          });
+          if (!linked) throw new BadRequestException("پروژه متصل‌شده پیدا نشد.");
+        }
         const article = await tx.article.update({
-          where: { id: existing.id },
-          data,
+          // Recheck the exact row snapshot used for validation and approval checks.
+          where: {
+            id: previous.id,
+            authorId: previous.authorId,
+            kind: previous.kind,
+            published: previous.published,
+            contentVersion: previous.contentVersion,
+            ...(data.body !== undefined || data.kind !== undefined ? { body: previous.body } : {}),
+          },
+          data: { ...data, ...blogVersion(previous, data) },
           include: { author: { select: makerSelect } },
         });
+        await replaceArticleImageReferences(tx, article);
         if (!previous.published) await queuePublishedArticle(tx, article);
         return article;
       });
     } catch (error) {
+      if (error && typeof error === "object" && "code" in error && error.code === "P2025") {
+        throw new ConflictException("مقاله تغییر کرده است. صفحه را تازه کنید.");
+      }
       if (isConflict(error)) throw new ConflictException("مقاله‌ای با این نشانی (slug) وجود دارد.");
       throw error;
     }
@@ -1331,6 +1387,7 @@ export class AdminService {
       }),
       this.db.article.findMany({
         where: { published: true },
+        select: { title: true, slug: true, kind: true },
         orderBy: { createdAt: "desc" },
         take: 5,
       }),
@@ -1339,7 +1396,7 @@ export class AdminService {
     const body =
       [
         ...posts.map((p) => `${p.title}\n${origin}/community/posts/${p.id}`),
-        ...articles.map((a) => `${a.title}\n${origin}/stories/${a.slug}`),
+        ...articles.map((a) => `${a.title}\n${origin}${articlePathFor(a)}`),
       ].join("\n\n") || "No published content this week.";
     return this.db.newsletterIssue.create({
       data: { subject: `vhouse weekly · ${tehranDay(new Date())}`, body },
@@ -1729,6 +1786,25 @@ export class AdminController {
     return this.admin.deleteProject(id);
   }
 
+  @Get("blog-submissions")
+  async blogSubmissions(@Query() query: Record<string, string | undefined>, @Req() req: Request) {
+    await this.rbac.requireAdmin(req, "articles.moderate");
+    return this.admin.listBlogSubmissions(query);
+  }
+
+  @Get("blog-submissions/:id")
+  async blogSubmission(@Param("id") id: string, @Req() req: Request) {
+    await this.rbac.requireAdmin(req, "articles.moderate");
+    return this.admin.getBlogSubmission(id);
+  }
+
+  @Post("blog-submissions/:id/review")
+  @HttpCode(200)
+  async reviewBlogSubmission(@Param("id") id: string, @Body() body: unknown, @Req() req: Request) {
+    const { access } = await this.rbac.requireAdmin(req, "articles.moderate");
+    return this.admin.reviewBlogSubmission(id, body, access);
+  }
+
   @Get("articles")
   async articles(@Query() query: Record<string, string | undefined>, @Req() req: Request) {
     await this.rbac.requireAdmin(req, "articles.read");
@@ -1749,8 +1825,8 @@ export class AdminController {
 
   @Patch("articles/:id")
   async updateArticle(@Param("id") id: string, @Body() body: unknown, @Req() req: Request) {
-    await this.rbac.requireAdmin(req, "articles.update");
-    return this.admin.updateArticle(id, body);
+    const { user } = await this.rbac.requireAdmin(req, "articles.update");
+    return this.admin.updateArticle(id, body, user.id);
   }
 
   @Delete("articles/:id")
