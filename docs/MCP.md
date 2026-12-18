@@ -1,6 +1,6 @@
 # vhouse MCP
 
-Open `/mcp` (or the existing `/submit/mcp` shortcut) to connect an assistant, manage connections, and review agent drafts. MCP is limited to a member’s own projects and profile. Interface text, consent, dates and task examples support Persian and English. Member content retains its original language and direction.
+Open `/mcp` (or the existing `/submit/mcp` shortcut) to connect an assistant, manage connections, and review agent drafts. MCP is limited to a member’s own projects and profile. Interface text, consent, dates and task examples support Persian, English and Russian. Member content retains its original language and direction.
 
 ## Connect
 

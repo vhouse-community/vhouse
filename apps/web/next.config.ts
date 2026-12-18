@@ -34,6 +34,10 @@ const config: NextConfig = {
     return [
       { source: "/en/makers", destination: "/en/builders", permanent: false },
       { source: "/en/makers/:handle", destination: "/en/builders/:handle", permanent: false },
+      { source: "/ru/makers", destination: "/ru/builders", permanent: false },
+      { source: "/ru/makers/:handle", destination: "/ru/builders/:handle", permanent: false },
+      { source: "/fa/makers", destination: "/fa/builders", permanent: false },
+      { source: "/fa/makers/:handle", destination: "/fa/builders/:handle", permanent: false },
       { source: "/makers", destination: "/builders", permanent: false },
       { source: "/makers/:handle", destination: "/builders/:handle", permanent: false },
     ];

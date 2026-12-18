@@ -1,9 +1,10 @@
 "use client";
 
-import { useFormats, useTranslator } from "../ui/locale-provider";
+import { useFormats, useLocale, useTranslator } from "../ui/locale-provider";
 import Image from "next/image";
 import { usePathname } from "../../lib/locale-navigation";
 import { AgentHint } from "./agent-hint";
+import { localePath } from "../../lib/locale-path";
 import { agentTaskForPath, type AgentTask } from "../../lib/agent-tasks";
 import Link from "../ui/locale-link";
 import { useEffect, useState, type ReactNode } from "react";
@@ -216,6 +217,7 @@ export function Vote({ project, className, variant, onVote }: {
 }) {
   const { formatNumber } = useFormats();
   const t = useTranslator();
+  const locale = useLocale();
   const base = `${project.votes}:${project.voted}`;
   const [saved, setSaved] = useState<{ votes: number; voted: boolean; base: string }>();
   // Props that changed after this vote (another vote control on the page) take over.
@@ -238,7 +240,7 @@ export function Vote({ project, className, variant, onVote }: {
       onVote?.(updated);
     } catch (error) {
       if (isApiStatus(error, 401)) {
-        window.location.assign(`${/^\/en(?:\/|$)/.test(window.location.pathname) ? "/en" : ""}/login?next=${encodeURIComponent(window.location.pathname + window.location.search)}`);
+        window.location.assign(`${localePath("/login", locale)}?next=${encodeURIComponent(window.location.pathname + window.location.search)}`);
       } else {
         setFailed(true);
       }

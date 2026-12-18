@@ -1,4 +1,6 @@
-import { getTranslator } from "../../../lib/locale-server";
+import { getLocale, getTranslator } from "../../../lib/locale-server";
+import { localePath } from "../../../lib/locale-path";
+import { openGraphLocale, type Locale } from "../../../lib/locale";
 import type { Metadata } from "next";
 import { ProjectDetail } from "../../../components/feature/projects";
 import { getProjectPage } from "../../../lib/public-pages";
@@ -11,19 +13,20 @@ const pagePath = (slug: string) => `/projects/${encodeURIComponent(slug)}`;
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const t = await getTranslator();
+  const locale = await getLocale();
   const project = await getProjectPage((await params).slug);
   if (!project) return { title: t("Project") };
   // The share image comes from opengraph-image.tsx in this folder.
   return {
     title: project.name,
     description: project.tagline,
-    alternates: { canonical: pagePath(project.slug) },
-    openGraph: { title: project.name, description: project.tagline, locale: "fa_IR", type: "website", url: pagePath(project.slug) },
+    alternates: { canonical: localePath(pagePath(project.slug), locale) },
+    openGraph: { title: project.name, description: project.tagline, locale: openGraphLocale(locale), type: "website", url: localePath(pagePath(project.slug), locale) },
     twitter: { card: "summary_large_image", title: project.name, description: project.tagline },
   };
 }
 
-function structuredData(project: Project) {
+function structuredData(project: Project, locale: Locale) {
   const icon = projectIcon(project);
   const owners = project.owners?.length ? project.owners : [project.maker];
   return JSON.stringify({
@@ -32,7 +35,7 @@ function structuredData(project: Project) {
     name: project.name,
     headline: project.tagline,
     description: project.description || project.tagline,
-    url: siteUrl(pagePath(project.slug)),
+    url: siteUrl(localePath(pagePath(project.slug), locale)),
     sameAs: [project.website, project.repositoryUrl || project.githubUrl, ...(project.links ?? []).map(({ url }) => url)].filter(Boolean),
     image: projectScreens(project).map((image) => siteUrl(image.url)),
     thumbnailUrl: icon ? siteUrl(icon.url) : undefined,
@@ -48,8 +51,9 @@ function structuredData(project: Project) {
 export default async function ProjectPage({ params }: Props) {
   const { slug } = await params;
   const project = await getProjectPage(slug);
+  const locale = await getLocale();
   return <>
-    {project && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: structuredData(project) }} />}
+    {project && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: structuredData(project, locale) }} />}
     <ProjectDetail key={slug} slug={slug} initialProject={project} />
   </>;
 }

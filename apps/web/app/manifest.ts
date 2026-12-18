@@ -1,19 +1,26 @@
 import type { MetadataRoute } from "next";
-import { translator } from "../lib/locale";
+import { cookies } from "next/headers";
+import { direction, localeCookie, localeForTimeZone, timeZoneCookie, translator, type Locale } from "../lib/locale";
 
-// Persian is the default interface language, so the installed app is described in Persian.
-const t = translator("fa");
 const icon = (size: number, purpose: "any" | "maskable" | "monochrome" = "any", name = `icon-${purpose}-${size}`) =>
   ({ src: `/pwa/${name}.png`, sizes: `${size}x${size}`, type: "image/png", purpose });
 
-export default function manifest(): MetadataRoute.Manifest {
+function preference(value?: string): Locale | undefined {
+  return value === "fa" || value === "en" || value === "ru" ? value : undefined;
+}
+
+export default async function manifest(): Promise<MetadataRoute.Manifest> {
+  const store = await cookies();
+  const timeZone = store.get(timeZoneCookie)?.value;
+  const locale = timeZone ? (preference(store.get(localeCookie)?.value) ?? localeForTimeZone(timeZone)) : "fa";
+  const t = translator(locale);
   return {
     id: "/",
     name: "V House",
     short_name: "V House",
     description: t("Discover projects and build with the Iranian maker community."),
-    lang: "fa",
-    dir: "rtl",
+    lang: locale,
+    dir: direction(locale),
     start_url: "/?source=pwa",
     scope: "/",
     display: "standalone",

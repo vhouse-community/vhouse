@@ -31,7 +31,7 @@ jobs:
       - run: cd apps/web && bun run build
         env:
           NEXT_TELEMETRY_DISABLED: '1'
-      - run: bun x tsx --test tests/launch-week.test.ts tests/article-markdown.test.tsx
+      - run: bun x tsx --test tests/launch-week.test.ts tests/article-markdown.test.tsx tests/locale-routing.test.ts
       - run: npm --prefix apps/admin ci
       - run: npm --prefix apps/admin test
       - run: npm --prefix apps/admin run build

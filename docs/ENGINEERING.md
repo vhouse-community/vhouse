@@ -8,6 +8,7 @@
 
 ## Behavior
 
+- The interface supports Persian (default, unprefixed), English (`/en`) and Russian (`/ru`). The server selects the default from the browser-supplied IANA time zone stored in `vhouse-timezone`; explicit choices persist in `vhouse-locale`, URL prefixes win, and member content keeps its original language and direction. Page metadata and the web app manifest follow the selected locale.
 - Launch weeks run Saturday through Friday in Tehran.
 - Sessions use opaque tokens in HTTP-only cookies. The database stores token hashes and expires sessions. Passwords use salted scrypt.
 - Manual sign-ups remain pending until a short-lived email code is verified; only the code hash is stored. Resend delivers the code. Google and GitHub use server-side OAuth with state, PKCE and verified email claims; verified addresses may link to an existing account.

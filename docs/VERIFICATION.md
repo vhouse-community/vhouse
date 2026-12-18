@@ -5,7 +5,7 @@ vhouse exercises the local SQLite setup and the PostgreSQL deployment separately
 | Check | Coverage |
 | --- | --- |
 | `npm ci` and `npm audit` | Reproducible dependency install and registry advisory scan |
-| `npm test` | Tehran launch weeks, authentication and sessions, ownership, votes, posts and replies, and browser-day analytics |
+| `npm test` | Tehran launch weeks, authentication and sessions, ownership, votes, posts and replies, browser-day analytics, locale routing, dictionaries, metadata and localized API messages |
 | `npm run build` | Production NestJS and Next.js builds, TypeScript and route generation |
 | `npm run test:e2e` | 11 Chromium tests covering LTR navigation and Persian content, keyboard and command search, reduced motion, failed-request recovery, launch and gallery filters, screenshot cards, vote rankings and tiers, registration, publishing and editing, analytics, profile editing, help requests, feedback, and build logs |
 

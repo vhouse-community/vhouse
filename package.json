@@ -20,7 +20,7 @@
     "db:production-copy": "scripts/dev-db-from-production.sh",
     "dev:production-copy": "scripts/dev-production-copy.sh",
     "seed": "npm run seed -w @vhouse/api",
-    "test": "npm run test -w @vhouse/api && tsx --test tests/launch-week.test.ts tests/article-markdown.test.tsx",
+    "test": "npm run test -w @vhouse/api && tsx --test tests/launch-week.test.ts tests/article-markdown.test.tsx tests/locale-routing.test.ts",
     "test:admin": "npm --prefix apps/admin test",
     "test:e2e": "playwright test"
   },
