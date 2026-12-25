@@ -1,14 +1,15 @@
 'use client';
 
 import { useMcpEndpointState } from './use-mcp-endpoint';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import Link from "../ui/locale-link";
 import { Tabs } from 'radix-ui';
-import { ArrowUpRight, Bot, Check, Copy, FilePenLine, FolderOpen, FolderPlus, Link2, LoaderCircle, RefreshCw, Rocket, Trash2, X, ShieldCheck, Terminal, UserRound, type LucideIcon } from 'lucide-react';
+import { ArrowUpRight, BookOpen, Bot, Check, ChevronDown, ClipboardPaste, Code2, Copy, FilePenLine, FolderOpen, FolderPlus, LoaderCircle, RefreshCw, Rocket, Trash2, X, ShieldCheck, Terminal, UserRound, type LucideIcon } from 'lucide-react';
 import { api } from '../../lib/api';
 import type { Maker } from '../../lib/types';
 import { agentSetupPrompt, agentTasks, vhouseOnboardingPrompt, type AgentTask } from '../../lib/agent-tasks';
 import { direction, translator, type Locale } from '../../lib/locale';
+import { FilterSelect } from "../ui/select";
 import { Status, LoadError, isApiStatus, useResource } from './shared';
 import { useFormats, useLocale, useTranslator } from '../ui/locale-provider';
 import s from './agent.module.css';
@@ -46,27 +47,132 @@ function RequestCard({ item, endpoint, selected }: { item: typeof requests[numbe
   </article>;
 }
 
-function OnboardingCard({ endpoint }: { endpoint: string }) {
+function OnboardingCard({ endpoint, failed }: { endpoint: string; failed: boolean }) {
   const t = useTranslator();
-  const dialog = useRef<HTMLDialogElement>(null);
-  const locale=useLocale();
-  const [promptLanguage,setPromptLanguage]=useState<Locale>(locale);
-  const prompt = vhouseOnboardingPrompt(endpoint,translator(promptLanguage));
-  const title = t('Connect V-House and install the project skill');
-  return <article className={s.promptCard} data-task="onboarding">
-    <h3><span className={s.promptIcon}><Bot size={19} aria-hidden /></span>{title}</h3>
-    <p>{t('One prompt connects your AI and guides you to install the project skill where supported. Quiet updates are off until you choose them. You stay in control of publishing.')}</p>
-    <label className={s.promptLanguage}>{t('Prompt language')} <select value={promptLanguage} onChange={event=>setPromptLanguage(event.target.value as Locale)}><option value="en">English</option><option value="fa">فارسی</option><option value="ru">Русский</option></select></label>
-    <div className={s.requestActions}>
-      <CopyButton value={prompt} compact label="Copy onboarding prompt" />
-      <button type="button" className={s.previewAction} aria-haspopup="dialog" disabled={!prompt} aria-label={t('View onboarding prompt')} onClick={() => dialog.current?.showModal()}>{t('View text')}</button>
+  const [promptLanguage, setPromptLanguage] = useState<Locale>('en');
+  const [expanded, setExpanded] = useState(false);
+  const promptId = useId();
+  const prompt = vhouseOnboardingPrompt(endpoint, translator(promptLanguage));
+  return <div className={s.onboardingMain}>
+    <article className={s.onboardingCard} data-task="onboarding" aria-labelledby="onboarding-heading">
+      <div className={s.onboardingTop}>
+        <h2 id="onboarding-heading">{t('One prompt to get started')}</h2>
+      </div>
+      <div className={s.onboardingActions}>
+        <CopyButton value={prompt} label="Copy onboarding prompt" />
+        <div className={s.languageControl}>
+          <FilterSelect label={t('Prompt language')} value={promptLanguage}
+            onChange={value => { if (value === 'en' || value === 'fa' || value === 'ru') setPromptLanguage(value); }}
+            options={[['en','English'], ['fa','فارسی'], ['ru','Русский']]} />
+        </div>
+      </div>
+      {prompt ? <>
+        <div id={promptId} data-onboarding-prompt data-expanded={expanded} lang={promptLanguage} dir={direction(promptLanguage)} className={s.onboardingPrompt}>{prompt}</div>
+        <button type="button" className={s.promptExpand} aria-expanded={expanded} aria-controls={promptId} onClick={() => setExpanded(value => !value)}>
+          {t(expanded ? 'Collapse prompt' : 'Expand prompt')}<ChevronDown size={16} aria-hidden />
+        </button>
+      </> : !failed && <Status>{t('Loading server address…')}</Status>}
+    </article>
+    <p className={s.onboardingNote}>* {t('Connects V-House to your AI and enables its project skill where supported. You stay in control of what gets published.')}</p>
+  </div>;
+}
+
+function CommunityExample() {
+  const t = useTranslator();
+  const video = useRef<HTMLVideoElement>(null);
+  const [mediaMode, setMediaMode] = useState<'poster'|'video'|'fallback'>('poster');
+  useEffect(() => {
+    const element = video.current;
+    if (!element) return;
+    const preference = window.matchMedia('(prefers-reduced-motion: reduce)');
+    let visible = false, started = false, disposed = false;
+    const fallback = () => {
+      if (disposed || preference.matches || !started) return;
+      element.pause();
+      setMediaMode('fallback');
+    };
+    const sync = () => {
+      if (preference.matches) {
+        element.pause();
+        if (element.currentTime) element.currentTime = 0;
+        started = false;
+        setMediaMode('poster');
+      } else if (visible && !started) {
+        started = true;
+        // Some video engines decode VP9 but discard its transparency. Keep the
+        // transparent poster visible until the actual decoded frame passes.
+        void element.play().then(() => {
+          if (disposed || preference.matches) { element.pause(); return; }
+          const probe = document.createElement('canvas');
+          probe.width = probe.height = 1;
+          const context = probe.getContext('2d');
+          if (!context || !element.videoWidth) { fallback(); return; }
+          context.drawImage(element, 0, 0, 1, 1, 0, 0, 1, 1);
+          if (context.getImageData(0, 0, 1, 1).data[3] < 16) setMediaMode('video');
+          else fallback();
+        }).catch(fallback);
+      }
+    };
+    const observer = 'IntersectionObserver' in window ? new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; sync(); }, { threshold: .25 }) : undefined;
+    if (observer) observer.observe(element); else { visible = true; sync(); }
+    preference.addEventListener('change', sync);
+    element.addEventListener('error', fallback);
+    return () => { disposed = true; observer?.disconnect(); preference.removeEventListener('change', sync); element.removeEventListener('error', fallback); element.pause(); };
+  }, []);
+  return <aside className={s.communityExample} aria-labelledby="community-example">
+    <div className={s.exampleHeader}>
+      <div><strong id="community-example">{t('See how it works')}</strong><span>{t('Illustrative example')}</span></div>
     </div>
-    <dialog ref={dialog} className={s.requestDialog} aria-label={title}>
-      <header><strong>{title}</strong><button type="button" className="icon-button" aria-label={t('Close')} onClick={()=>dialog.current?.close()}><X size={18} aria-hidden /></button></header>
-      <div tabIndex={0} lang={promptLanguage} dir={direction(promptLanguage)} className={s.requestText}>{prompt}</div>
-      <CopyButton value={prompt} label="Copy onboarding prompt" />
-    </dialog>
-  </article>;
+    <figure className={s.laptopDemo}>
+      <div className={s.laptopFrame} data-media-mode={mediaMode} aria-hidden="true">
+        <picture className={s.walkthroughPoster}>
+          <source type="image/webp" srcSet={mediaMode === 'fallback' ? '/mcp-walkthrough-fallback.webp' : '/mcp-walkthrough.webp'} />
+          <img src="/mcp-walkthrough-poster.png" alt="" width={960} height={600} />
+        </picture>
+        <video ref={video} className={s.walkthroughVideo} src="/mcp-walkthrough.webm" poster="/mcp-walkthrough.webp"
+          muted playsInline preload="none" width={960} height={600} />
+      </div>
+      <figcaption>{t('Copy the prompt, paste it into your AI, send it, then sign in and approve.')}</figcaption>
+    </figure>
+    <p className={s.exampleNote}>{t('For example, after you connect and opt in, your AI could let you know about a new bug report and offer to prepare a reply. Notifications depend on your client.')}</p>
+  </aside>;
+}
+
+function SetupSteps() {
+  const t = useTranslator();
+  const steps = [
+    { icon: Copy, title: 'Copy the prompt', description: 'Choose your language and copy the single onboarding prompt.' },
+    { icon: ClipboardPaste, title: 'Paste into your AI', description: 'Open the project in your AI client and send the prompt.' },
+    { icon: ShieldCheck, title: 'Sign in and approve', description: 'Follow the browser sign-in and approve the requested access.' },
+  ];
+  return <ol className={s.steps} aria-label={t('How to connect')}>
+    {steps.map(({icon:Icon,title,description}, i) => <li key={title}>
+      <span className={s.stepNumber} aria-hidden>{String(i + 1).padStart(2,'0')}<Icon size={15} /></span>
+      <div><strong>{t(title)}</strong><p>{t(description)}</p></div>
+    </li>)}
+  </ol>;
+}
+
+function McpFaq() {
+  const t = useTranslator();
+  const items = [
+    ["What is MCP?", "MCP (Model Context Protocol) is a standard connection between an AI assistant and other apps. V-House MCP gives a compatible assistant access to the V-House tools you authorize."],
+    ["Which AI assistants can I use?", "Use a coding assistant or chat app that supports remote MCP and browser authorization. ChatGPT and Claude custom apps may depend on your plan and workspace settings. If your AI does not support MCP, you can still use V-House in the browser."],
+    ["How do I connect and use the project skill?", "Your AI opens V-House sign-in in your browser. Choose an available method such as Google, GitHub or email, then approve permissions. Compatible clients install the English-language project skill; others can follow it in the current chat. Never paste credentials into chat."],
+    ["Can my AI publish changes by itself?", "Ordinary project and community changes are prepared as drafts for your approval on V-House. Private inbox, deployment and other sensitive tools require separate permissions. Connecting alone does not authorize publishing."],
+    ["Does connecting cost money?", "Connecting does not authorize purchases or paid hosting. Your AI client may have its own subscription, usage limits or token charges. Review its plan and any hosting costs before proceeding."],
+    ["Will my AI stay up to date without interrupting me?", "The remote MCP server updates on V-House. Compatible clients can refresh tools and offer skill updates. Alerts are off by default; useful feedback, milestones and relevant launches require your opt-in, and background checks require client support and separate approval."],
+    ["What if I cannot connect or want to disconnect?", "Retry server-address verification, confirm remote MCP support, then reconnect and complete browser authorization. To revoke access, sign in and select Disconnect under Connected clients. Revocation does not undo approved changes."],
+  ];
+  return <section className={s.faq} aria-labelledby="mcp-faq-heading">
+    <h2 id="mcp-faq-heading">{t('Frequently asked questions')}</h2>
+    <div className={s.faqItems}>
+      {items.map(([question,answer]) => <details key={question}>
+        <summary><span>{t(question)}</span><ChevronDown size={17} aria-hidden /></summary>
+        <p>{t(answer)}</p>
+      </details>)}
+    </div>
+  </section>;
 }
 
 function CopyButton({ value, label, compact = false, iconOnly = false, accessibleLabel }: { value: string; label: string; compact?: boolean; iconOnly?: boolean; accessibleLabel?: string }) {
@@ -119,6 +225,12 @@ const clientSetups = {
     instruction: 'Open Settings → Connectors → Add custom connector and paste this address.',
     signIn: 'Choose Connect on the vhouse connector.',
   },
+  chatgpt: {
+    label: 'ChatGPT',
+    snippet: (url: string) => url,
+    instruction: 'In ChatGPT, open Settings → Apps. Where custom MCP apps are available, enable developer mode in the advanced settings and create a custom app using this server address.',
+    signIn: 'Connect the app and approve access in your browser. Custom app availability depends on your plan, workspace settings and admin permissions. Use another compatible client if unavailable.',
+  },
   other: {
     label: 'Other MCP client',
     snippet: (url: string) => url,
@@ -153,6 +265,14 @@ export function McpSetup({ task }: { task?: string }) {
   const t = useTranslator(), f = useFormats();
   const [version, setVersion] = useState(0), [busyId, setBusyId] = useState<string | null>(null), [error, setError] = useState('');
   const {endpoint,failed,retry} = useMcpEndpointState();
+  const manualSetup = useRef<HTMLDetailsElement>(null);
+  useEffect(() => {
+    const reveal = () => { if (window.location.hash === '#connect-agent' && manualSetup.current) manualSetup.current.open = true; };
+    reveal();
+    window.addEventListener('hashchange', reveal);
+    return () => window.removeEventListener('hashchange', reveal);
+  }, []);
+  function showManualSetup() { if (manualSetup.current) manualSetup.current.open = true; }
   const connections = useResource<Connection[]>('/agent/connections', version);
   const drafts = useResource<AgentDraft[]>('/agent/drafts', version);
   const me = useResource<Maker | null>('/auth/me', version);
@@ -167,27 +287,28 @@ export function McpSetup({ task }: { task?: string }) {
     finally { setBusyId(null); }
   }
   return <div className={`shell ${s.setupPage}`}>
-    <header className={s.setupHeading}>
-      <div>
-        <h1>MCP</h1>
-        <p>{t('Connect your AI assistant to V-House.')}</p>
+    <nav className={s.landingHeading} aria-label={t('MCP resources')}>
+      <div className={s.headingLinks}>
+        <Link href="/docs"><BookOpen size={17} aria-hidden />{t('Documentation')}</Link>
+        <Link href="/mcp/drafts"><FilePenLine size={17} aria-hidden />{t('Review drafts')}{pending.length > 0 && <span className={s.count}>{f.formatNumber(pending.length)}</span>}</Link>
       </div>
-      <div className={s.setupActions}>
-        <a className="button primary" href="#connect-agent"><Link2 size={16} aria-hidden />{t('Connect a client')}</a>
-        <Link className="button" href="/mcp/drafts"><FilePenLine size={16} aria-hidden />{t('Review drafts')}{pending.length > 0 && <span className={s.count}>{f.formatNumber(pending.length)}</span>}</Link>
-      </div>
-    </header>
+    </nav>
 
     <div className={s.workspace}>
       <section id="agent-tasks" className={s.setupSection} aria-labelledby="tasks-heading">
-        <div className={s.setupSectionHeading} id="agent-request">
-          <h2 id="tasks-heading">{t(selectedKey ? 'What would you like to do?' : 'One prompt to get started')}</h2>
-          <p>{t(selectedKey ? 'Copy a request and send it to your assistant. Each request includes the setup instructions.' : 'Copy this prompt into your AI coding assistant. It connects V-House and guides you through project-level skill setup.')}</p>
+        <div className={s.landingIntro} id="agent-request">
+          <h1 id="tasks-heading">{selectedKey ? t('What would you like to do?') : <><span className={s.protocolMark} aria-hidden /><span>V-House MCP <span className={s.connectorLabel}>({t('Connector')})</span></span></>}</h1>
+          {!selectedKey && <p className={s.landingTagline}>{t('Build your project. Stay connected to the community.')}</p>}
+          <p>{t(selectedKey ? 'Copy a request and send it to your assistant. Each request includes the setup instructions.' : 'MCP (Model Context Protocol) lets your AI connect to other apps, like a plugin or connector. Launch projects, get feedback, and stay connected to the V-House community without leaving your AI.')}</p>
         </div>
         {failed && <LoadError onRetry={retry}>{t('Could not verify the MCP server address. Retry before copying an onboarding prompt.')}</LoadError>}
-        <div className={s.promptGrid}>
-          {selectedKey ? requests.filter(item=>item.key===selectedKey).map(item => <RequestCard key={item.key} item={item} endpoint={endpoint} selected />) : <OnboardingCard endpoint={endpoint} />}
-        </div>
+        {selectedKey ? <div className={s.promptGrid}>
+          {requests.filter(item => item.key === selectedKey).map(item => <RequestCard key={item.key} item={item} endpoint={endpoint} selected />)}
+          <Link href="/mcp#agent-request" className={s.textLink}>{t('Back to universal onboarding')}</Link>
+        </div> : <>
+          <div className={s.onboardingLayout}><OnboardingCard endpoint={endpoint} failed={failed} /><CommunityExample /></div>
+          <SetupSteps />
+        </>}
       </section>
 
       <section className={s.capabilities} aria-labelledby="capabilities-heading">
@@ -197,11 +318,25 @@ export function McpSetup({ task }: { task?: string }) {
         {me.data?.canUseAdminMcp && <div><Bot size={19} aria-hidden /><p><strong>{t('Admin MCP tools are active for your roles.')}</strong> {t('Your connected assistant can manage blog posts, articles, projects, users, roles, community moderation, newsletter, advertising, and subscriptions according to your role permissions.')}</p></div>}
       </section>
 
-      <section className={s.setupSection} id="connect-agent" aria-labelledby="connect-heading">
-        <div className={s.setupSectionHeading}>
-          <h2 id="connect-heading"><Terminal size={22} strokeWidth={1.6} aria-hidden />{t('Connect a client')}</h2>
-          <p>{t('Choose your client and connect with your vhouse account using OAuth.')}</p>
+      <section className={s.documentationLinks} aria-labelledby="docs-heading">
+        <div>
+          <h2 id="docs-heading"><BookOpen size={20} aria-hidden />{t('Explore the documentation')}</h2>
+          <p>{t('Find setup guides, example prompts, every capability, the project skill and troubleshooting.')}</p>
         </div>
+        <div className={s.docsActions}>
+          <Link className="button" href="/mcp/docs">{t('MCP guide')} <ArrowUpRight size={15} className={s.directional} aria-hidden /></Link>
+          <Link className="button" href="/docs">{t('All V-House docs')} <ArrowUpRight size={15} className={s.directional} aria-hidden /></Link>
+        </div>
+        <div className={s.agentDocs}><Code2 size={16} aria-hidden /><span>{t('For AI agents:')}</span><a href="/docs/llms.txt">llms.txt</a><a href="/docs/guide.md">{t('Markdown guide')}</a></div>
+      </section>
+
+      <details ref={manualSetup} className={s.manualSetup} id="connect-agent">
+        <summary className={s.manualSummary}>
+          <Terminal size={20} strokeWidth={1.6} aria-hidden />
+          <div><strong>{t('Manual client setup')}</strong><span>{t('Choose your client and connect with your vhouse account using OAuth.')}</span></div>
+          <ChevronDown size={18} className={s.manualChevron} aria-hidden />
+        </summary>
+        <div className={s.manualBody}>
         <div className={s.endpoint}>
           <div className={s.consoleHeading}><label htmlFor="mcp-endpoint">{t('MCP server address')}</label><span dir="ltr">Streamable HTTP</span></div>
           <div className={s.endpointControl}>
@@ -210,7 +345,8 @@ export function McpSetup({ task }: { task?: string }) {
           </div>
         </div>
         <ClientSetup endpoint={endpoint} />
-      </section>
+        </div>
+      </details>
 
       <section id="agent-connections" className={s.panel} aria-labelledby="connections-heading">
         <div className={s.managementHeading}>
@@ -221,7 +357,7 @@ export function McpSetup({ task }: { task?: string }) {
         {signedOut ? <div className={s.signedOut}><div><p>{t('Sign in to manage your connections.')}</p></div><Link className="button primary" href={signInUrl}>{t('Sign in')}</Link></div>
           : connections.error ? <LoadError onRetry={() => setVersion(v => v + 1)}>{connections.error instanceof Error ? connections.error.message : t('Please try again.')}</LoadError>
           : !connections.data ? <Status>{t('Loading…')}</Status>
-          : !connections.data.length ? <div className={s.signedOut}><div><p>{t('Add vhouse to an MCP client and authorize it to see the connection here.')}</p></div><a className="button" href="#connect-agent">{t('Connect a client')}</a></div>
+          : !connections.data.length ? <div className={s.signedOut}><div><p>{t('Add vhouse to an MCP client and authorize it to see the connection here.')}</p></div><a className="button" href="#connect-agent" onClick={showManualSetup}>{t('Connect a client')}</a></div>
           : <table className={s.connectionsTable} aria-labelledby="connections-heading">
             <thead><tr><th scope="col">{t('MCP client')}</th><th scope="col">{t('Connection expiry')}</th><th scope="col">{t('Actions')}</th></tr></thead>
             <tbody>{connections.data.map(connection => <tr key={connection.id}>
@@ -233,6 +369,8 @@ export function McpSetup({ task }: { task?: string }) {
             </tr>)}</tbody>
           </table>}
       </section>
+
+      <McpFaq />
 
     </div>
   </div>;
