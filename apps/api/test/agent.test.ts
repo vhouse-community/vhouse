@@ -1,3 +1,4 @@
+import sharp from 'sharp';
 import 'reflect-metadata';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
@@ -94,10 +95,14 @@ test('OAuth PKCE, scoped MCP tools, private ownership and atomic reviewed change
  const tools=await decode(await rpc('tools/list'));assert.ok(tools.result.tools.some((x:{name:string})=>x.name==='prepare_project'));assert.ok(!tools.result.tools.some((x:{name:string})=>x.name.includes('confirm')));assert.ok(!tools.result.tools.some((x:{name:string})=>x.name==='read_messages'));
  const officialClient=new Client({name:'official-sdk-integration',version:'1'});
  await officialClient.connect(new StreamableHTTPClientTransport(new URL(base+'/mcp'),{requestInit:{headers:{Authorization:`Bearer ${tokens.access_token}`}}}));
- assert.ok((await officialClient.listTools()).tools.some(tool=>tool.name==='prepare_project'));
+ const discovered = (await officialClient.listTools()).tools;
+ assert.ok(discovered.some(tool=>tool.name==='prepare_project'));
+ assert.ok(!discovered.some(tool=>tool.name==='prepare_deployment'||tool.name==='read_deployment_status'||tool.name==='publish_deployment_project'));
  await officialClient.close();
  const payload={name:'A reviewed project',tagline:'Created only after human review',description:'This integration fixture verifies human approval of agent changes.',stage:'building',tags:['MCP']};
- const imageData = Buffer.from([0xff, 0xd8, 0xff, 0xd9]).toString('base64');
+ const malformed = await decode(await rpc('tools/call', { name: 'prepare_project', arguments: { requestKey: 'malformed-image-fixture', data: { ...payload, images: [{ data: Buffer.from([255,216,255,217]).toString('base64'), kind: 'cover' }] } } }));
+ assert.equal(malformed.result.isError, true);
+ const imageData = (await sharp({ create: { width: 8, height: 8, channels: 3, background: '#286A84' } }).jpeg().toBuffer()).toString('base64');
  const args = { name: 'prepare_project', arguments: {
   requestKey: 'integration-project-1',
   data: { ...payload, images: [{ data: imageData, kind: 'cover' }] },

@@ -1,10 +1,10 @@
 # vhouse MCP
 
-Open `/mcp` (or the existing `/submit/mcp` shortcut) to connect an assistant, manage connections, and review agent drafts. Member tools cover the member’s own projects and profile. Admins may also have role-specific tools, including [blog review](#blog-review). Interface text, consent, dates and task examples support Persian and English. Member content retains its original language and direction.
+Open `/mcp` (or the existing `/submit/mcp` shortcut) to connect an assistant, manage connections, and review agent drafts. MCP release 2.1.0 adds public project and community discovery, own project analytics, reviewed community actions, and optional quiet project signals alongside the original member tools. Admins may also have role-specific tools, including [blog review](#blog-review). Interface text, consent, dates and task examples support Persian and English. Member content retains its original language and direction.
 
 ## Connect
 
-Add `https://YOUR-HOST/api/mcp` as a remote HTTP MCP server. OAuth is the recommended connection for clients that support it. For clients that accept a static bearer header, you can instead create a named API key in `/mcp`; sign in to vhouse, create one key per agent, and copy it when it is shown once. Docker development uses `http://localhost:3100/api/mcp`. OAuth connections still ask you to review the client name and requested permissions. The old manual token endpoint is removed; old MCP session tokens are not accepted.
+Add `https://YOUR-HOST/api/mcp` as a remote HTTP MCP server. OAuth is the recommended connection for clients that support it. For clients that accept a static bearer header, you can instead create a named API key via the existing signed-in `/api/agent/api-keys` API. Create one key per agent and store it securely when shown once; use OAuth when available. Docker development uses `http://localhost:3100/api/mcp`. OAuth connections still ask you to review the client name and requested permissions. The old manual token endpoint is removed; old MCP session tokens are not accepted.
 
 API-key clients use the standard HTTP Authorization header. For example:
 
@@ -19,7 +19,7 @@ API-key clients use the standard HTTP Authorization header. For example:
 }
 ```
 
-The API stores only a SHA-256 hash of each key. Keys expire after 90 days and can be individually revoked in `/mcp`; the list shows their names, scope, last use and expiry, never their secrets. Every new key receives the single `vhouse:manage` scope. Admin tools also check the account’s current permissions. Use a separate key per agent so draft history shows which named key prepared each change. OAuth remains available. Existing keys with older scopes must be replaced, and OAuth clients may need to reconnect once to request the new scope.
+The API stores only a SHA-256 hash of each key. Keys expire after 90 days and can be individually revoked through the authenticated API (`DELETE /api/agent/api-keys/:id`); the list shows their names, scope, last use and expiry, never their secrets. New keys receive `vhouse:manage`; optional `allowDeployments: true` and `allowInbox: true` explicitly authorize the corresponding scopes. Admin tools also check the account’s current permissions. Use a separate key per agent so draft history shows which named key prepared each change. OAuth remains available. Existing keys and OAuth grants retain their original scopes. Reconnect or create a new key only if an additional scope is needed.
 
 The official TypeScript SDK v2 handles protocol negotiation, discovery, tool validation and Streamable HTTP. Modern requests use JSON replies; the SDK supports 2025 clients through its stateless legacy transport, which may reply with SSE. The dedicated Next.js route passes protocol and authentication headers and streams responses. Production Caddy can route `/api/mcp` directly to the bundled API.
 
@@ -29,7 +29,9 @@ Scopes:
 
 | Scope | Permission |
 | --- | --- |
-| `vhouse:manage` | Read your own projects and profile, and prepare project or profile changes for your review |
+| `vhouse:manage` | Own projects/profile/analytics, public discovery, reviewed project/profile/community drafts |
+| `vhouse:deploy` | Deployment-specific tools; separate grant |
+| `vhouse:inbox` | Optional own notification inbox read; requires explicit grant and management access |
 
 Discovery URLs:
 
@@ -45,13 +47,29 @@ Read tools: `read_my_projects`, `read_my_project`, `read_my_profile`.
 
 Prepare tools: `prepare_project`, `prepare_project_update`, `prepare_project_delete`, `prepare_profile`.
 
-All tools require `vhouse:manage`. Project reads return only projects the authenticated member owns or co-owns. Profile reads return only that member’s public profile fields; email and other account data are excluded. Member access alone grants no admin tools.
+Management tools require `vhouse:manage`; deployment and private inbox tools have their own grants. `read_my_project(s)` returns only owned/co-owned projects; the public discovery tools read documented public fields only. Legacy project reads preserve the website-compatible `votes` field, and include `realVotes` and `displayedVotes` separately. Profile reads return only that member’s public profile fields; email and other account data are excluded. Member access alone grants no admin tools.
 
 Each prepare tool takes `requestKey` and `data`. Its schema describes the required data. Reuse the same key and payload when retrying; another payload with the same key is rejected. A stable fingerprint preserves retry identity even when a human edits a staged draft. Project creation and updates use the normal project validation and ownership rules. Only the primary owner can prepare a project deletion; co-owners can read and update their shared projects. A member profile is created at registration, so MCP can read and update it but cannot create or delete the account.
 
 Preparing returns an owner-only review URL. It does not change a project or profile until the member confirms in the browser. Draft history shows the registered MCP client name or API-key name so the member can tell which connected app or agent prepared the change. OAuth client names are supplied by the app and are not verified vendor identities. Changes remain attributed to the member who reviewed and approved them. Drafts expire after seven days. The browser review screen supports editing or rejecting a draft and requires explicit confirmation. Project deletion is clearly labeled and names the project before confirmation. Confirmation rechecks ownership and uses the existing API handlers inside the same transaction that marks the draft applied. There is deliberately no MCP confirmation tool.
 
-Agent hints and example requests appear only on project and profile pages. Existing pending drafts for other action types are hidden and cannot be edited or confirmed through the agent review routes.
+Agent hints and examples are available on project and profile pages; authorized community and deployment drafts also use the existing browser review flow.
+
+## MCP 2.1.0 capability discovery and quiet project signals
+
+The remote server address is unchanged. Clients should discover `tools/list` on connection, refresh it when they observe a server version change, and choose only actually listed tools. The SDK negotiates the MCP protocol date; the V-House server release is separately versioned. `get_vhouse_agent_manifest` exposes the current server and skill versions, update guidance, and signal capability. The project-scoped, opt-in `skills/vhouse/SKILL.md` is available in this repository; install/update only through supported host instructions and with the user's permission. No hidden hooks, credentials or automatic public actions.
+
+Member (management scope) reads are bounded and paginated where applicable: `list_my_projects` (preferred to the legacy unbounded array), `search_projects`, `read_public_project`, `search_makers`, `read_public_maker`, `search_community`, `read_discussion`, `read_project_feedback`, `search_groups`, `read_group`, `search_ai_tools`, `read_ai_tool`, `search_articles`, `read_public_article`, `read_my_project_analytics`, `read_my_drafts`, `read_draft_status`. Premium article bodies, unapproved directory items, hidden posts and other users' private data are excluded. `read_my_notifications` requires optional inbox consent; it does not mark notifications read.
+
+The new `prepare_comment`, `prepare_reply`, `prepare_build_update`, and `prepare_feedback_request` tools return ordinary member review drafts. Build updates and feedback requests require ownership; replies require a visible discussion and valid same-thread parent; the review contains verified discussion title, author and destination. Changed or hidden targets fail safely. No MCP confirmation tool is added. `prepare_project_update` now also accepts partial fields (omitted fields unchanged); stale drafts return a conflict and must be prepared again rather than overwriting a later human edit. Previously pending project-update drafts without base-version metadata must be re-prepared.
+
+`read_project_signals` provides a pull feed for an explicitly linked owned/co-owned project with replay-safe cursor, recent visible feedback/replies, real vote milestones and optional related public-content inbox signals (requires the separate inbox grant) and similar public launches. Opt in before proactively polling; deduplicate the event ID and persist cursor in private host state. `read_project_health` and `find_similar_projects` use measured data and explained public metadata, not a personality or product-quality rating. Do not claim MCP pushes notifications to dormant clients. Supported host scheduling and notification delivery are separate, optional capabilities.
+
+OAuth sign-in can import a verified Google/GitHub provider avatar for an empty profile without overwriting a custom one; manual removal opts out of future import. Image validation now decodes actual pixels at draft and persistence boundaries and rejects corrupt images, including marker-only files. Newly published images are re-encoded and stripped of private metadata; previously published images are not retroactively changed.
+
+`attach_project_draft_repository_image` requires both management and deployment grants because it reads from a connected GitHub repository. Management-only clients can attach user-provided image bytes directly.
+
+Domain tool errors preserve legacy JSON text plus structured metadata including code, status, retryability, and next action. Follow the OAuth challenge or Retry-After for transport errors. After an uncertain write, check draft/deployment status first; do not blindly repeat a non-idempotent action.
 
 ## Blog review
 
@@ -69,13 +87,13 @@ For your own blog, `admin_save_article` with explicit `published: true` records 
 
 The MCP and project-delete implementations live in **`apps/api`** in this repository. `docker-compose.dev.yml` uses the bundled API. For a self-contained production deployment, use `compose.fullstack.yaml` with this checkout's API.
 
-1. Apply `20261205000000_agent_oauth_drafts`, `20261205000001_agent_request_fingerprint` and `20261205000002_agent_api_keys` with the normal migration command.
+1. Apply all versioned migrations with the normal deployment migration command, including `20261226000000_provider_avatar_optout`. Back up PostgreSQL before migration. The new avatar-import flag defaults false; reverting the application does not require dropping this additive column.
 2. Generate production keys outside the repository: `node scripts/oauth-keys.mjs /private/path/oauth.env`. The helper creates the file with mode 0600 and refuses to overwrite an existing file.
 3. Load `OAUTH_JWKS` and `OAUTH_COOKIE_KEYS` from that file into the API environment. `compose.fullstack.yaml` requires both values; Compose accepts a second `--env-file /private/path/oauth.env`. Keep stable keys across API instances/restarts. Plan rotations before replacing signing keys.
 4. Use HTTPS, correct `APP_ORIGIN`, secure cookies, and the trusted-proxy settings in the deployment guide. Production refuses to start without explicitly configured OAuth keys. Local development persists automatically generated keys in the development database only.
 5. Back up provider records, API-key hashes and drafts with the database, and restrict access to backups. Expired records may be purged after their expiration; keep applied drafts as the idempotency record for as long as clients may retry.
 
-The current limiter is per-process/per-IP, shared with other API writes. Multiple public API replicas require a shared limiter. Dynamic client registration is public and rate limited. Client-ID metadata-document registration is not implemented; clients should use the advertised registration endpoint. End-to-end compatibility depends on the client supporting OAuth or static Authorization headers; no external client/account configuration is performed automatically.
+MCP now separates ingress anti-abuse limits from authenticated read/write quotas per user and client, independently of ordinary website writes. Unknown and mixed requests are conservatively charged as writes. The counters are per process; multiple public API replicas still require a shared limiter. Dynamic client registration is public and rate limited. Client-ID metadata-document registration is not implemented; clients should use the advertised registration endpoint. End-to-end compatibility depends on the client supporting OAuth or static Authorization headers; no external client/account configuration is performed automatically.
 
 ## Verification
 

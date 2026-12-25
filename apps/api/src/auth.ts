@@ -9,6 +9,7 @@ import {
   cookieOptions, hashPassword, newToken, readToken, sessionCookie, sessionDuration, tokenHash, verifyPassword,
 } from "./identity";
 import { availability, avatarImage, publicContact, credentials, read, registration, aiStack } from "./validation";
+import { sanitizeUploadedImage } from "./media-validation";
 import { newVerificationCode, sendVerificationEmail, verificationCodeHash, verifyCodeHash } from "./verification-email";
 import { RbacService } from "./rbac";
 
@@ -286,14 +287,15 @@ export class AuthController {
   async updateMe(@Body() body: unknown, @Req() request: Request) {
     const { id } = await this.auth.require(request);
     const { avatar, ...fields } = read(profileUpdate, body);
+    const safeAvatar = avatar ? await sanitizeUploadedImage(avatar, "avatar") : avatar;
     try {
       return await this.database.user.update({
         where: { id },
         data: {
           ...fields,
-          ...(avatar === undefined ? {} : avatar === null
-            ? { avatarData: null, avatarMimeType: null }
-            : { avatarData: avatar.data, avatarMimeType: avatar.mimeType }),
+          ...(safeAvatar === undefined ? {} : safeAvatar === null
+            ? { avatarData: null, avatarMimeType: null, avatarImportDisabled: true }
+            : { avatarData: safeAvatar.data, avatarMimeType: safeAvatar.mimeType }),
         },
         select: makerSelect,
       });

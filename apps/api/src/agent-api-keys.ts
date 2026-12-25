@@ -4,9 +4,10 @@ import { z } from 'zod';
 import { Database } from './database';
 import { read } from './validation';
 
-const availableScopes = ['vhouse:manage', 'vhouse:deploy'] as const;
+const availableScopes = ['vhouse:manage', 'vhouse:deploy', 'vhouse:inbox'] as const;
 const createInput = z.object({
   allowDeployments: z.boolean().default(false),
+  allowInbox: z.boolean().default(false),
   name: z.string().trim().min(1, 'برای نام ایجنت ۱ تا ۸۰ نویسه وارد کنید.').max(80, 'برای نام ایجنت ۱ تا ۸۰ نویسه وارد کنید.'),
 }).strict();
 const keyPattern = /^vhak_[A-Za-z0-9_-]{43}$/;
@@ -43,8 +44,8 @@ export class AgentApiKeys {
   }
 
   async create(userId: string, input: unknown) {
-    const { name, allowDeployments } = read(createInput, input);
-    const scopes = ['vhouse:manage', ...(allowDeployments ? ['vhouse:deploy'] : [])];
+    const { name, allowDeployments, allowInbox } = read(createInput, input);
+    const scopes = ['vhouse:manage', ...(allowDeployments ? ['vhouse:deploy'] : []), ...(allowInbox ? ['vhouse:inbox'] : [])];
     const token = `vhak_${randomBytes(32).toString('base64url')}`;
     const now = new Date();
     const key = await this.db.agentApiKey.create({

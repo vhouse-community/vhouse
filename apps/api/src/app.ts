@@ -25,7 +25,7 @@ import { McpController, mountMcp } from "./mcp";
 import { AgentOAuth } from "./agent-oauth";
 import { AgentActions } from "./agent-actions";
 import { AgentApiKeys } from "./agent-api-keys";
-import { limitWrites } from "./write-limits";
+import { createMcpRateLimits, limitWrites } from "./write-limits";
 import { AdminController, AdminService } from "./admin";
 import { RbacService } from "./rbac";
 import { IntegrationsController, IntegrationsService } from "./integrations";
@@ -103,7 +103,12 @@ export async function createApp(logger: boolean = true) {
     }
     next();
   });
-  app.use(limitWrites());
+  const normalWrites = limitWrites();
+  const mcpRateLimits = createMcpRateLimits();
+  app.use((request: Request, response: Response, next: NextFunction) =>
+    /^\/mcp\/?$/i.test(request.path)
+      ? mcpRateLimits.preAuth(request, response, next)
+      : normalWrites(request, response, next));
   const projectBody = json({ limit: "4mb" });
   app.use((request: Request, response: Response, next: NextFunction) => {
     const uploads = (request.method === "POST" && /^\/(projects|mcp|admin\/(articles|projects|posts|setups))\/?$/i.test(request.path))
@@ -115,6 +120,6 @@ export async function createApp(logger: boolean = true) {
   });
 
   await app.get(AgentOAuth).mount(express);
-  mountMcp(express, app.get(AgentOAuth), app.get(AgentActions), app.get(Database), app.get(AgentApiKeys), app.get(RbacService), app.get(AdminService), app.get(DeploymentsService), app.get(DeploymentConnections));
+  mountMcp(express, app.get(AgentOAuth), app.get(AgentActions), app.get(Database), app.get(AgentApiKeys), app.get(RbacService), app.get(AdminService), app.get(DeploymentsService), app.get(DeploymentConnections), mcpRateLimits.authenticated);
   return app;
 }
