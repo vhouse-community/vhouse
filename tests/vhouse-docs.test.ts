@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
+import { posix } from 'node:path';
 import { docSections, docsRelease, matchingDocSections, readDocsLanguage, docsLocalePath } from '../apps/web/lib/vhouse-docs';
 import { docsIndex, docsMarkdown } from '../apps/web/lib/vhouse-docs-text';
 import { GET as indexRoute } from '../apps/web/app/docs/llms.txt/route';
@@ -75,4 +76,23 @@ test('agent-readable documentation shares all localized sections and public link
   const response=indexRoute();
   assert.match(response.headers.get('Content-Type')!,/^text\/plain/);
   assert.match(await response.text(),/tools\/list/);
+});
+
+test('production web Docker build stages the canonical manifest used by public docs', () => {
+  // The normal CI build uses the entire checkout, whereas the production
+  // web-build stage has an explicit COPY allowlist for source files.
+  const source = readFileSync('apps/web/lib/vhouse-docs.ts', 'utf8');
+  const manifestImport = source.match(/^import manifest from ['"]([^'"]+)['"];/m);
+  assert.ok(manifestImport, 'Public docs must import the canonical release manifest.');
+  const manifestPath = posix.normalize(posix.join('apps/web/lib', manifestImport[1]));
+  const dockerfile = readFileSync('deploy/Dockerfile', 'utf8');
+  const stage = dockerfile.match(/^FROM dependencies AS web-build\r?\n([\s\S]*?)(?=^FROM )/m);
+  assert.ok(stage, 'Production web-build stage is required.');
+  const copies = [...stage[1].matchAll(/^COPY ([^\s]+) ([^\s]+)\s*$/gm)];
+  assert.ok(copies.some(([, src, dest]) => src === manifestPath && dest === manifestPath),
+    'The web-build stage must COPY the exact imported manifest into the corresponding workspace path.');
+  const canonical = JSON.parse(readFileSync(manifestPath, 'utf8'));
+  assert.deepEqual(docsRelease, {
+    server: canonical.requires.mcpServer, skill: canonical.version, endpoint: canonical.server.url,
+  });
 });
