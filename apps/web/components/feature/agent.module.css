@@ -175,3 +175,9 @@
 
 .promptLanguage { display:flex; align-items:center; gap:8px; margin-block-end:12px; font-size:.85rem; color:var(--muted); }
 .promptLanguage select { color:var(--ink); background:var(--canvas); border:1px solid var(--control-line); border-radius:8px; padding:8px; min-block-size:40px; }
+
+.reviewPhotos { display:flex; flex-wrap:wrap; gap:16px; margin-block:12px; }
+.reviewPhoto { display:grid; gap:6px; justify-items:center; margin:0; inline-size:128px; max-inline-size:100%; }
+.reviewPhoto img, .reviewPhotoEmpty { display:grid; place-items:center; inline-size:112px; block-size:112px; max-inline-size:100%; object-fit:cover; border-radius:50%; background:var(--control-hover); }
+.reviewPhotoEmpty { text-align:center; padding:12px; font-size:.8rem; color:var(--muted); }
+.reviewPhoto figcaption { font-size:.85rem; text-align:center; }

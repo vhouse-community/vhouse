@@ -1,6 +1,6 @@
 {
   "name": "vhouse",
-  "version": "2",
+  "version": "2.1",
   "skill": "SKILL.md",
   "server": {
     "url": "https://vhouse.org/api/mcp",
@@ -38,12 +38,12 @@
   ],
   "source": "https://github.com/vhouse-community/vhouse/tree/main/skills/vhouse",
   "filesSha256": {
-    "SKILL.md": "8f73a105c19919ac5f5201dcd854ae3d1e3abaf0325c98d5d3314b040df69fc6",
+    "SKILL.md": "4508317bfb974db2c30023cee8adc767d8f4116fe49889e28aa0daca87eb3937",
     "references/installation.md": "47b7ceeece62e066f19e27a91612b5759528b0a993d1a16e4282d31b08be0651",
-    "references/workflows.md": "77d37f4ab137655fe73476f926dad7f79dad3cfb001cd94b31b15cd2ade0d48a",
+    "references/workflows.md": "501e3d774f34838526a5bf7f4f176fcc0531fc0b71350e57f2a11b97db5a4b5c",
     "references/signals.md": "87cf7856c53221b6654dc375fcbfea7c853759335e95d3c07e5e32c2528bfc3e",
-    "references/tools-member.md": "e2fca1380cef48ef708ae4a71fcb6db75cdb68f0e44edab7d1b86a870960ad24",
-    "references/tools-deployment.md": "87ae7386ffc37e6344e193a45fb89a48d1cc51fa31b5c39670ed3bdfd0b1c4e0",
-    "references/tools-admin.md": "31df4cd89beeae9648e11af7140bf577afe15d6c85cdfbff2840abf81cca7c4a"
+    "references/tools-member.md": "677e8983d5c6df16d2ad447ff973fb9e53f2f3e7d1061a62e6493308484636fe",
+    "references/tools-deployment.md": "f1f0d63c0d6023e4d20cc643297fe772ba0cd0d932918ccf57772a984d3b8c8d",
+    "references/tools-admin.md": "269ba8acb9935b5e71941aabdaad6251a6b6dbb9819eb3ac17e59c9d13704c77"
   }
 }

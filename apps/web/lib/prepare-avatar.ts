@@ -12,6 +12,9 @@ export async function prepareAvatar(file: File): Promise<{ data: string; url: st
     const image = new window.Image();
     image.src = objectUrl;
     await image.decode();
+    if (!image.naturalWidth || !image.naturalHeight || image.naturalWidth * image.naturalHeight > 40_000_000) {
+      throw new AvatarPreparationError("This image is too large. Choose a smaller one.");
+    }
     const side = Math.min(image.naturalWidth, image.naturalHeight);
     const sourceX = (image.naturalWidth - side) / 2;
     const sourceY = (image.naturalHeight - side) / 2;
@@ -19,7 +22,7 @@ export async function prepareAvatar(file: File): Promise<{ data: string; url: st
     const context = canvas.getContext("2d");
     if (!context) throw new AvatarPreparationError("Your browser could not prepare this image.");
 
-    for (let target = Math.min(512, side); target >= 64; target = Math.round(target * .75)) {
+    for (let target = Math.min(512, side), attempt = 0; attempt < 8 && target >= 1; attempt++, target = Math.floor(target * .75)) {
       canvas.width = target;
       canvas.height = target;
       context.drawImage(image, sourceX, sourceY, side, side, 0, 0, target, target);

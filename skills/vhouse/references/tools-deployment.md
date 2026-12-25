@@ -1,6 +1,6 @@
 # V-House MCP deployment tool reference
 
-Generated from the actual MCP SDK tools/list response of an isolated, fully authorized fictional member and super-admin. Skill 2; MCP 2.1.0. 17 tools in this section.
+Generated from the actual MCP SDK tools/list response of an isolated, fully authorized fictional member and super-admin. Skill 2.1; MCP 2.1.0. 17 tools in this section.
 Live discovery is authoritative: a tool in this reference is not proof of the current connection’s permission. No tool calls are authorized by reading this file. Schema JSON is the exact advertised input contract, not a request to execute.
 
 Hosting tools require explicit deployment intent. Some claimed-request tools publish or deploy directly under that request; do not treat a listing or skill install as authority to deploy.
@@ -21,7 +21,7 @@ Record the member’s actual answer from this MCP conversation to the critical q
 - **Scope:** vhouse:manage + vhouse:deploy
 - **Annotations:** {"readOnlyHint":false,"destructiveHint":false,"idempotentHint":true,"openWorldHint":false}
 
-Attach one real JPEG or WebP from the selected, authorized GitHub repository to a pending V-House project draft. Use only a path returned by inspect_deployment_repository for the same repository and branch, and only a user-facing screenshot or cover. If repository inspection is not authorized, reconnect with deployment permission or upload image bytes directly instead. The API checks the path, size and image bytes; source code is never executed. Returns the image count and review link.
+Attach one real JPEG or WebP from the selected, authorized GitHub repository to a pending V-House project draft. Use only a path returned by inspect_deployment_repository for the same repository and branch, and only a user-facing screenshot or cover. If repository inspection is not authorized, reconnect with deployment permission or upload image bytes directly instead. The API checks the path, size and image bytes; source code is never executed. Returns imageCount (including icon), screenshotCount, hasIcon and the review link.
 
 ```json
 {"type":"object","properties":{"draftId":{"type":"string","minLength":1,"maxLength":120},"repository":{"type":"string","maxLength":200,"pattern":"^[A-Za-z0-9_.-]+\\/[A-Za-z0-9_.-]+$"},"branch":{"type":"string","minLength":1,"maxLength":200},"path":{"type":"string","minLength":1,"maxLength":500}},"required":["draftId","repository","branch","path"],"$schema":"https://json-schema.org/draft/2020-12/schema"}

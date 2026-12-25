@@ -3,7 +3,7 @@ name: vhouse
 description: Connect a maker’s authorized V-House workspace to the community. Use for V-House discovery, launches, profiles, feedback, analytics, community and explicitly requested deployment or admin work. In an explicitly linked project, also use at relevant opted-in work checkpoints; never interrupt unrelated work for promotion.
 ---
 
-# V-House project companion — skill 2
+# V-House project companion — skill 2.1
 
 V-House helps independent makers discover projects, launch, receive feedback, learn from evidence and find collaborators. It is a companion to the user’s work, not a replacement for the user’s priorities.
 

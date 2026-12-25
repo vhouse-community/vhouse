@@ -11,8 +11,8 @@ import { shiftDay, tehranDay } from './time';
 // Server release is independent of the protocol date negotiated by the SDK.
 export const VHOUSE_MCP_VERSION = '2.1.0';
 const VERSION = '1';
-const SKILL_VERSION = '2';
-const SKILL_MANIFEST_SHA256 = '5a85f8107c7d5a6f611ecb5c4644f516645313a205810326725f85712fe65190';
+const SKILL_VERSION = '2.1';
+const SKILL_MANIFEST_SHA256 = 'c38283ffdd60ba1e8b76dae1256c8e96abee894c84d161156a3f949d2402433f';
 const MILESTONES = [5, 10, 25, 50] as const;
 const MAX_CANDIDATES = 100;
 const HOUR = 60 * 60 * 1000;
