@@ -199,6 +199,15 @@ test('ordinary MCP: bounded public discovery, real analytics, reviewed community
   assert.equal(deniedParent.status,400);
   const notifications = await call(peerClient,'read_my_notifications');
   assert.ok(notifications.items.some((n:{text:string})=>n.text.includes('replied')));
+  assert.equal((await request('/hub/notification-settings','PATCH',{locale:'fa'},peer.cookie)).status,200);
+  const localizedInbox = await call(peerClient,'read_my_notifications');
+  const localizedReply = localizedInbox.items.find((n:{kind:string})=>n.kind==='discussion_reply');
+  assert.equal(localizedReply.locale,'fa');
+  assert.match(localizedReply.text,/پاسخ داد/);
+  const webInbox = await (await request('/hub/notifications?locale=ru','GET',undefined,peer.cookie)).json();
+  assert.equal(webInbox.find((n:{id:string})=>n.id===localizedReply.id).text,localizedReply.text);
+  assert.equal((await db.notification.findUniqueOrThrow({where:{id:localizedReply.id}})).read,false,'MCP and web reads never mark a notification read');
+
   await db.notification.create({data:{userId:maker.user.id,text:'Private maker notice',href:'/dashboard'}});
   const anotherInbox=await call(peerClient,'read_my_notifications');
   assert.ok(!anotherInbox.items.some((n:{text:string})=>n.text==='Private maker notice'));

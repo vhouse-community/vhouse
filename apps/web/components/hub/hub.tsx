@@ -5,7 +5,8 @@ import { usePathname } from "../../lib/locale-navigation";
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { api } from '../../lib/api';
 import { textDirection } from '../../lib/text-direction';
-import { useFormats, useTranslator } from '../ui/locale-provider';
+import { useFormats, useLocale, useTranslator } from '../ui/locale-provider';
+import type { Locale } from '../../lib/locale';
 import { FilterSelect } from '../ui/select';
 import { Page, Status, LoadError, isApiStatus, useResource } from '../feature/shared';
 import type { Maker } from '../../lib/types';
@@ -122,15 +123,53 @@ export function ArticlePage({slug}:{slug:string}) {
   );
 }
 
-function NotificationText({text}:{text:string}) {
- const t=useTranslator();
- if(text.startsWith('New message from ')) return <>{t('New message from {name}',{name:text.slice(17)})}</>;
- for(const [suffix,template] of [[' replied to your discussion','{name} replied to your discussion'],[' followed you','{name} followed you']]) {
-  if(text.endsWith(suffix)) return <>{t(template,{name:text.slice(0,-suffix.length)})}</>;
- }
- return <>{text}</>;
+function NotificationLanguage({accountId,refresh,onSaved}:{accountId:string;refresh:number;onSaved:()=>void}) {
+ const t=useTranslator(),locale=useLocale();
+ const settings=useResource<{locale:Locale|null}>('/hub/notification-settings?accountId='+enc(accountId),refresh);
+ const [selection,setSelection]=useState<Locale|null>(null);
+ if(settings.error)return <LoadError onRetry={onSaved}>{fail(settings.error)}</LoadError>;
+ if(!settings.data)return <Status>{t('Loading…')}</Status>;
+ const choice=selection??settings.data.locale??locale;
+ return <section className={s.card}>
+  <h2>{t('Notification language')}</h2>
+  <p>{t('Choose the language for notifications on all your devices and in MCP. Your display language can be different.')}</p>
+  <div className={s.actions}>
+   <FilterSelect label={t('Notification language')} value={choice} onChange={value=>setSelection(value as Locale)} options={[["en","English"],["fa","فارسی"],["ru","Русский"]]}/>
+   <Action label="Save" run={async()=>{await api('/hub/notification-settings',{method:'PATCH',body:JSON.stringify({locale:choice,accountId})});setSelection(null);onSaved();}}/>
+  </div>
+ </section>;
 }
-export function NotificationsPage() {const t=useTranslator();const [v,setV]=useState(0);type N={id:string;text:string;href:string;read:boolean;createdAt:string};const state=useResource<N[]>('/hub/notifications',v);return <Page title={t('Notifications')}><HubNav/><Gate><Action label="Mark all as read" run={async()=>{await api('/hub/notifications/all',{method:'PATCH'});setV(x=>x+1);}}/><div className={s.stack}>{state.error?<LoadError onRetry={()=>setV(x=>x+1)}>{fail(state.error)}</LoadError>:!state.data?<Status>{t('Loading…')}</Status>:state.data.map(n=><article className={`${s.card} ${n.read?'':s.unread}`} key={n.id}><Link href={n.href} onClick={()=>void api(`/hub/notifications/${n.id}`,{method:'PATCH'}).catch(()=>{})}><NotificationText text={n.text}/></Link><p><DateText value={n.createdAt} time/></p></article>)}</div>{state.data?.length===0&&<Status>{t('No notifications yet.')}</Status>}</Gate></Page>;}
+function NotificationInbox({accountId}:{accountId:string}) {
+ const t=useTranslator(),locale=useLocale();const [v,setV]=useState(0);
+ type N={id:string;text:string;href:string|null;read:boolean;createdAt:string;locale:Locale|null;title:string|null};
+ const state=useResource<N[]>('/hub/notifications?locale='+locale+'&accountId='+enc(accountId),v);
+ function refresh(){setV(x=>x+1);}
+ async function markRead(id:string){await api('/hub/notifications/'+enc(id),{method:'PATCH',body:JSON.stringify({accountId})});refresh();}
+ return <>
+  <NotificationLanguage accountId={accountId} refresh={v} onSaved={refresh}/>
+  <Action label="Mark all as read" run={()=>markRead('all')}/>
+  <div className={s.stack}>{state.error?<LoadError onRetry={refresh}>{fail(state.error)}</LoadError>:!state.data?<Status>{t('Loading…')}</Status>:state.data.map(n=><article className={`${s.card} ${n.read?'':s.unread}`} key={n.id}>
+   <div lang={n.locale??undefined} dir={n.locale==='fa'?'rtl':n.locale?'ltr':'auto'}>{n.title&&<strong>{n.title}</strong>}<p>{n.href?<Link href={n.href}>{n.text}</Link>:n.text}</p></div>
+   <div className={s.actions}><DateText value={n.createdAt} time/>{!n.read&&<Action label="Mark as read" run={()=>markRead(n.id)}/>}</div>
+  </article>)}</div>{state.data?.length===0&&<Status>{t('No notifications yet.')}</Status>}
+ </>;
+}
+export function NotificationsPage() {
+ const t=useTranslator(),[session,setSession]=useState(0);
+ const me=useResource<(Member&{id:string})|null>('/hub/me',session);
+ const revalidate=()=>setSession(x=>x+1);
+ useEffect(()=>{
+  const refresh=()=>setSession(x=>x+1);
+  const visible=()=>{if(document.visibilityState==='visible')refresh();};
+  // Hide old rows while revalidating a session after another tab changes it.
+  window.addEventListener('vhouse:session',refresh);
+  window.addEventListener('focus',refresh);
+  window.addEventListener('pageshow',refresh);
+  document.addEventListener('visibilitychange',visible);
+  return ()=>{window.removeEventListener('vhouse:session',refresh);window.removeEventListener('focus',refresh);window.removeEventListener('pageshow',refresh);document.removeEventListener('visibilitychange',visible);};
+ },[]);
+ return <Page title={t('Notifications')}><HubNav/>{me.error?<LoadError onRetry={revalidate}>{fail(me.error)}</LoadError>:me.data===undefined?<Status>{t('Loading…')}</Status>:me.data===null?<Link className="button" href="/login?next=%2Fnotifications">{t('Sign in to continue')}</Link>:<NotificationInbox key={me.data.id} accountId={me.data.id}/>}</Page>;
+}
 export function MessagesPage({to=''}:{to?:string}) {const t=useTranslator();const [v,setV]=useState(0);type M={id:string;body:string;sender:Maker;recipient:Maker;createdAt:string;read:boolean};const state=useResource<M[]>('/hub/messages',v);const me=useResource<Member|null>('/hub/me');return <Page title={t('Messages')}><HubNav/><Gate returnTo={`/messages${to?`?to=${enc(to)}`:""}`}><Form key={to} label="Send message" onSubmit={async d=>{await api('/hub/messages',{method:'POST',body:JSON.stringify(d)});setV(x=>x+1);}}><Field name="handle" label="Recipient username" value={to}/><Field name="body" label="Message" type="textarea" max={4000}/></Form><div className={s.stack}>{state.error?<LoadError onRetry={()=>setV(x=>x+1)}>{fail(state.error)}</LoadError>:!state.data?<Status>{t('Loading…')}</Status>:state.data.map(m=><article className={s.card} key={m.id}><div className={s.meta}><Link href={`/builders/${m.sender.handle}`}>{m.sender.name}</Link> → <Link href={`/builders/${m.recipient.handle}`}>{m.recipient.name}</Link><time dateTime={m.createdAt}><DateText value={m.createdAt} time/></time></div><p className={s.body} dir={textDirection(m.body)}>{m.body}</p>{m.recipient.handle===me.data?.handle&&!m.read&&<Action label="Mark as read" run={async()=>{await api(`/hub/messages/${m.id}`,{method:'PATCH'});setV(x=>x+1);}}/>}<Link href={`/messages?to=${enc(m.sender.handle===me.data?.handle?m.recipient.handle:m.sender.handle)}`}>{t('Reply')}</Link></article>)}</div>{state.data?.length===0&&<Status>{t('No messages yet.')}</Status>}</Gate></Page>;}
 
 export function NewsletterPage({token}:{token?:string}) {const t=useTranslator();const [v,setV]=useState(0);const issues=useResource<{id:string;subject:string;body:string}[]>('/hub/newsletter/issues',v);return <Page title={t('Newsletter')} description={t('Get the community’s best discussions and stories.')}><HubNav/>{token?<Form label="Unsubscribe" onSubmit={()=>api('/hub/newsletter/unsubscribe',{method:'POST',body:JSON.stringify({token})})}><p>{t('Confirm that you want to stop receiving the newsletter.')}</p></Form>:<Form label="Subscribe" onSubmit={d=>api('/hub/newsletter/subscribe',{method:'POST',body:JSON.stringify(d)})}><Field name="email" label="Email" type="email" max={254}/></Form>}<h2>{t('Past issues')}</h2><FetchFeedback error={issues.error} loading={!issues.data&&!issues.error} onRetry={()=>setV(x=>x+1)}/>{issues.data?.length===0&&<Status>{t('No newsletter issues yet.')}</Status>}{issues.data?.map(i=><article className={s.card} key={i.id}><h3>{i.subject}</h3><p className={s.body}>{i.body}</p></article>)}<p className={s.note}>{t('Local preview: emails are stored in the editor outbox. External email delivery is not configured.')}</p></Page>;}

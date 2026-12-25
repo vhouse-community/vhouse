@@ -58,6 +58,7 @@ model User {
   avatarMimeType String?
   avatarData     Bytes?
   avatarImportDisabled Boolean @default(false)
+  notificationLocale String?
   passwordHash String?
   emailVerifiedAt DateTime?
   createdAt    DateTime  @default(now())
@@ -552,10 +553,15 @@ model Notification {
   userId String
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
   text String
+  kind String?
+  actorName String?
+  resourceTitle String?
+  eventKey String?
   href String
   read Boolean @default(false)
   createdAt DateTime @default(now())
   @@index([userId, createdAt])
+  @@unique([userId, eventKey])
 }
 model Message {
   id String @id @default(cuid())
