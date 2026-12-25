@@ -57,6 +57,6 @@ const persianMessages = new Map(Object.entries(messages).map(([fa, en]) => [en, 
 export function apiMessage(message: unknown, fallback: string, locale: Locale) {
   if (typeof message !== "string") return fallback;
   if (locale === "fa") return persianMessages.get(message) ?? translator("fa")(message);
-  if (Object.hasOwn(messages, message)) return translator("en")(messages[message]);
-  return /\p{Script=Arabic}/u.test(message) ? fallback : translator("en")(message);
+  if (Object.hasOwn(messages, message)) return translator(locale)(messages[message]);
+  return /\p{Script=Arabic}/u.test(message) ? fallback : translator(locale)(message);
 }

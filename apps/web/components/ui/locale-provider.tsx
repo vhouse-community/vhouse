@@ -19,7 +19,8 @@ export function useTranslator() {
 }
 
 export function useFormats() {
-  const locale = useLocale() === "fa" ? "fa-IR" : "en-US";
+  const language = useLocale();
+  const locale = language === "fa" ? "fa-IR" : language === "ru" ? "ru-RU" : "en-US";
   return useMemo(() => {
     const numbers = new Intl.NumberFormat(locale);
     const percent = new Intl.NumberFormat(locale, { style: "percent", maximumFractionDigits: 1 });

@@ -3,6 +3,7 @@ import Script from "next/script";
 import { GeistMono } from "geist/font/mono";
 import "@fontsource-variable/atkinson-hyperlegible-next";
 import "@fontsource-variable/vazirmatn";
+import "@fontsource-variable/inter";
 import "./globals.css";
 import { themeBootScript } from "../lib/theme";
 import { sidebarBootScript } from "../lib/sidebar";
@@ -10,7 +11,7 @@ import { blogWritingEnabled } from "../lib/blog-writing";
 import { SiteFooter } from "../components/layout/site-footer";
 import { SiteHeader } from "../components/layout/site-header";
 import { LocaleProvider } from "../components/ui/locale-provider";
-import { direction, translator } from "../lib/locale";
+import { direction, localeBootScript, openGraphLocale, translator } from "../lib/locale";
 import { getLocale } from "../lib/locale-server";
 import { siteOrigin, siteUrl } from "../lib/site";
 import { season } from "../lib/season";
@@ -41,7 +42,7 @@ export async function generateMetadata(): Promise<Metadata> {
     description,
     applicationName: "V House",
     alternates: { canonical: "./", types: { "text/markdown": [{ url: "/llms.txt", title: "vhouse for language models" }] } },
-    openGraph: { type: "website", siteName: "vhouse", title, description, locale: locale === "fa" ? "fa_IR" : "en_US", url: "./" },
+    openGraph: { type: "website", siteName: "vhouse", title, description, locale: openGraphLocale(locale), url: "./" },
     twitter: { card: "summary_large_image", title, description },
     robots: { index: true, follow: true, googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1 } },
     verification: verification ? { google: verification.split(",").map((value) => value.trim()).filter(Boolean) } : undefined,
@@ -65,7 +66,7 @@ const structuredData = JSON.stringify({
   "@graph": [
     { "@type": "Organization", "@id": `${siteOrigin}/#organization`, name: "vhouse", url: siteUrl("/"), logo: siteUrl("/pwa/vhouse-512.png") },
     { "@type": "WebSite", "@id": `${siteOrigin}/#website`, name: "vhouse", alternateName: "V House", url: siteUrl("/"),
-      inLanguage: ["fa", "en"], publisher: { "@id": `${siteOrigin}/#organization` } },
+      inLanguage: ["fa", "en", "ru"], publisher: { "@id": `${siteOrigin}/#organization` } },
   ],
 }).replace(/</g, "\\u003c");
 
@@ -75,7 +76,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
   return (
     <html lang={locale} dir={direction(locale)} data-season={season} className={GeistMono.variable} suppressHydrationWarning>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: themeBootScript + sidebarBootScript }} />
+        <script dangerouslySetInnerHTML={{ __html: localeBootScript + themeBootScript + sidebarBootScript }} />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: structuredData }} />
       </head>
       <body>

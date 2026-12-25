@@ -19,15 +19,39 @@ const restartParameters = new Set([
 const json = (value: unknown) => JSON.parse(JSON.stringify(value)) as Prisma.InputJsonValue;
 const escape = (value: unknown) => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]!));
 
+const russianConsent: Record<string, string> = {
+  'Continue the connection in your browser': 'Продолжите подключение в браузере',
+  'Continue the connection in this browser': 'Продолжите подключение в этом браузере',
+  'This connection request is no longer active': 'Этот запрос на подключение больше не активен',
+  'The request started in another browser session. Continue here to sign in and review the permissions.': 'Запрос был начат в другом сеансе браузера. Продолжите здесь, чтобы войти и проверить разрешения.',
+  'Return to your MCP client and start the vhouse connection again. Use the first link it gives you to sign in and confirm in the same browser.': 'Вернитесь в клиент MCP и начните подключение к V-House заново. Откройте первую ссылку для входа и подтверждения в том же браузере.',
+  'Continue': 'Продолжить',
+  'Open MCP setup': 'Открыть настройку MCP',
+  'Connect your assistant': 'Подключите своего ассистента',
+  'Account': 'Аккаунт',
+  'Allow connection': 'Разрешить подключение',
+  'Cancel': 'Отмена',
+  'Read your own projects, profile, analytics, and public community content; prepare project, profile, and community changes for your review. Publication still requires confirmation.': 'Чтение собственных проектов, профиля, аналитики и публичных материалов сообщества; подготовка изменений проектов, профиля и публикаций для вашего рассмотрения. Публикация по-прежнему требует подтверждения.',
+  'Read deployment status, inspect your authorized repositories and configure hosting. You can explicitly authorize a deployment request in your agent, including adding a project and deploying with your own hosting account. Routine steps then need no separate review. Account authorization, secrets and paid plan changes still need your input. Hosting can consume credits.': 'Чтение статуса развёртывания, просмотр разрешённых репозиториев и настройка хостинга. Вы можете явно разрешить запрос на развёртывание в ассистенте, включая добавление проекта и развёртывание в вашем аккаунте хостинга. Обычные шаги тогда не требуют отдельного подтверждения. Авторизация аккаунта, секреты и изменения платного тарифа по-прежнему требуют вашего участия. Хостинг может расходовать средства.',
+  'Optional: read your own V-House notification inbox. This does not send messages or mark notifications read.': 'Необязательно: чтение уведомлений вашего аккаунта V-House. Сообщения не отправляются, уведомления не отмечаются прочитанными.',
+  'Keep the connection with rotating refresh tokens until expiration or revocation; grants last up to 30 days.': 'Сохранение подключения с обновляемыми токенами до истечения срока или отзыва доступа; разрешение действует до 30 дней.',
+  'Admin MCP access is enabled for your role: blog/articles, projects, users, roles, community, newsletter, advertising, and subscriptions tools permitted by your roles will also be available.': 'Для вашей роли включён административный доступ MCP: доступны инструменты блога и статей, проектов, пользователей, ролей, сообщества, рассылок, рекламы и подписок в пределах ваших полномочий.',
+};
+function consentLocale(req: Request) {
+  const v = req.cookies?.['vhouse-active-locale'] ?? req.cookies?.['vhouse-locale'];
+  const lang = v === 'ru' || v === 'en' ? v : 'fa';
+  return { lang, fa: lang === 'fa', t: (en: string, faText: string) => lang === 'fa' ? faText : lang === 'ru' ? russianConsent[en] ?? en : en };
+}
+
 function continueInBrowser(req: Request, res: Response, destination: string) {
-  const fa = req.cookies?.['vhouse-locale'] !== 'en';
-  const title = fa ? 'ادامهٔ اتصال در مرورگر' : 'Continue the connection in your browser';
-  const label = fa ? 'ادامه' : 'Continue';
+  const {lang, fa, t} = consentLocale(req);
+  const title = t('Continue the connection in your browser', 'ادامهٔ اتصال در مرورگر');
+  const label = t('Continue', 'ادامه');
   // A 303 from the POST keeps form-action in force over the redirect chain.
   // A new document starts a top-level navigation before OAuth redirects to the client.
   const url = escape(destination);
   return res.type('html').send(`<!doctype html>
-<html lang="${fa ? 'fa' : 'en'}" dir="${fa ? 'rtl' : 'ltr'}">
+<html lang="${lang}" dir="${fa ? 'rtl' : 'ltr'}">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="refresh" content="0; url=${url}"><title>${title} · vhouse</title><link rel="stylesheet" href="/mcp-consent.css"></head>
 <body><main><h1>${title}</h1><p><a href="${url}">${label}</a></p></main></body>
 </html>`);
@@ -164,8 +188,7 @@ export class AgentOAuth {
   }
 
   private async interaction(req: Request, res: Response, submit = false) {
-    const fa = req.cookies?.['vhouse-locale'] !== 'en';
-    const t = (en: string, faText: string) => fa ? faText : en;
+    const {lang, fa, t} = consentLocale(req);
     let details: Awaited<ReturnType<Provider['interactionDetails']>>;
     try {
       details = await this.provider.interactionDetails(req, res);
@@ -187,7 +210,7 @@ export class AgentOAuth {
         );
       const restart = canRestart ? `<form method="post" action="/api/oauth/interaction/${encodeURIComponent(uid)}/restart"><button name="decision" value="allow">${t('Continue', 'ادامه')}</button></form>` : '';
       return res.status(canRestart ? 409 : 410).type('html').send(`<!doctype html>
-<html lang="${fa ? 'fa' : 'en'}" dir="${fa ? 'rtl' : 'ltr'}">
+<html lang="${lang}" dir="${fa ? 'rtl' : 'ltr'}">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${title} · vhouse</title><link rel="stylesheet" href="/mcp-consent.css"></head>
 <body><main><h1>${title}</h1><p>${instruction}</p>${restart}<p><a href="/mcp">${t('Open MCP setup', 'باز کردن راهنمای اتصال MCP')}</a></p></main></body>
 </html>`);
@@ -195,7 +218,7 @@ export class AgentOAuth {
     if (details.uid !== req.params.uid) throw new UnauthorizedException();
     const user = await this.auth.current(req);
     const path = `/api/oauth/interaction/${encodeURIComponent(details.uid)}`;
-    if (!user) return res.redirect(302, `/login?next=${encodeURIComponent(path)}`);
+    if (!user) return res.redirect(302, `${lang === 'fa' ? '' : '/' + lang}/login?next=${encodeURIComponent(path)}`);
     if (submit) {
       async function complete(provider: Provider, result: Parameters<Provider['interactionResult']>[2], mergeWithLastSubmission: boolean) {
         const destination = await provider.interactionResult(req, res, result, { mergeWithLastSubmission });
@@ -234,7 +257,7 @@ export class AgentOAuth {
         'دسترسی MCP ادمین برای نقش شما فعال است: ابزارهای بلاگ و مقالات، پروژه‌ها، کاربران، نقش‌ها، جامعه، خبرنامه، تبلیغات و اشتراک‌ها متناسب با مجوزهای نقش شما در دسترس خواهند بود.',
       ))}</p>`
       : '';
-    return res.type('html').send(`<!doctype html><html lang="${fa?'fa':'en'}" dir="${fa?'rtl':'ltr'}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${t('Connect your assistant','اتصال دستیار شما')} · vhouse</title><link rel="stylesheet" href="/mcp-consent.css"></head><body><main><a href="/mcp">vhouse</a><h1>${t('Connect your assistant','اتصال دستیار شما')}</h1><p>${escape(client?.clientName ?? details.params.client_id)}</p><p>${t('Account','حساب')}: <bdi>${escape(user.name)} (@${escape(user.handle)})</bdi></p>${adminScopeBanner}<form method="post" action="${path}"><ul>${permissions.map(([scope,text])=>`<li><label>${details.prompt.name==='consent'?`<input type="checkbox" name="permissions" value="${scope}" ${scope==='vhouse:inbox'?'':'checked'}>`:''} ${text}</label></li>`).join('')}</ul><button name="decision" value="allow">${t(details.prompt.name==='login'?'Continue':'Allow connection',details.prompt.name==='login'?'ادامه':'اجازهٔ اتصال')}</button><button name="decision" value="deny">${t('Cancel','انصراف')}</button></form></main></body></html>`);
+    return res.type('html').send(`<!doctype html><html lang="${lang}" dir="${fa?'rtl':'ltr'}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${t('Connect your assistant','اتصال دستیار شما')} · vhouse</title><link rel="stylesheet" href="/mcp-consent.css"></head><body><main><a href="/mcp">vhouse</a><h1>${t('Connect your assistant','اتصال دستیار شما')}</h1><p>${escape(client?.clientName ?? details.params.client_id)}</p><p>${t('Account','حساب')}: <bdi>${escape(user.name)} (@${escape(user.handle)})</bdi></p>${adminScopeBanner}<form method="post" action="${path}"><ul>${permissions.map(([scope,text])=>`<li><label>${details.prompt.name==='consent'?`<input type="checkbox" name="permissions" value="${scope}" ${scope==='vhouse:inbox'?'':'checked'}>`:''} ${text}</label></li>`).join('')}</ul><button name="decision" value="allow">${t(details.prompt.name==='login'?'Continue':'Allow connection',details.prompt.name==='login'?'ادامه':'اجازهٔ اتصال')}</button><button name="decision" value="deny">${t('Cancel','انصراف')}</button></form></main></body></html>`);
   }
 
   async verify(token: string) {

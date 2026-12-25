@@ -436,7 +436,7 @@ export function ToolAdvisor() {
     let heard = false;
     let failed = false;
     const recognition = new Recognition();
-    recognition.lang = locale === "fa" ? "fa-IR" : "en-US";
+    recognition.lang = locale === "fa" ? "fa-IR" : locale === "ru" ? "ru-RU" : "en-US";
     recognition.continuous = false;
     recognition.interimResults = true;
     recognition.maxAlternatives = 1;
