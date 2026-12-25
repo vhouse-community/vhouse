@@ -7,6 +7,7 @@ import { createRemoteJWKSet, jwtVerify } from "jose";
 import { z } from "zod";
 import { Auth } from "./auth";
 import { Database, isConflict } from "./database";
+import { importProviderAvatar } from "./provider-avatar";
 
 type Provider = "google" | "github";
 type Screen = "login" | "register";
@@ -205,6 +206,7 @@ export class SocialAuthController {
         ? await this.googleIdentity(code, state)
         : await this.githubIdentity(code, state);
       const { userId, created } = await this.resolveUser(provider, identity.subject, identity.email, identity.name, identity.handleHint);
+      await importProviderAvatar(this.database, userId, provider, identity.avatarUrl);
       await this.auth.signIn(userId, request, response);
       // One short-lived, non-identifying success marker for the redirected page.
       response.cookie("vh_auth_event", (created ? "sign_up" : "login") + "." + provider, {
@@ -249,6 +251,7 @@ export class SocialAuthController {
       subject: payload.sub,
       email: z.email().safeParse(payload.email.trim().toLowerCase()).success ? payload.email.trim().toLowerCase() : "",
       name: typeof payload.name === "string" ? payload.name : undefined,
+      avatarUrl: typeof payload.picture === "string" ? payload.picture : undefined,
       handleHint: typeof payload.given_name === "string" ? payload.given_name : payload.email.split("@")[0],
     };
   }
@@ -293,6 +296,7 @@ export class SocialAuthController {
       subject: String(user.id),
       email: email.trim().toLowerCase(),
       name: typeof user.name === "string" ? user.name : user.login,
+      avatarUrl: typeof user.avatar_url === "string" ? user.avatar_url : undefined,
       handleHint: user.login,
     };
   }

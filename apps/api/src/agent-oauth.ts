@@ -8,7 +8,7 @@ import { Auth } from './auth';
 import { RbacService } from './rbac';
 import type { Prisma } from './generated/prisma/client';
 
-export const agentScopes = ['vhouse:manage', 'vhouse:deploy'];
+export const agentScopes = ['vhouse:manage', 'vhouse:deploy', 'vhouse:inbox'];
 export const publicOrigin = () => new URL(process.env.APP_ORIGIN ?? 'http://localhost:3000').origin;
 export const mcpResource = () => `${publicOrigin()}/api/mcp`;
 export const oauthIssuer = () => `${publicOrigin()}/api/oauth`;
@@ -223,9 +223,10 @@ export class AgentOAuth {
     const access = this.rbac ? await this.rbac.getUserAccess(user.id, user.handle) : null;
     const requested = new Set(String(details.params.scope ?? '').split(' '));
     const permissions = [
-      ['vhouse:manage', t('Read and prepare changes only for your own projects and profile. Changes require your review on vhouse.', 'خواندن و آماده‌سازی تغییرات فقط برای پروژه‌ها و پروفایل خودتان. تغییرات در وی‌هاوس به تأیید شما نیاز دارند.')],
+      ['vhouse:manage', t('Read your own projects, profile, analytics, and public community content; prepare project, profile, and community changes for your review. Publication still requires confirmation.', 'خواندن پروژه‌ها، پروفایل، آمار خودتان و محتوای عمومی جامعه؛ آماده‌سازی تغییرات پروژه، پروفایل و جامعه برای بررسی شما. انتشار همچنان نیازمند تأیید شماست.')],
       ['vhouse:deploy', t('Read deployment status, inspect your authorized repositories and configure hosting. You can explicitly authorize a deployment request in your agent, including adding a project and deploying with your own hosting account. Routine steps then need no separate review. Account authorization, secrets and paid plan changes still need your input. Hosting can consume credits.', 'خواندن وضعیت دیپلوی، بررسی مخزن‌های مجاز و تنظیم میزبانی. می‌توانید در ایجنت یک درخواست دیپلوی را صریحاً تأیید کنید تا پروژه اضافه و با حساب میزبانی خودتان دیپلوی شود؛ کارهای معمول به تأیید جداگانه نیاز ندارند. اتصال حساب، اطلاعات محرمانه و تغییر طرح پولی همچنان به ورودی شما نیاز دارد. ممکن است میزبانی اعتبار مصرف کند.')],
-      ['offline_access', t('Keep the connection through a refresh token until you revoke it.', 'حفظ اتصال با توکن تمدید تا زمانی که دسترسی را لغو کنید.')],
+      ['vhouse:inbox', t('Optional: read your own V-House notification inbox. This does not send messages or mark notifications read.', 'اختیاری: خواندن اعلان‌های حساب خودتان در وی‌هاوس. پیام ارسال نمی‌شود و اعلان‌ها خوانده‌شده نمی‌شوند.')],
+      ['offline_access', t('Keep the connection with rotating refresh tokens until expiration or revocation; grants last up to 30 days.', 'حفظ اتصال با توکن‌های تمدید چرخشی تا انقضا یا لغو دسترسی؛ مجوزها حداکثر ۳۰ روز اعتبار دارند.')],
     ].filter(([scope]) => requested.has(scope));
     const adminScopeBanner = access?.canUseAdminMcp
       ? `<p>${escape(t(
@@ -233,7 +234,7 @@ export class AgentOAuth {
         'دسترسی MCP ادمین برای نقش شما فعال است: ابزارهای بلاگ و مقالات، پروژه‌ها، کاربران، نقش‌ها، جامعه، خبرنامه، تبلیغات و اشتراک‌ها متناسب با مجوزهای نقش شما در دسترس خواهند بود.',
       ))}</p>`
       : '';
-    return res.type('html').send(`<!doctype html><html lang="${fa?'fa':'en'}" dir="${fa?'rtl':'ltr'}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${t('Connect your assistant','اتصال دستیار شما')} · vhouse</title><link rel="stylesheet" href="/mcp-consent.css"></head><body><main><a href="/mcp">vhouse</a><h1>${t('Connect your assistant','اتصال دستیار شما')}</h1><p>${escape(client?.clientName ?? details.params.client_id)}</p><p>${t('Account','حساب')}: <bdi>${escape(user.name)} (@${escape(user.handle)})</bdi></p>${adminScopeBanner}<form method="post" action="${path}"><ul>${permissions.map(([scope,text])=>`<li><label>${details.prompt.name==='consent'?`<input type="checkbox" name="permissions" value="${scope}" ${scope==='vhouse:private'?'':'checked'}>`:''} ${text}</label></li>`).join('')}</ul><button name="decision" value="allow">${t(details.prompt.name==='login'?'Continue':'Allow connection',details.prompt.name==='login'?'ادامه':'اجازهٔ اتصال')}</button><button name="decision" value="deny">${t('Cancel','انصراف')}</button></form></main></body></html>`);
+    return res.type('html').send(`<!doctype html><html lang="${fa?'fa':'en'}" dir="${fa?'rtl':'ltr'}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${t('Connect your assistant','اتصال دستیار شما')} · vhouse</title><link rel="stylesheet" href="/mcp-consent.css"></head><body><main><a href="/mcp">vhouse</a><h1>${t('Connect your assistant','اتصال دستیار شما')}</h1><p>${escape(client?.clientName ?? details.params.client_id)}</p><p>${t('Account','حساب')}: <bdi>${escape(user.name)} (@${escape(user.handle)})</bdi></p>${adminScopeBanner}<form method="post" action="${path}"><ul>${permissions.map(([scope,text])=>`<li><label>${details.prompt.name==='consent'?`<input type="checkbox" name="permissions" value="${scope}" ${scope==='vhouse:inbox'?'':'checked'}>`:''} ${text}</label></li>`).join('')}</ul><button name="decision" value="allow">${t(details.prompt.name==='login'?'Continue':'Allow connection',details.prompt.name==='login'?'ادامه':'اجازهٔ اتصال')}</button><button name="decision" value="deny">${t('Cancel','انصراف')}</button></form></main></body></html>`);
   }
 
   async verify(token: string) {

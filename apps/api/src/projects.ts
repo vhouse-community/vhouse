@@ -12,6 +12,7 @@ import { cookieOptions, newToken, readToken, tokenHash, visitorCookie, visitorDu
 import { shiftDay, tehranDay } from "./time";
 import { eventInput, projectInput, projectRepository, read, voteInput } from "./validation";
 import { queueContent } from "./integrations";
+import { sanitizeUploadedImage } from "./media-validation";
 
 export function projectOwnedBy(userId: string): Prisma.ProjectWhereInput {
   return { OR: [{ makerId: userId }, { coOwners: { some: { id: userId } } }] };
@@ -149,10 +150,11 @@ export class ProjectsController {
   async createForMaker(body: unknown, user: { id: string; handle: string }) {
     const { images = [], coOwnerHandles, ...input } = read(projectInput, body);
     requireProjectImage(images);
-    const create = images.map((image, position) => {
+    const create: Prisma.ProjectImageCreateWithoutProjectInput[] = [];
+    for (const [position, image] of images.entries()) {
       if ("id" in image) throw new BadRequestException("برای پروژه تازه باید تصویر جدید اضافه کنی.");
-      return { ...image, position };
-    });
+      create.push({ ...await sanitizeUploadedImage(image), kind: image.kind, position });
+    }
     const fields = projectFields(input);
     const coOwners = await this.resolveCoOwners(coOwnerHandles, user.handle);
     const project = await this.database.$transaction(async (tx) => {
@@ -204,6 +206,10 @@ export class ProjectsController {
       throw new BadRequestException("تصویر انتخاب‌شده متعلق به این پروژه نیست یا تکراری است.");
     }
 
+    const create: Prisma.ProjectImageCreateWithoutProjectInput[] = [];
+    for (const [position, image] of (images ?? []).entries()) {
+      if (!("id" in image)) create.push({ ...await sanitizeUploadedImage(image), kind: image.kind, position });
+    }
     const project = await this.database.project.update({
       where: { id: existing.id, AND: projectOwnedBy(user.id) },
       data: {
@@ -212,7 +218,7 @@ export class ProjectsController {
         images: images && {
           deleteMany: { id: { notIn: keep } },
           update: images.flatMap((image, position) => "id" in image ? [{ where: { id: image.id }, data: { position, kind: image.kind } }] : []),
-          create: images.flatMap((image, position) => "id" in image ? [] : [{ ...image, position }]),
+          create,
         },
       },
       include: projectInclude(user.id),

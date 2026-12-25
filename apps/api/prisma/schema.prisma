@@ -57,6 +57,7 @@ model User {
   aiStack      Json      @default("[]")
   avatarMimeType String?
   avatarData     Bytes?
+  avatarImportDisabled Boolean @default(false)
   passwordHash String?
   emailVerifiedAt DateTime?
   createdAt    DateTime  @default(now())

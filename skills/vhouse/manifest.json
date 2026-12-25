@@ -1,0 +1,25 @@
+{
+  "name": "vhouse",
+  "version": "1",
+  "skill": "SKILL.md",
+  "server": {
+    "url": "https://vhouse.org/api/mcp",
+    "transport": "streamable-http",
+    "capabilitiesTool": "get_vhouse_agent_manifest",
+    "discovery": "tools/list"
+  },
+  "signals": {
+    "mode": "pull",
+    "requiresExplicitOptInForProactiveChecks": true,
+    "optionalInboxScope": "vhouse:inbox",
+    "requiresExplicitOptInForInbox": true,
+    "hostSchedulingRequiredForBackground": true,
+    "state": "Private host cursor scoped by account/project/selected options",
+    "automaticallySendsMessages": false
+  },
+  "installation": "Use documented host-specific skill setup only after user approval. No automatic hooks, scripts, or credentials.",
+  "updates": {
+    "server": "remote stable endpoint; discover actual tools on version change",
+    "skill": "compare manifest version; host-native compatible updates require user opt-in; no silent permission expansion"
+  }
+}
