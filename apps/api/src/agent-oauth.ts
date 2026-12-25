@@ -6,6 +6,7 @@ import Provider, { type Adapter, type AdapterPayload, type Configuration, errors
 import { Database } from './database';
 import { Auth } from './auth';
 import { RbacService } from './rbac';
+import { mcpLoginPath, requestMcpAuthLocale } from './mcp-auth-locale';
 import type { Prisma } from './generated/prisma/client';
 
 export const agentScopes = ['vhouse:manage', 'vhouse:deploy', 'vhouse:inbox'];
@@ -28,6 +29,7 @@ const russianConsent: Record<string, string> = {
   'Continue': 'Продолжить',
   'Open MCP setup': 'Открыть настройку MCP',
   'Connect your assistant': 'Подключите своего ассистента',
+  'Continue with this account; review access before your AI can use it.': 'Продолжите с этим аккаунтом и проверьте разрешения, прежде чем ИИ получит доступ.',
   'Account': 'Аккаунт',
   'Allow connection': 'Разрешить подключение',
   'Cancel': 'Отмена',
@@ -38,8 +40,7 @@ const russianConsent: Record<string, string> = {
   'Admin MCP access is enabled for your role: blog/articles, projects, users, roles, community, newsletter, advertising, and subscriptions tools permitted by your roles will also be available.': 'Для вашей роли включён административный доступ MCP: доступны инструменты блога и статей, проектов, пользователей, ролей, сообщества, рассылок, рекламы и подписок в пределах ваших полномочий.',
 };
 function consentLocale(req: Request) {
-  const v = req.cookies?.['vhouse-active-locale'] ?? req.cookies?.['vhouse-locale'];
-  const lang = v === 'ru' || v === 'en' ? v : 'fa';
+  const lang = requestMcpAuthLocale(req);
   return { lang, fa: lang === 'fa', t: (en: string, faText: string) => lang === 'fa' ? faText : lang === 'ru' ? russianConsent[en] ?? en : en };
 }
 
@@ -218,7 +219,7 @@ export class AgentOAuth {
     if (details.uid !== req.params.uid) throw new UnauthorizedException();
     const user = await this.auth.current(req);
     const path = `/api/oauth/interaction/${encodeURIComponent(details.uid)}`;
-    if (!user) return res.redirect(302, `${lang === 'fa' ? '' : '/' + lang}/login?next=${encodeURIComponent(path)}`);
+    if (!user) return res.redirect(302, mcpLoginPath(path, lang));
     if (submit) {
       async function complete(provider: Provider, result: Parameters<Provider['interactionResult']>[2], mergeWithLastSubmission: boolean) {
         const destination = await provider.interactionResult(req, res, result, { mergeWithLastSubmission });
@@ -257,7 +258,7 @@ export class AgentOAuth {
         'دسترسی MCP ادمین برای نقش شما فعال است: ابزارهای بلاگ و مقالات، پروژه‌ها، کاربران، نقش‌ها، جامعه، خبرنامه، تبلیغات و اشتراک‌ها متناسب با مجوزهای نقش شما در دسترس خواهند بود.',
       ))}</p>`
       : '';
-    return res.type('html').send(`<!doctype html><html lang="${lang}" dir="${fa?'rtl':'ltr'}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${t('Connect your assistant','اتصال دستیار شما')} · vhouse</title><link rel="stylesheet" href="/mcp-consent.css"></head><body><main><a href="/mcp">vhouse</a><h1>${t('Connect your assistant','اتصال دستیار شما')}</h1><p>${escape(client?.clientName ?? details.params.client_id)}</p><p>${t('Account','حساب')}: <bdi>${escape(user.name)} (@${escape(user.handle)})</bdi></p>${adminScopeBanner}<form method="post" action="${path}"><ul>${permissions.map(([scope,text])=>`<li><label>${details.prompt.name==='consent'?`<input type="checkbox" name="permissions" value="${scope}" ${scope==='vhouse:inbox'?'':'checked'}>`:''} ${text}</label></li>`).join('')}</ul><button name="decision" value="allow">${t(details.prompt.name==='login'?'Continue':'Allow connection',details.prompt.name==='login'?'ادامه':'اجازهٔ اتصال')}</button><button name="decision" value="deny">${t('Cancel','انصراف')}</button></form></main></body></html>`);
+    return res.type('html').send(`<!doctype html><html lang="${lang}" dir="${fa?'rtl':'ltr'}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${t('Connect your assistant','اتصال دستیار شما')} · vhouse</title><link rel="stylesheet" href="/mcp-consent.css"></head><body><main><a href="/mcp">vhouse</a><h1>${t('Connect your assistant','اتصال دستیار شما')}</h1><p>${escape(client?.clientName ?? details.params.client_id)}</p><p>${t('Account','حساب')}: <bdi>${escape(user.name)} (@${escape(user.handle)})</bdi></p><p>${t('Continue with this account; review access before your AI can use it.','با این حساب ادامه دهید؛ قبل از استفادهٔ دستیار، دسترسی را بررسی کنید.')}</p>${adminScopeBanner}<form method="post" action="${path}"><ul>${permissions.map(([scope,text])=>`<li><label>${details.prompt.name==='consent'?`<input type="checkbox" name="permissions" value="${scope}" ${scope==='vhouse:inbox'||scope==='vhouse:deploy'?'':'checked'}>`:''} ${text}</label></li>`).join('')}</ul><button name="decision" value="allow">${t(details.prompt.name==='login'?'Continue':'Allow connection',details.prompt.name==='login'?'ادامه':'اجازهٔ اتصال')}</button><button name="decision" value="deny">${t('Cancel','انصراف')}</button></form></main></body></html>`);
   }
 
   async verify(token: string) {
