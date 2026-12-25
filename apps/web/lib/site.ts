@@ -85,5 +85,7 @@ export const staticRoutes: { path: string; priority: number; changeFrequency: "d
   { path: "/podcast", priority: 0.4, changeFrequency: "weekly" },
   { path: "/help", priority: 0.4, changeFrequency: "monthly" },
   { path: "/mcp", priority: 0.4, changeFrequency: "monthly" },
+  { path: "/docs", priority: 0.6, changeFrequency: "monthly" },
+  { path: "/mcp/docs", priority: 0.5, changeFrequency: "monthly" },
   { path: "/plus", priority: 0.3, changeFrequency: "monthly" },
 ];

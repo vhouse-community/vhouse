@@ -1,4 +1,5 @@
 export const russian: Readonly<Record<string, string>> = {
+  "Documentation": "Документация",
   "Admin MCP tools are active for your roles.": "Инструменты MCP для админов доступны для ваших ролей.",
   "Your connected assistant can manage blog posts, articles, projects, users, roles, community moderation, newsletter, advertising, and subscriptions according to your role permissions.": "Подключённый ассистент может управлять записями блога, статьями, проектами, пользователями, ролями, модерацией сообщества, рассылкой, рекламой и подписками в пределах прав вашей роли.",
   "Reading buddy": "Помощник по чтению",

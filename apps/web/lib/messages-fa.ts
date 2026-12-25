@@ -1,4 +1,5 @@
 export const persian: Readonly<Record<string, string>> = {
+  "Documentation": "مستندات",
   "Prompt language": "زبان پرامپت",
   "Could not verify the MCP server address. Retry before copying an onboarding prompt.": "نشانی سرور MCP تأیید نشد. پیش از کپی پرامپت شروع دوباره تلاش کن.",
   "Read your own projects and profile, public projects and community, and verified project analytics where supported.": "پروژه‌ها و پروفایل خودت، پروژه‌ها و جامعهٔ عمومی و در صورت پشتیبانی آمار واقعی پروژه‌ها را بخوان.",

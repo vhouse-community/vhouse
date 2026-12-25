@@ -12,7 +12,7 @@ import { shiftDay, tehranDay } from './time';
 export const VHOUSE_MCP_VERSION = '2.1.0';
 const VERSION = '1';
 const SKILL_VERSION = '2';
-const SKILL_MANIFEST_SHA256 = 'c1af3fae0eb3f0a5673295059b589d30062f904651e5e78350b9d2abb1505937';
+const SKILL_MANIFEST_SHA256 = '5a85f8107c7d5a6f611ecb5c4644f516645313a205810326725f85712fe65190';
 const MILESTONES = [5, 10, 25, 50] as const;
 const MAX_CANDIDATES = 100;
 const HOUR = 60 * 60 * 1000;
