@@ -2,7 +2,7 @@
 
 **بساز. منتشر کن. تنهایی نه.**
 
-vhouse is a community for independent makers. The interface is in English and supports Persian and other languages in member content. Discover this week’s launches, browse projects and makers, share progress, give feedback, and find people to test or build with.
+vhouse is a community for independent makers. The interface is available in Persian, English, and Russian, selected from the visitor’s time zone and changeable at any time; member content keeps its original language and direction. Discover this week’s launches, browse projects and makers, share progress, give feedback, and find people to test or build with.
 
 The project is **vhouse** in T3 Code. Its source is on [GitHub](https://github.com/vhouse-community/vhouse). See [AGENTS.md](AGENTS.md) for a guide to working in the repository.
 

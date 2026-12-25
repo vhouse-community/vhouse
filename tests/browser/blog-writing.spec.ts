@@ -146,7 +146,8 @@ test("an incomplete submission stays local and a failed first submission keeps i
   await submit.click();
   await expect(page.getByText(/Submissions are temporarily unavailable/)).toBeVisible();
   await page.locator(".ProseMirror").fill("Still editing");
-  await page.getByRole("button", { name: "Switch language to Persian" }).click();
+  await page.getByRole("button", { name: "Language", exact: true }).click();
+  await page.getByRole("menuitemradio", { name: "فارسی" }).click();
   await expect(page).toHaveURL(/\/dashboard\/blogs\/created\/edit$/);
   await expect(page.locator(".ProseMirror")).toHaveText("Still editing");
   expect(creations).toBe(1);

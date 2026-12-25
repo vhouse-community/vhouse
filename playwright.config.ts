@@ -27,7 +27,7 @@ export default defineConfig({
   testDir: "./tests/browser",
   workers: 1,
   use: {
-    baseURL, trace: "retain-on-failure",
+    baseURL, timezoneId: "Asia/Tehran", trace: "retain-on-failure",
     launchOptions: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH
       ? { executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH } : undefined,
   },

@@ -1,6 +1,6 @@
 # vhouse MCP
 
-Open `/mcp` (or the existing `/submit/mcp` shortcut) to connect an assistant, manage connections, and review agent drafts. MCP release 2.1.0 adds public project and community discovery, own project analytics, reviewed community actions, and optional quiet project signals alongside the original member tools. Admins may also have role-specific tools, including [blog review](#blog-review). Interface text, consent, dates and task examples support Persian and English. Member content retains its original language and direction.
+Open `/mcp` (or the existing `/submit/mcp` shortcut) to connect an assistant, manage connections, and review agent drafts. MCP release 2.1.0 adds public project and community discovery, own project analytics, reviewed community actions, and optional quiet project signals alongside the original member tools. Admins may also have role-specific tools, including [blog review](#blog-review). Interface text, consent, dates and task examples support Persian, English and Russian. Member content retains its original language and direction.
 
 ## Connect
 

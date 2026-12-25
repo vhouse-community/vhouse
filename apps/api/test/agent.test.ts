@@ -50,6 +50,9 @@ test('OAuth PKCE, scoped MCP tools, private ownership and atomic reviewed change
  const recovery = await missingInteraction.text();
  assert.match(recovery, /This connection request is no longer active/);
  assert.match(recovery, /href="\/mcp"/);
+ const russianRecovery = await request('/oauth/interaction/missing', 'GET', undefined, { Cookie:'vhouse-locale=ru' });
+ assert.equal(russianRecovery.status,410);
+ assert.match(await russianRecovery.text(), /lang="ru" dir="ltr"/);
  // Start in one browser, then continue from a separate browser without its interaction cookies.
  const original = await request('/oauth/auth?'+params, 'GET', undefined, { Cookie:'' });
  assert.equal(original.status, 303);

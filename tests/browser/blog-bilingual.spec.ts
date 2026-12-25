@@ -298,7 +298,8 @@ test("plain-text paste, composition and a locale switch preserve the active docu
   await page.keyboard.press("Control+Shift+ArrowRight");
   const selected = await page.evaluate(() => window.getSelection()?.toString());
   expect(selected).toBeTruthy();
-  await page.getByRole("button", { name: "Switch language to Persian" }).click();
+  await page.getByRole("button", { name: "Language", exact: true }).click();
+  await page.getByRole("menuitemradio", { name: "فارسی" }).click();
   await expect(editor.locator("p")).toHaveText(persian);
   await expect(editor).toBeFocused();
   await expect.poll(() => page.evaluate(() => window.getSelection()?.toString())).toBe(selected);
