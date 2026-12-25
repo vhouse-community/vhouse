@@ -38,7 +38,11 @@ function fitFrame(event: SyntheticEvent<HTMLImageElement>) {
 }
 
 function Screen({ url, alt, kind, eager, onError }: { url: string; alt: string; kind?: ProjectImage["kind"]; eager?: boolean; onError: () => void }) {
-  const image = <Image src={url} alt={alt} width={1200} height={750} unoptimized draggable={false} loading={eager ? "eager" : "lazy"} onError={onError} onLoad={fitFrame} />;
+  // One silent retry for a slow or dropped connection before the frame shows "Image unavailable".
+  const [tries, setTries] = useState(0);
+  const src = tries ? `${url}${url.includes("?") ? "&" : "?"}retry=${tries}` : url;
+  const image = <Image src={src} alt={alt} width={1200} height={750} unoptimized draggable={false} loading={eager ? "eager" : "lazy"}
+    onError={() => (tries ? onError() : setTries(1))} onLoad={fitFrame} />;
   if (kind === "mobile") return <span className={styles.phone}>{image}</span>;
   if (kind === "web" || kind === "tablet") return <span className={styles.browser} data-kind={kind}><i aria-hidden />{image}</span>;
   return <span className={styles.plain}>{image}</span>;

@@ -718,6 +718,7 @@ export const persian: Readonly<Record<string, string>> = {
   "Could not load updates.": "بارگذاری گزارش‌ها ممکن نشد.",
   "Could not load your account.": "بارگذاری حساب ممکن نشد.",
   "Could not load your account. Refresh the page.": "بارگذاری حساب ممکن نشد. صفحه را تازه کنید.",
+  "Sign in to list a product. You will come back to this page.": "برای معرفی محصول وارد شوید. بعد از ورود به همین صفحه برمی‌گردید.",
   "Could not open this image.": "این تصویر باز نشد.",
   "Could not load your account. Refresh to vote.": "بارگذاری حساب ممکن نشد. برای رأی دادن صفحه را تازه کنید.",
   "Could not open one of the images.": "یکی از تصاویر باز نشد.",
