@@ -38,10 +38,10 @@
   ],
   "source": "https://github.com/vhouse-community/vhouse/tree/main/skills/vhouse",
   "filesSha256": {
-    "SKILL.md": "d38236e4310504bdcdcc6fd6ad37da3a2a67e70eabad84b9e298b6f99e519652",
+    "SKILL.md": "4429eb14e659584a7d3ea3fbc2658bde9b83c33853f230906b9eb5e09ef189f3",
     "references/installation.md": "3e08eb7c88d20d080409a4bdcf0ca8b58ad8cc2bf9449c81068f755e4729c9f9",
-    "references/workflows.md": "505c6d52d2639b5b84a5a879316c0a8e273bf3da0ff1458d656581d6f84dac97",
-    "references/signals.md": "06812cb74dacd85e74a24aae0cbd40004adffcc577d0b9444f06eaf635b07b70",
+    "references/workflows.md": "77d37f4ab137655fe73476f926dad7f79dad3cfb001cd94b31b15cd2ade0d48a",
+    "references/signals.md": "87cf7856c53221b6654dc375fcbfea7c853759335e95d3c07e5e32c2528bfc3e",
     "references/tools-member.md": "e2fca1380cef48ef708ae4a71fcb6db75cdb68f0e44edab7d1b86a870960ad24",
     "references/tools-deployment.md": "87ae7386ffc37e6344e193a45fb89a48d1cc51fa31b5c39670ed3bdfd0b1c4e0",
     "references/tools-admin.md": "31df4cd89beeae9648e11af7140bf577afe15d6c85cdfbff2840abf81cca7c4a"

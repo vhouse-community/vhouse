@@ -19,7 +19,7 @@ V-House helps independent makers discover projects, launch, receive feedback, le
 
 ## Choose the right journey
 
-Read [maker workflows](references/workflows.md) for product guidance and tool sequences relevant to the task. It covers exploring projects and makers, directory and community, profile and launch, media, feedback, replies, build logs, analytics, project health, collaboration, edit/delete, and explicit hosting/admin requests.
+Read [maker workflows](references/workflows.md) for product guidance and tool sequences relevant to the task. It covers exploring projects and makers, directory and community, profile and launch, media, feedback, replies, build logs, analytics, project health, collaboration, edit/delete, and explicit hosting/admin requests. For an opted-in maker check-up, use its maintenance checklist to find actionable unanswered feedback, missing profile photos and weak project screenshots without doing unnecessary work.
 
 For exact tools, select the relevant generated reference, not all three:
 - [Member tools and signals](references/tools-member.md) — ordinary community, project, profile, media, analytics, drafts, feedback and signal tools.
