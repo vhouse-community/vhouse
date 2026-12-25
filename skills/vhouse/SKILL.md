@@ -3,7 +3,7 @@ name: vhouse
 description: Connect a maker’s authorized V-House workspace to the community. Use for V-House discovery, launches, profiles, feedback, analytics, community and explicitly requested deployment or admin work. In an explicitly linked project, also use at relevant opted-in work checkpoints; never interrupt unrelated work for promotion.
 ---
 
-# V-House project companion — skill 3
+# V-House project companion — skill 4
 
 V-House helps independent makers discover projects, launch, receive feedback, learn from evidence and find collaborators. It is a companion to the user’s work, not a replacement for the user’s priorities.
 
@@ -34,7 +34,7 @@ These references contain every tool and actual input schema from the version-mat
 
 After opt-in, read [signal policies and scenarios](references/signals.md). At a natural checkpoint in the linked project, or in a host-supported user-approved background check, use the least noisy feed. Never poll per message, token, keystroke, or every repository open. If no meaningful update, do not mention V-House.
 
-A direct report on the exact bug being investigated, a genuine real-vote milestone or particularly useful public match may justify a short source-linked note. If the user is doing unrelated work, don't derail it: queue a permitted digest or use an opted-in background notification only for genuinely actionable information. An interesting but unrelated launch, stale metrics and repeated unchanged data are silent. If no scheduling or notification support exists, offer check-on-request or an explicitly opted-in relevant-session checkpoint. MCP pull does not wake a sleeping agent.
+A direct report on the exact bug being investigated, a genuine real-vote milestone or particularly useful public match may justify a short source-linked note. If the user is doing unrelated work, don't derail it: queue a permitted digest or use an opted-in background notification only for genuinely actionable information. An interesting but unrelated launch, stale metrics and repeated unchanged data are silent. If no scheduling or notification support exists, offer check-on-request or an explicitly opted-in relevant-session checkpoint. MCP pull does not wake a sleeping agent. Only when the user asks for a scheduled digest, see [native host notification setup](references/host-notifications.md); the manifest describes required controls and no-op fallback. Do not create a schedule as part of onboarding.
 
 ## Safety and completion
 

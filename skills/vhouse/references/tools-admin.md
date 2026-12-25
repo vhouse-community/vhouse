@@ -1,6 +1,6 @@
 # V-House MCP admin tool reference
 
-Generated from the actual MCP SDK tools/list response of an isolated, fully authorized fictional member and super-admin. Skill 3; MCP 2.2.0. 53 tools in this section.
+Generated from the actual MCP SDK tools/list response of an isolated, fully authorized fictional member and super-admin. Skill 4; MCP 2.2.0. 53 tools in this section.
 Live discovery is authoritative: a tool in this reference is not proof of the current connection’s permission. No tool calls are authorized by reading this file. Schema JSON is the exact advertised input contract, not a request to execute.
 
 Admin mutations may take effect immediately; only use for explicitly requested administrative work, current role and appropriate approval. Never use admin to bypass a member draft.
