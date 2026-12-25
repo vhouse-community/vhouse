@@ -47,6 +47,32 @@ export function agentSetupPrompt(task: AgentTask, mcpEndpoint: string, t: Transl
   ].join('\n\n');
 }
 
+/** Universal setup is distinct from task-specific requests: it authorizes only
+ * project-level connection/skill installation, not public writes or hosting. */
+export function vhouseOnboardingPrompt(mcpEndpoint: string, t: Translate, language?: 'ru') {
+  if (!mcpEndpoint) return '';
+  if (language === 'ru') return russianOnboarding(mcpEndpoint);
+  return [
+    t('Connect me to V-House and install the official V-House project companion skill in my current project. Use the V-House MCP server named vhouse over Streamable HTTP at this exact endpoint: {url}. Reuse a correct existing connection; otherwise use your native MCP setup and let me authorize in my browser with the available sign-in methods. Never ask me to paste credentials into chat. If this host requires global MCP registration rather than project-level setup, ask separately before that change.', { url: mcpEndpoint }),
+    t('Discover tools/list and get_vhouse_agent_manifest when available. Read the official version-matched skill bundle from {source}; verify manifest.json SHA-256 against the authenticated server manifest and all file hashes before installing the complete listed bundle (SKILL.md, manifest.json and references) using only your documented project-level skill mechanism. If digests or versions are absent or mismatched, do not persist an unverified skill. Verify the skill is discoverable and activate it for this project. Preserve unrelated settings and custom skills, and do not execute downloaded scripts, modify global configuration or commit setup automatically.', { source: 'https://github.com/vhouse-community/vhouse/tree/main/skills/vhouse' }),
+    t('Verify the connection through a harmless read. Find my exact owned or co-owned project, or leave it unlinked if I have not launched yet; ask only if the project is ambiguous. Offer one simple choice for quiet updates: off, direct feedback only, or direct feedback plus real vote milestones and strongly similar public launches. Ask separately before enabling scheduled checks, extra permissions or compatible automatic skill updates. Store private state outside Git. Never claim background notifications or permanent skill activation if this client cannot support them.'),
+    t('Use the skill to help with discovering other makers and projects, launching and improving my listing, profile and images, feedback and replies, build updates, actual analytics and collaboration. Load the matching full tool reference only when useful, obey live tool permissions, and keep ordinary public changes as browser review drafts. No publication, deletion, outreach, vote, deployment, spending or admin change is authorized just by onboarding. Do not interrupt unrelated work or mention V-House without a useful reason.'),
+    t('Tell me what you actually connected, installed and verified, the linked project if any, and alert preferences. If this client lacks project skills, use the workflow for this session and explain the limitation. Continue any V-House task I asked for, in my language.'),
+  ].join('\n\n');
+}
+
+// Russian prompt is available independently of the site's current EN/FA locale.
+function russianOnboarding(endpoint: string) {
+  const source='https://github.com/vhouse-community/vhouse/tree/main/skills/vhouse';
+  return [
+    `Подключи меня к V-House и установи официальный навык V-House для моего текущего проекта. Используй MCP-сервер vhouse через Streamable HTTP строго по адресу: ${endpoint}. Повторно используй корректное существующее подключение; иначе настрой MCP штатным способом и предложи мне пройти авторизацию в браузере доступным способом входа. Никогда не проси вставлять данные для входа в чат. Если клиент требует глобальной регистрации MCP вместо настройки на уровне проекта, сначала запроси отдельное разрешение.`,
+    `Посмотри tools/list и get_vhouse_agent_manifest, если они доступны. Загрузи официальный пакет навыка соответствующей версии из ${source}; проверь SHA-256 manifest.json по манифесту авторизованного сервера и хеши всех файлов перед установкой полного пакета (SKILL.md, manifest.json и references) штатным документированным способом на уровне проекта. При отсутствии или несовпадении хешей или версий не устанавливай непроверенный навык постоянно. Проверь, что навык доступен клиенту, и активируй его для проекта. Сохрани посторонние настройки и пользовательские навыки; не запускай скачанные скрипты, не меняй глобальные настройки и не коммить настройку автоматически.`,
+    'Проверь подключение безопасным запросом чтения. Найди мой конкретный проект, которым я владею или совладею, либо оставь проект без привязки, если он ещё не опубликован; уточни только при неоднозначности. Предложи один простой выбор тихих обновлений: выключено, только прямые отзывы или прямые отзывы вместе с реальными вехами голосов и очень похожими новыми публичными проектами. Отдельно спроси разрешение на проверки по расписанию, дополнительные права или совместимые автоматические обновления навыка. Храни личное состояние вне Git. Не обещай фоновые уведомления или постоянную активацию, если клиент этого не поддерживает.',
+    'Используй навык для поиска других создателей и проектов, запуска и улучшения карточки проекта, профиля и изображений, отзывов и ответов, обновлений разработки, реальной аналитики и сотрудничества. Загружай полный справочник нужных инструментов только по необходимости, соблюдай фактические разрешения, обычные публичные изменения оставляй черновиками для подтверждения в браузере. Подключение не разрешает публикацию, удаление, контакты, голосование, развёртывание, расходы или административные изменения. Не прерывай постороннюю работу и не упоминай V-House без полезной причины.',
+    'Сообщи, что было действительно подключено, установлено и проверено, какой проект привязан и какие уведомления выбраны. Если клиент не поддерживает проектные навыки, используй инструкции в этой сессии и объясни ограничение. Продолжи мою исходную задачу V-House на моём языке.'
+  ].join('\n\n');
+}
+
 export function agentTaskForPath(path:string): AgentTask | undefined {
   if(path==='/submit')return 'project';
   if(path==='/projects')return 'project';

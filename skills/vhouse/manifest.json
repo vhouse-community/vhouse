@@ -1,6 +1,6 @@
 {
   "name": "vhouse",
-  "version": "1",
+  "version": "2",
   "skill": "SKILL.md",
   "server": {
     "url": "https://vhouse.org/api/mcp",
@@ -17,9 +17,33 @@
     "state": "Private host cursor scoped by account/project/selected options",
     "automaticallySendsMessages": false
   },
-  "installation": "Use documented host-specific skill setup only after user approval. No automatic hooks, scripts, or credentials.",
+  "installation": "User-authorized project-native installation, verify discovery/activation, private project binding. No scripts, hooks, secrets, automatic scopes or global settings.",
   "updates": {
     "server": "remote stable endpoint; discover actual tools on version change",
     "skill": "compare manifest version; host-native compatible updates require user opt-in; no silent permission expansion"
+  },
+  "requires": {
+    "mcpServer": "2.1.0",
+    "fallback": "Discover legacy tools if server manifest unavailable; no unsupported capabilities."
+  },
+  "bundle": [
+    "SKILL.md",
+    "manifest.json",
+    "references/installation.md",
+    "references/workflows.md",
+    "references/signals.md",
+    "references/tools-member.md",
+    "references/tools-deployment.md",
+    "references/tools-admin.md"
+  ],
+  "source": "https://github.com/vhouse-community/vhouse/tree/main/skills/vhouse",
+  "filesSha256": {
+    "SKILL.md": "d38236e4310504bdcdcc6fd6ad37da3a2a67e70eabad84b9e298b6f99e519652",
+    "references/installation.md": "3e08eb7c88d20d080409a4bdcf0ca8b58ad8cc2bf9449c81068f755e4729c9f9",
+    "references/workflows.md": "505c6d52d2639b5b84a5a879316c0a8e273bf3da0ff1458d656581d6f84dac97",
+    "references/signals.md": "06812cb74dacd85e74a24aae0cbd40004adffcc577d0b9444f06eaf635b07b70",
+    "references/tools-member.md": "e2fca1380cef48ef708ae4a71fcb6db75cdb68f0e44edab7d1b86a870960ad24",
+    "references/tools-deployment.md": "87ae7386ffc37e6344e193a45fb89a48d1cc51fa31b5c39670ed3bdfd0b1c4e0",
+    "references/tools-admin.md": "31df4cd89beeae9648e11af7140bf577afe15d6c85cdfbff2840abf81cca7c4a"
   }
 }
