@@ -106,3 +106,14 @@ The MCP integration requires the API from this checkout and the OAuth, draft, de
 ## Repository consolidation
 
 The former backend repository is incorporated into `apps/api`. All services build with the repository root as their Docker context; `deploy/compose.production.yaml` only overrides edge configuration. No backend Git checkout or `VHOUSE_BACKEND_DIR` is required. Install the current `deploy/authorized-release.sh` on the host when upgrading from the former two-SHA release gateway. Keep the Compose project name `vhouse`, the existing environment file and database volumes unchanged. See [the migration record](BACKEND-MIGRATION.md).
+
+
+### Profile image diagnostics
+
+To investigate a failed profile save or private source-image conversion, inspect only the narrow media error telemetry (no filenames, user IDs, request bodies or original photo bytes):
+
+```sh
+docker compose -f compose.fullstack.yaml --env-file deploy/.env logs --since=24h api | grep -F '[ProfileMedia]'
+```
+
+The entry reports `operation=profile-save|photo-convert`, HTTP status and coarse request-size bucket. For a 413, distinguish the application's route-specific body limit from any proxy rejecting the request before it reaches the API. No matching API log is not proof that the upload succeeded. The private conversion path is session-authenticated, rate-limited, capped at 3 MiB of source bytes/40 MP, and rejects unavailable HEVC codecs with export-to-JPEG/PNG advice. Original source bytes are not stored.

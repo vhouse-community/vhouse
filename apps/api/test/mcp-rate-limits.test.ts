@@ -72,3 +72,17 @@ test("normal public signup and content-write limits remain unchanged", () => {
   for (let i = 0; i < 60; i++) assert.ok(invoke(normal, { path: "/projects", method: "POST", ip: "ip" } as Request).passed);
   assert.equal(invoke(normal, { path: "/projects", method: "POST", ip: "ip" } as Request).status, 429);
 });
+
+
+test("private photo conversion has its own bounded quota without starving sign-in or profile writes", () => {
+  let time=0;
+  const normal=limitWrites(()=>time);
+  const photo={path:"/auth/me/avatar/prepare",method:"POST",ip:"shared"} as Request;
+  for(let i=0;i<12;i++) assert.ok(invoke(normal,photo).passed);
+  assert.equal(invoke(normal,photo).status,429);
+  assert.ok(invoke(normal,{path:"/auth/login",method:"POST",ip:"shared"} as Request).passed);
+  assert.ok(invoke(normal,{path:"/auth/me",method:"PATCH",ip:"shared"} as Request).passed);
+  assert.ok(invoke(normal,{...photo,ip:"other"} as Request).passed);
+  time=60_000;
+  assert.ok(invoke(normal,photo).passed);
+});

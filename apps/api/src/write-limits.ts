@@ -3,7 +3,7 @@ import type { RequestHandler } from "express";
 const windowMs = 60_000;
 const maxTrackedClients = 20_000;
 
-const quotas = { auth: 12, content: 60, event: 180 };
+const quotas = { auth: 12, photo: 12, content: 60, event: 180 };
 
 type Window = { used: number; expires: number };
 
@@ -16,6 +16,7 @@ export function limitWrites(now: () => number = Date.now): RequestHandler {
 
     const path = request.path.toLowerCase().replace(/\/$/, "");
     const bucket = /^\/auth\/(login|register(?:\/(?:resend|verify))?)$/.test(path) ? "auth" :
+      path === "/auth/me/avatar/prepare" ? "photo" :
       /^\/projects\/[^/]+\/event$/.test(path) ? "event" : "content";
     const key = `${bucket}:${request.ip ?? "unknown"}`;
     const at = now();

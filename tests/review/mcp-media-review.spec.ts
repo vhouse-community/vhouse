@@ -54,7 +54,7 @@ test('MCP profile review previews a photo without printing media bytes and suppo
   const maker = await connect(page.request, baseURL!);
   try {
     const image = await sharp({ create: { width: 64, height: 64, channels: 3, background: '#3453A3' } }).webp().toBuffer();
-    const replacement = await sharp({ create: { width: 32, height: 32, channels: 3, background: '#A35334' } }).jpeg().toBuffer();
+    const replacement = await sharp({ create: { width: 32, height: 32, channels: 3, background: '#A35334' } }).tiff().toBuffer();
     const raw = image.toString('base64');
     const draft = await maker.result('prepare_profile', { requestKey: randomUUID(), data: { avatar: { data: raw }, bio: 'Fictional avatar review fixture' } });
     await page.goto('/en' + new URL(draft.reviewUrl).pathname);
@@ -72,7 +72,7 @@ test('MCP profile review previews a photo without printing media bytes and suppo
     const current = await (await page.request.get('/api/agent/drafts/' + draft.id)).json();
     expect(current.payload.avatar.data).toBe(raw);
     await page.getByRole('button', { name: 'Edit photo' }).click();
-    await page.getByLabel('Change photo', { exact: true }).setInputFiles({ name: 'replacement.jpg', mimeType: 'image/jpeg', buffer: replacement });
+    await page.getByLabel('Change photo', { exact: true }).setInputFiles({ name: 'replacement.tiff', mimeType: 'image/tiff', buffer: replacement });
     await expect(proposed).not.toHaveAttribute('src', 'data:image/webp;base64,' + raw);
     await expect(page.getByRole('button', { name: 'Confirm and apply' })).toBeDisabled();
     await page.getByRole('button', { name: 'Save draft changes' }).click();
