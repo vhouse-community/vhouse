@@ -119,6 +119,9 @@ test('project community signals are scoped, replayable, real-count based, and di
   const inboxCursor = JSON.parse((allowedInbox.content as {text:string}[])[0].text).cursor;
   const deniedReplay = await client.callTool({name:'read_project_signals',arguments:{slug:project.slug,includeInbox:true,cursor:inboxCursor}});
   assert.equal(deniedReplay.isError,true,'a cursor does not convey permission after access is reduced');
+  const help = await db.post.create({data:{projectId:project.id,title:'A public project help request',body:'Fictional relevant question',kind:'help',makerId:other.id,createdAt:recent}});
+  const helpSignals = await readProjectSignals(db,owner.id,{...opts,includeInbox:false,includeSimilar:false,limit:20},now);
+  assert.ok(helpSignals.discussions.some(item=>item.id==='post:'+help.id),'Project-specific public help is available to quiet MCP signals without private inbox permission');
   const inaccessible = await client.callTool({name:'read_project_health',arguments:{slug:foreign.slug}});
   assert.ok(inaccessible.isError);
 });

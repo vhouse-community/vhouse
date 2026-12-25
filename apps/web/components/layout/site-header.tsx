@@ -5,7 +5,7 @@ import { Menu, Plus, Search, UserRound } from "lucide-react";
 import Image from "next/image";
 import Link from "../ui/locale-link";
 import { usePathname } from "../../lib/locale-navigation";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { api } from "../../lib/api";
 import type { Maker } from "../../lib/types";
 import { LanguageSwitcher } from "./language-switcher";
@@ -19,6 +19,7 @@ import { MenuDrawer } from "./menu-drawer";
 import { Sidebar } from "./sidebar";
 import { season } from "../../lib/season";
 import { HeaderLights } from "../season/christmas";
+import { NotificationBadge, badgeAnchor, useNotificationCount } from "./notification-badge";
 
 /** The phone and tablet header with its bottom dock, and the desktop sidebar. CSS shows one at a time. */
 export function SiteHeader({ writing }: { writing: boolean }) {
@@ -65,9 +66,11 @@ export function SiteHeader({ writing }: { writing: boolean }) {
     }
     refresh();
     window.addEventListener("vhouse:session", refresh);
+    window.addEventListener("focus", refresh);
     return () => {
       request++;
       window.removeEventListener("vhouse:session", refresh);
+      window.removeEventListener("focus", refresh);
     };
   }, []);
 
@@ -86,13 +89,14 @@ export function SiteHeader({ writing }: { writing: boolean }) {
     };
   }, [openMenu]);
 
-  const navigation = { path, maker, avatar: portrait, writing, onSearch: () => setSearch(true) };
+  const notificationCount=useNotificationCount(maker?.handle),menuDescription=useId();
+  const navigation = { path, maker, avatar: portrait, writing, notificationCount, onSearch: () => setSearch(true) };
   return (
     <>
       <header className="site-header" data-home={path === "/" || undefined} data-subroute={tabRoute ? undefined : ""}>
-        {!tabRoute && <AppBar path={path} canGoBack={navigated} onSearch={() => setSearch(true)} onMenu={openMenu} />}
+        {!tabRoute && <AppBar path={path} canGoBack={navigated} notificationCount={notificationCount} onSearch={() => setSearch(true)} onMenu={openMenu} />}
         <div className="shell header-inner">
-          <button type="button" className="icon-button menu-trigger" aria-label={t("Open menu")} aria-haspopup="dialog" onClick={openMenu}><Menu size={22} aria-hidden /></button>
+          <button type="button" className={"icon-button menu-trigger "+badgeAnchor} aria-label={t("Open menu")} aria-describedby={notificationCount>0?menuDescription:undefined} aria-haspopup="dialog" onClick={openMenu}><Menu size={22} aria-hidden /><NotificationBadge count={notificationCount} descriptionId={menuDescription}/></button>
           <Brand />
           <div className="header-actions">
             <div className="header-tools">

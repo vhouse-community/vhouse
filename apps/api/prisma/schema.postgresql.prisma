@@ -561,6 +561,7 @@ model Notification {
   read Boolean @default(false)
   createdAt DateTime @default(now())
   @@index([userId, createdAt])
+  @@index([userId, read])
   @@unique([userId, eventKey])
 }
 model Message {

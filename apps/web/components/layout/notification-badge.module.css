@@ -1,0 +1,3 @@
+.anchor { position: relative; }
+.badge { position: absolute; inset-inline-end: -4px; inset-block-start: -2px; z-index: 1; min-inline-size: 18px; padding: 1px 4px; border-radius: 999px; border: 1px solid var(--surface); background: var(--action); color: var(--canvas); font-size: .65rem; font-weight: 750; line-height: 1.2; text-align: center; pointer-events: none; }
+.description { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; }
