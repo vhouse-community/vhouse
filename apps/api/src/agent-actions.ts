@@ -33,6 +33,12 @@ export type ActionKind = keyof typeof actionSchemas;
 export const actionKind = z.enum(Object.keys(actionSchemas) as [ActionKind,...ActionKind[]]);
 const canonical = (v: unknown): string => v && typeof v === 'object' ? Array.isArray(v) ? '['+v.map(canonical).join(',')+']' : '{'+Object.keys(v).sort().map(k=>JSON.stringify(k)+':'+canonical((v as Record<string,unknown>)[k])).join(',')+'}' : JSON.stringify(v);
 const fingerprint = (kind: string, value: unknown) => createHash('sha256').update(kind+':'+canonical(value)).digest('hex');
+/** Keep imageCount for older clients; distinguish the public gallery from its icon. */
+function imageSummary(images?: readonly { kind?: string | null }[]) {
+  const all = images ?? [];
+  return { imageCount: all.length, screenshotCount: all.filter(image => image.kind !== 'icon').length,
+    hasIcon: all.some(image => image.kind === 'icon') };
+}
 const inputJson = (data: unknown) => JSON.parse(JSON.stringify(data)) as Prisma.InputJsonValue;
 
 // The browser may edit a draft's fields, but cannot change its original project or base version.
@@ -155,8 +161,8 @@ export class AgentActions {
       result: draft.result,
     };
     if (kind !== 'project') return result;
-    const { images } = draft.payload as { images?: unknown[] };
-    return { ...result, imageCount: images?.length ?? 0 };
+    const { images } = draft.payload as { images?: StoredDraftImage[] };
+    return { ...result, ...imageSummary(images) };
   }
 
   async attachProjectImages(userId: string, { draftId, images }: DraftImageUpload) {
@@ -189,8 +195,8 @@ export class AgentActions {
       else updatedImages.push(image);
     }
     const reviewUrl = `${publicOrigin()}/mcp/drafts/${draft.id}`;
-    const imageCount = updatedImages.length;
-    if (imageCount === (currentImages?.length ?? 0)) return { id: draft.id, revision: draft.revision, imageCount, reviewUrl };
+    const summary = imageSummary(updatedImages);
+    if (summary.imageCount === (currentImages?.length ?? 0)) return { id: draft.id, revision: draft.revision, ...summary, reviewUrl };
 
     const updatedProject = { ...project, images: updatedImages };
     const updatedPayload = isUpdate ? { ...payload, project: updatedProject } : updatedProject;
@@ -200,7 +206,7 @@ export class AgentActions {
       data: { payload: inputJson(updatedPayload), revision: { increment: 1 } },
     });
     if (!changed.count) throw new ConflictException('The draft changed. Retry with the latest draft.');
-    return { id: draft.id, revision: draft.revision + 1, imageCount, reviewUrl };
+    return { id: draft.id, revision: draft.revision + 1, ...summary, reviewUrl };
   }
 
   async confirm(userId: string, draftId: string, revision: number) {
