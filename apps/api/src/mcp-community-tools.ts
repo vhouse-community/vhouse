@@ -1,3 +1,4 @@
+import { notificationLanguage, projectInboxText } from './notifications';
 import { createHash } from 'node:crypto';
 import { BadRequestException, ForbiddenException, NotFoundException } from '@nestjs/common';
 import { McpServer, requireScopes } from '@modelcontextprotocol/server';
@@ -230,6 +231,7 @@ export async function readProjectSignals(db: Database, userId: string, args: Sig
   ].sort((a, b) => a.at.localeCompare(b.at) || a.id.localeCompare(b.id));
   const discussionPaths = new Set(visibleDiscussions.map(item => new URL(item.url).pathname));
   const origin = new URL(publicOrigin()).origin;
+  const inboxText = args.includeInbox ? projectInboxText(await notificationLanguage(db, userId)) : '';
   const safeInboxRows = inbox.items.flatMap(item => {
     // Only expose safe local URLs; do not surface a notification about hidden/deleted discussions.
     try {
@@ -249,7 +251,7 @@ export async function readProjectSignals(db: Database, userId: string, args: Sig
   const visibleMentionIds = new Set(visibleMentions.map(row => row.id));
   const inboxEvents = safeInboxRows.flatMap(({ item, url, postId }) => {
     if (postId && !visibleMentionIds.has(postId)) return [];
-    return [{ id: 'notification:' + item.id, kind: 'inbox' as const, at: item.createdAt.toISOString(), text: 'Unread notification related to this public project.', url: url.toString() }];
+    return [{ id: 'notification:' + item.id, kind: 'inbox' as const, at: item.createdAt.toISOString(), text: inboxText, url: url.toString() }];
   });
   const similarEvents = similar.items.flatMap(item => {
     const match = projectMatch(project, item);

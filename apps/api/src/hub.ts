@@ -1,4 +1,4 @@
-import { BadRequestException, Body, Controller, ForbiddenException, Get, Inject, NotFoundException, Param, Patch, Post, Put, Query, Req, Res } from '@nestjs/common';
+import { BadRequestException, Body, ConflictException, Controller, ForbiddenException, Get, Inject, NotFoundException, Param, Patch, Post, Put, Query, Req, Res } from '@nestjs/common';
 import { queueGroup } from './integrations';
 import type { Request, Response } from 'express';
 import { randomBytes } from 'node:crypto';
@@ -10,6 +10,7 @@ import { Database, makerSelect } from './database';
 import { RbacService } from './rbac';
 import { read } from './validation';
 import { tehranDay } from './time';
+import { changeFollow, formatNotification, notificationDisplaySelect, notificationLanguage, notificationLocale, notifyReply, recordNotification } from './notifications';
 
 const short = z.string().trim().min(2).max(160);
 const bodyText = z.string().trim().min(2).max(12000);
@@ -82,7 +83,6 @@ export class HubController {
     const access = await this.rbac.getUserAccess(user.id, user.handle);
     return this.rbac.hasPermission(access, permission);
   }
-  private async notify(userId: string, text: string, href: string) { return this.db.notification.create({ data: { userId, text, href } }); }
   private async visiblePost(id: string) { const p = await this.db.post.findFirst({ where: { id, hidden: false } }); if (!p) throw new NotFoundException('Post not found.'); return p; }
 
   @Get('me')
@@ -142,12 +142,17 @@ export class HubController {
   async thread(@Param('id') id: string, @Req() req: Request) { await this.visiblePost(id); const u = await this.auth.current(req); const rows = await this.db.reply.findMany({ where: { postId: id }, include: { maker: { select: makerSelect }, _count: { select: { votes: true } }, votes: { where: { userId: u?.id ?? '' } } }, orderBy: [{ createdAt: 'asc' }, { id: 'asc' }] }); return rows.map(({ votes, _count, ...r }) => ({ ...r, votes: _count.votes, voted: !!votes.length })); }
   @Post('posts/:id/thread')
   async reply(@Param('id') id: string, @Body() input: unknown, @Req() req: Request) {
-    const u = await this.auth.require(req); const p = await this.visiblePost(id); const data = read(z.object({ body: z.string().trim().min(2).max(2000), parentId: z.string().max(64).nullable().optional() }), input);
-    let target = p.makerId;
-    if (data.parentId) { const parent = await this.db.reply.findUnique({ where: { id: data.parentId } }); if (!parent || parent.postId !== id) throw new BadRequestException('Parent must belong to this discussion.'); let node = parent; let depth = 1; while (node.parentId) { depth++; if (depth >= 30) throw new BadRequestException('Start a new reply thread at this depth.'); const previous = await this.db.reply.findUnique({ where: { id: node.parentId } }); if (!previous) break; node = previous; } target = parent.makerId; }
-    const result = await this.db.reply.create({ data: { ...data, postId: id, makerId: u.id } });
-    if (target !== u.id) await this.notify(target, `${u.name} replied to your discussion`, `/community/posts/${id}#replies`);
-    return result;
+    const u = await this.auth.require(req); const data = read(z.object({ body: z.string().trim().min(2).max(2000), parentId: z.string().max(64).nullable().optional() }), input);
+    return this.db.$transaction(async tx => {
+      const visible = await tx.post.updateMany({ where: { id, hidden: false }, data: { hidden: false } });
+      if (!visible.count) throw new NotFoundException('Post not found.');
+      const p = await tx.post.findUniqueOrThrow({ where: { id }, select: { makerId: true } });
+      let target = p.makerId;
+      if (data.parentId) { const parent = await tx.reply.findUnique({ where: { id: data.parentId } }); if (!parent || parent.postId !== id) throw new BadRequestException('Parent must belong to this discussion.'); let node = parent; let depth = 1; while (node.parentId) { depth++; if (depth >= 30) throw new BadRequestException('Start a new reply thread at this depth.'); const previous = await tx.reply.findUnique({ where: { id: node.parentId } }); if (!previous) break; node = previous; } target = parent.makerId; }
+      const result = await tx.reply.create({ data: { ...data, postId: id, makerId: u.id } });
+      await notifyReply(tx, target, u, result.id, id);
+      return result;
+    });
   }
   @Put('replies/:id/vote')
   async voteReply(@Param('id') id: string, @Body() input: unknown, @Req() req: Request) { const u = await this.auth.require(req); const reply = await this.db.reply.findUnique({ where: { id } }); if (!reply) throw new NotFoundException(); await this.visiblePost(reply.postId); const { active } = read(z.object({ active: z.boolean() }), input); if (active) await this.db.replyVote.upsert({ where: { replyId_userId: { replyId: id, userId: u.id } }, create: { replyId: id, userId: u.id }, update: {} }); else await this.db.replyVote.deleteMany({ where: { replyId: id, userId: u.id } }); return { voted: active }; }
@@ -155,16 +160,53 @@ export class HubController {
   @Get('makers/:handle/social')
   async social(@Param('handle') handle: string, @Req() req: Request) { const maker = await this.db.user.findUnique({ where: { handle } }); if (!maker) throw new NotFoundException(); const u = await this.auth.current(req); const following = await this.db.follow.findMany({ where: { followerId: maker.id }, include: { followed: { select: makerSelect } } }); const followers = await this.db.follow.findMany({ where: { followedId: maker.id }, include: { follower: { select: makerSelect } } }); return { following: following.map(x => x.followed), followers: followers.map(x => x.follower), followed: u ? followers.some(x => x.followerId === u.id) : false, self: u?.id === maker.id }; }
   @Put('makers/:handle/follow')
-  async follow(@Param('handle') handle: string, @Body() input: unknown, @Req() req: Request) { const u = await this.auth.require(req); const other = await this.db.user.findUnique({ where: { handle } }); if (!other) throw new NotFoundException(); if (u.id === other.id) throw new BadRequestException('You cannot follow yourself.'); const { active } = read(z.object({ active: z.boolean() }), input); const where = { followerId: u.id, followedId: other.id }; if (active) { const existed = await this.db.follow.findUnique({ where: { followerId_followedId: where } }); await this.db.follow.upsert({ where: { followerId_followedId: where }, create: where, update: {} }); if (!existed) await this.notify(other.id, `${u.name} followed you`, `/makers/${u.handle}`); } else await this.db.follow.deleteMany({ where }); return { followed: active }; }
+  async follow(@Param('handle') handle: string, @Body() input: unknown, @Req() req: Request) {
+    const u = await this.auth.require(req); const { active } = read(z.object({ active: z.boolean() }), input);
+    if (u.handle === handle) throw new BadRequestException('You cannot follow yourself.');
+    return this.db.$transaction(async tx => {
+      // Match the maker and serialize follow/unfollow with the MCP review path.
+      const locked = await tx.user.updateMany({ where: { handle }, data: { handle } });
+      if (!locked.count) throw new NotFoundException();
+      const other = await tx.user.findUniqueOrThrow({ where: { handle }, select: { id: true } });
+      if (u.id === other.id) throw new BadRequestException('You cannot follow yourself.');
+      await changeFollow(tx, u, other.id, active);
+      return { followed: active };
+    });
+  }
 
+  private checkNotificationAccount(current: string, expected?: string) {
+    if (expected !== undefined && current !== expected) throw new ConflictException('Your account changed. Refresh and try again.');
+  }
+  @Get('notification-settings')
+  async notificationSettings(@Req() req: Request, @Query('accountId') expected?: string) {
+    const u = await this.auth.require(req);
+    this.checkNotificationAccount(u.id, expected);
+    const member = await this.db.user.findUniqueOrThrow({ where: { id: u.id }, select: { notificationLocale: true } });
+    return { locale: notificationLocale.safeParse(member.notificationLocale).data ?? null };
+  }
+  @Patch('notification-settings')
+  async setNotificationSettings(@Body() input: unknown, @Req() req: Request) {
+    const u = await this.auth.require(req);
+    const { locale, accountId } = read(z.strictObject({ locale: notificationLocale, accountId: z.string().max(120).optional() }), input);
+    this.checkNotificationAccount(u.id, accountId);
+    await this.db.user.update({ where: { id: u.id }, data: { notificationLocale: locale } });
+    return { locale };
+  }
   @Get('notifications')
-  async notifications(@Req() req: Request) { const u = await this.auth.require(req); return this.db.notification.findMany({ where: { userId: u.id }, orderBy: { createdAt: 'desc' }, take: 100 }); }
+  async notifications(@Req() req: Request, @Query('locale') fallback?: string, @Query('accountId') expected?: string) {
+    const u = await this.auth.require(req);
+    this.checkNotificationAccount(u.id, expected);
+    const locale = await notificationLanguage(this.db, u.id, fallback);
+    const rows = await this.db.notification.findMany({ where: { userId: u.id }, orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], take: 100,
+      select: { id: true, userId: true, read: true, createdAt: true, ...notificationDisplaySelect } });
+    return rows.map(row => ({ id: row.id, userId: row.userId, read: row.read, createdAt: row.createdAt, ...formatNotification(row, locale) }));
+  }
   @Patch('notifications/:id')
-  async markRead(@Param('id') id: string, @Req() req: Request) { const u = await this.auth.require(req); await this.db.notification.updateMany({ where: { userId: u.id, ...(id === 'all' ? {} : { id }) }, data: { read: true } }); return { ok: true }; }
+  async markRead(@Param('id') id: string, @Req() req: Request, @Body() input: unknown) { const u = await this.auth.require(req); const { accountId } = read(z.object({ accountId: z.string().max(120).optional() }), input ?? {}); this.checkNotificationAccount(u.id, accountId); await this.db.notification.updateMany({ where: { userId: u.id, ...(id === 'all' ? {} : { id }) }, data: { read: true } }); return { ok: true }; }
   @Get('messages')
   async messages(@Req() req: Request) { const u = await this.auth.require(req); return this.db.message.findMany({ where: { OR: [{ senderId: u.id }, { recipientId: u.id }] }, include: { sender: { select: makerSelect }, recipient: { select: makerSelect } }, orderBy: { createdAt: 'desc' }, take: 200 }); }
   @Post('messages')
-  async sendMessage(@Body() input: unknown, @Req() req: Request) { const u = await this.auth.require(req); const data = read(z.object({ handle: z.string().min(3).max(32), body: z.string().trim().min(2).max(4000) }), input); const recipient = await this.db.user.findUnique({ where: { handle: data.handle } }); if (!recipient) throw new NotFoundException('Recipient not found.'); if (recipient.id === u.id) throw new BadRequestException('Choose another member.'); const message = await this.db.message.create({ data: { senderId: u.id, recipientId: recipient.id, body: data.body } }); await this.notify(recipient.id, `New message from ${u.name}`, '/messages'); return message; }
+  async sendMessage(@Body() input: unknown, @Req() req: Request) { const u = await this.auth.require(req); const data = read(z.object({ handle: z.string().min(3).max(32), body: z.string().trim().min(2).max(4000) }), input); const recipient = await this.db.user.findUnique({ where: { handle: data.handle } }); if (!recipient) throw new NotFoundException('Recipient not found.'); if (recipient.id === u.id) throw new BadRequestException('Choose another member.'); return this.db.$transaction(async tx => { const message = await tx.message.create({ data: { senderId: u.id, recipientId: recipient.id, body: data.body } }); await recordNotification(tx, [recipient.id], { kind: 'direct_message', key: 'message:' + message.id, actor: u, href: '/messages' }); return message; }); }
   @Patch('messages/:id')
   async readMessage(@Param('id') id: string, @Req() req: Request) { const u = await this.auth.require(req); await this.db.message.updateMany({ where: { id, recipientId: u.id }, data: { read: true } }); return { ok: true }; }
 

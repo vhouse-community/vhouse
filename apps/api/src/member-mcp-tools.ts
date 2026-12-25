@@ -8,6 +8,7 @@ import { publicOrigin } from './agent-oauth';
 import { shiftDay, tehranDay } from './time';
 import { normalizeSearchText } from './tools-directory';
 import { articlePathFor } from './article-writes';
+import { formatNotification, notificationDisplaySelect, notificationLanguage } from './notifications';
 
 const id = z.string().trim().min(1).max(120);
 const query = z.string().trim().min(1).max(120).optional();
@@ -253,10 +254,13 @@ export function registerMemberMcpTools(server: McpServer, db: Database, userId: 
     return formatDraft(row);
   }));
   if (canReadInbox) server.registerTool('read_my_notifications', { ...readOnly, scopeChallenge: requireScopes('vhouse:inbox'), description: 'Read your own V-House notifications; optionally show only unread items. Reading does not mark anything as read.' + untrusted, inputSchema: pagination.extend({ unreadOnly: z.boolean().default(true) }) }, async args => safe(async () => {
+    const locale = await notificationLanguage(db, userId);
     const rows = await db.notification.findMany({ where: { userId, ...(args.unreadOnly ? { read: false } : {}), ...cursorFilter(args.cursor) }, orderBy: newest, take: args.limit + 1,
-      select: { id: true, text: true, href: true, read: true, createdAt: true } });
-    return page(rows, args.limit, item => ({ id: item.id, text: item.text, read: item.read, createdAt: item.createdAt,
-      url: item.href.startsWith('/') && !item.href.startsWith('//') && !item.href.includes('\\') ? urls(item.href) : null }));
+      select: { id: true, read: true, createdAt: true, ...notificationDisplaySelect } });
+    return page(rows, args.limit, item => {
+      const { href, ...display } = formatNotification(item, locale);
+      return { id: item.id, read: item.read, createdAt: item.createdAt, ...display, url: href ? urls(href) : null };
+    });
   }));
 
 }

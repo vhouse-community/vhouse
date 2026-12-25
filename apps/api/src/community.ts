@@ -7,6 +7,7 @@ import { Auth } from "./auth";
 import { Database, makerSelect } from "./database";
 import { formatProject, projectInclude, projectOwnedBy } from "./projects";
 import { queuePost } from "./integrations";
+import { notifyReply, recordNotification } from "./notifications";
 import { projectRepository, postInput, postKind, read, replyCursor, replyInput } from "./validation";
 
 @Controller("makers")
@@ -148,10 +149,11 @@ export class PostsController {
     const post = await this.database.$transaction(async (tx) => {
       const saved = await tx.post.create({ data: { ...content, makerId: user.id, projectId }, include: postInclude });
       await queuePost(tx, saved);
+      const followers = await tx.follow.findMany({ where: { followedId: user.id }, select: { followerId: true } });
+      await recordNotification(tx, followers.map(f => f.followerId), { kind: 'post_published', key: 'post:' + saved.id,
+        actor: user, title: saved.title, href: '/community/posts/' + encodeURIComponent(saved.id) });
       return saved;
     });
-    const followers = await this.database.follow.findMany({ where: { followedId: user.id }, select: { followerId: true } });
-    if (followers.length) await this.database.notification.createMany({ data: followers.map(f => ({ userId: f.followerId, text: `${user.name} published ${post.title}`, href: `/community/posts/${post.id}` })) });
     return formatPost(post);
   }
 
@@ -186,10 +188,14 @@ export class PostsController {
   async reply(@Param("id") postId: string, @Body() body: unknown, @Req() request: Request) {
     const user = await this.auth.require(request);
     const content = read(replyInput, body);
-    await this.requirePost(postId);
-    return this.database.reply.create({
-      data: { ...content, makerId: user.id, postId },
-      select: replySelect,
+    return this.database.$transaction(async tx => {
+      // Serialize with moderation so a hidden/deleted thread cannot emit a reply notice.
+      const visible = await tx.post.updateMany({ where: { id: postId, hidden: false }, data: { hidden: false } });
+      if (!visible.count) throw new NotFoundException("این نوشته پیدا نشد.");
+      const post = await tx.post.findUniqueOrThrow({ where: { id: postId }, select: { makerId: true } });
+      const reply = await tx.reply.create({ data: { ...content, makerId: user.id, postId }, select: replySelect });
+      await notifyReply(tx, post.makerId, user, reply.id, postId);
+      return reply;
     });
   }
 
