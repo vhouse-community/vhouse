@@ -8,7 +8,7 @@ async function accounts() {
   const db = new Database();
   try {
     const { passwordHash } = await db.user.findUniqueOrThrow({ where: { email: "maker@vhouse.local" } });
-    for (const handle of ["review-writer", "review-reader"]) {
+    for (const handle of ["review-writer", "review-reader", "review-avatar", "review-avatar-peer"]) {
       await db.user.create({ data: { id: handle, handle, name: handle, email: handle + "@example.test", passwordHash } });
     }
   } finally {

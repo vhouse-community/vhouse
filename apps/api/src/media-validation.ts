@@ -1,4 +1,4 @@
-import { BadRequestException } from "@nestjs/common";
+import { BadRequestException, ServiceUnavailableException } from "@nestjs/common";
 import sharp from "sharp";
 
 type UploadedImage = { data: Uint8Array; mimeType: string };
@@ -56,4 +56,62 @@ export async function normalizeProviderAvatar(bytes: Uint8Array) {
   const data = await image.rotate().resize(256, 256, { fit: "cover", withoutEnlargement: true }).webp({ quality: 82 }).toBuffer();
   if (data.length > 256 * 1024) throw new Error("Avatar too large.");
   return { avatarData: data, avatarMimeType: "image/webp" };
+}
+
+
+/** Separate small capacity pool for large original-photo decodes. */
+export function createProfilePhotoGate(capacity = 2) {
+  let active = 0;
+  return async function run<T>(work: () => Promise<T>): Promise<T> {
+    if (active >= capacity) throw new ServiceUnavailableException("Photo conversion is busy. Wait a moment and try again.");
+    active++;
+    try { return await work(); }
+    finally { active--; }
+  };
+}
+const profilePhotoGate = createProfilePhotoGate();
+
+// Source conversion is separate from the canonical JPEG/WebP upload contract.
+// Only static raster decoders are reached; no SVG/PDF/vector or external URLs.
+export async function normalizeProfilePhoto(bytes: Buffer): Promise<Buffer> {
+  const maximum = 3 * 1024 * 1024;
+  const pixels = 40_000_000;
+  const isTiff = (bytes[0] === 0x49 && bytes[1] === 0x49 && [0x2a, 0x2b].includes(bytes[2]) && bytes[3] === 0) ||
+    (bytes[0] === 0x4d && bytes[1] === 0x4d && bytes[2] === 0 && [0x2a, 0x2b].includes(bytes[3]));
+  const brands: string[] = [];
+  if (bytes.length >= 16 && bytes.toString("latin1", 4, 8) === "ftyp") {
+    brands.push(bytes.toString("latin1", 8, 12));
+    for (let position = 16, end = Math.min(bytes.length, bytes.readUInt32BE(0), 256); position + 4 <= end; position += 4) {
+      brands.push(bytes.toString("latin1", position, position + 4));
+    }
+  }
+  const isAvif = brands.some(brand => /^(avif|avis)$/.test(brand));
+  const isHeif = isAvif || brands.some(brand => /^(heic|heix|hevc|hevx|heim|heis|hevm|hevs|mif1|msf1)$/.test(brand));
+  if (!bytes.length || bytes.length > maximum) throw new BadRequestException("For private server conversion, choose a photo up to 3 MB or convert it to JPEG or PNG first.");
+  if (!isTiff && !isHeif) throw new BadRequestException("This photo format could not be opened. Convert it to JPEG or PNG and try again.");
+  return profilePhotoGate(async () => {
+    const deadline = Date.now() + 10_000;
+    try {
+      const decoder = sharp(bytes, { failOn: "warning", limitInputPixels: pixels, pages: 1 });
+      const metadata = await decoder.metadata();
+      if (!metadata.width || !metadata.height || metadata.width * (metadata.pageHeight ?? metadata.height) > pixels ||
+        metadata.format !== (isTiff ? "tiff" : "heif")) throw new Error("Invalid source.");
+      // Sharp applies EXIF orientation, uses the first page, and strips metadata.
+      const side = Math.min(512, metadata.width, metadata.pageHeight ?? metadata.height);
+      for (const quality of [88, 76, 64]) {
+        const seconds = Math.ceil((deadline - Date.now()) / 1000);
+        if (seconds <= 0) throw new Error("Photo decode timeout");
+        const data = await decoder.clone().timeout({ seconds }).rotate().resize(side, side, { fit: "cover", withoutEnlargement: true }).webp({ quality }).toBuffer();
+        if (data.length <= 256 * 1024) return data;
+      }
+    } catch (error) {
+      if (Date.now() >= deadline || (error instanceof Error && /timeout|timed? out|time limit/i.test(error.message))) {
+        throw new ServiceUnavailableException("Photo conversion took too long. Try again or export it as JPEG or PNG.");
+      }
+      // Unsupported HEIC compression or corrupt files must not become an upload.
+    }
+    throw new BadRequestException(isHeif && !isAvif
+      ? "This HEIC/HEIF photo could not be decoded. Export it as JPEG or PNG and try again."
+      : "This photo format could not be opened. Convert it to JPEG or PNG and try again.");
+  });
 }

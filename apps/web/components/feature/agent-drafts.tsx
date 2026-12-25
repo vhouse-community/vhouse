@@ -8,7 +8,7 @@ import { api } from '../../lib/api';
 import type { AiTool, ProjectAiTool, Project, ProjectImageKind, Maker } from '../../lib/types';
 import { ProjectSetupEditor } from './ai-stack';
 import { ProjectImages, type ImageDraft } from './project-images';
-import { AvatarPreparationError, prepareAvatar } from '../../lib/prepare-avatar';
+import { avatarAccept, avatarFormatsHint, avatarProcessingHint, AvatarPreparationError, prepareAvatar } from '../../lib/prepare-avatar';
 import { useTranslator, useFormats } from '../ui/locale-provider';
 import { Page, Status, LoadError, isApiStatus, useResource } from './shared';
 import { DraftList, type AgentDraft } from './mcp-setup';
@@ -126,7 +126,7 @@ function DraftProfileMedia({ profile, payload, active, busy, editing, setEditing
       !proposed ? <Status error>{t('Could not open this image.')}</Status> :
       <p>{t('Confirming makes the proposed profile photo public.')}</p>}
     {editing && active && <div className={s.draftMediaEditor}>
-      <input ref={input} type="file" accept="image/png,image/jpeg,image/webp" hidden disabled={busy || pending}
+      <input ref={input} type="file" accept={avatarAccept} hidden disabled={busy || pending}
         aria-label={t('Change photo')} onChange={async event => {
           const file = event.currentTarget.files?.[0];
           event.currentTarget.value = '';
@@ -141,6 +141,8 @@ function DraftProfileMedia({ profile, payload, active, busy, editing, setEditing
         <button type="button" className="button" disabled={busy || pending} onClick={() => { setChoice(null); setChanged(true); setNotice(''); }}>{t('Remove photo')}</button>
         <button type="button" className="button" disabled={busy || pending} onClick={() => { setChoice(undefined); setChanged(true); setNotice(''); }}>{t('Keep current photo')}</button>
       </div>
+      <small>{t(avatarFormatsHint)}</small>
+          <small>{t(avatarProcessingHint)}</small>
       {notice && <Status error>{notice}</Status>}
       {onlyPhotoChange && <Status>{t('This draft only changes the photo. Reject it to keep your current photo.')}</Status>}
       <button type="button" className="button" disabled={busy || pending || !changed || onlyPhotoChange}
