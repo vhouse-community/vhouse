@@ -55,12 +55,14 @@ test('agent-readable documentation shares all localized sections and public link
   const index=docsIndex('https://vhouse.org');
   assert.match(index,/https:\/\/vhouse.org\/docs\/guide.md\?lang=en/);
   assert.match(index,/tools-member.md/);
+  assert.match(index,/references\/host-notifications.md/);
   assert.ok(index.includes('https://vhouse.org/ru/docs'));
   assert.ok(index.includes('https://vhouse.org/fa/docs'));
   for (const language of ['en','fa','ru'] as const) {
     const markdown=docsMarkdown(language,'https://vhouse.org');
     assert.ok(markdown.includes('https://vhouse.org'+docsLocalePath('/mcp#agent-request',language)));
     assert.ok(markdown.includes('https://vhouse.org'+docsLocalePath('/docs',language)));
+    assert.ok(markdown.includes('references/host-notifications.md'));
     for (const section of docSections) {
       assert.ok(index.includes('#'+section.id));
       assert.ok(markdown.includes('## '+section.title[language]));

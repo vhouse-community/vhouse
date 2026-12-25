@@ -11,8 +11,8 @@ import { shiftDay, tehranDay } from './time';
 // Server release is independent of the protocol date negotiated by the SDK.
 export const VHOUSE_MCP_VERSION = '2.2.0';
 const VERSION = '1';
-const SKILL_VERSION = '3';
-const SKILL_MANIFEST_SHA256 = 'c0029fb7c923d6a8173d58c782448fddc71a86a9c066d65590f2eb7636bd094b';
+const SKILL_VERSION = '4';
+const SKILL_MANIFEST_SHA256 = 'ea65a7ea4553fb3542321cd4f6a33738b2eec9d6358c181f4009845dd22b1d57';
 const MILESTONES = [5, 10, 25, 50] as const;
 const MAX_CANDIDATES = 100;
 const HOUR = 60 * 60 * 1000;
@@ -283,10 +283,29 @@ export async function readProjectSignals(db: Database, userId: string, args: Sig
 export const agentManifest = {
   manifestVersion: VERSION, serverVersion: VHOUSE_MCP_VERSION, service: 'V-House', transport: 'streamable-http',
   protocolCompatibility: 'MCP protocol date is negotiated by the SDK; do not confuse it with the V-House server release. Clients must discover enabled tools and scopes. Signals require only normal tool calls, not resource subscriptions or push.',
-  skill: { name: 'vhouse', version: SKILL_VERSION, source: 'skills/vhouse/SKILL.md', sourceRepository: 'https://github.com/vhouse-community/vhouse', sourceUrl: 'https://github.com/vhouse-community/vhouse/tree/main/skills/vhouse', manifestSha256: SKILL_MANIFEST_SHA256, bundle: ['SKILL.md', 'manifest.json', 'references/installation.md', 'references/workflows.md', 'references/signals.md', 'references/tools-member.md', 'references/tools-deployment.md', 'references/tools-admin.md'], installation: 'Opt-in, user-approved host/project skills. Verify native discovery and keep state private. No executable scripts or secrets required.' },
+  skill: { name: 'vhouse', version: SKILL_VERSION, source: 'skills/vhouse/SKILL.md', sourceRepository: 'https://github.com/vhouse-community/vhouse', sourceUrl: 'https://github.com/vhouse-community/vhouse/tree/main/skills/vhouse', manifestSha256: SKILL_MANIFEST_SHA256, bundle: ['SKILL.md', 'manifest.json', 'references/installation.md', 'references/workflows.md', 'references/signals.md', 'references/host-notifications.md', 'references/tools-member.md', 'references/tools-deployment.md', 'references/tools-admin.md'], installation: 'Opt-in, user-approved host/project skills. Verify native discovery and keep state private. No executable scripts or secrets required.' },
   scope: 'vhouse:manage',
   capabilities: {
     pullSignals: true, unsolicitedPush: false, projectHealth: true, projectSimilarity: true,
+    // This is advisory host setup metadata only. It does not register or execute tasks.
+    hostNotificationSetup: {
+      version: '1',
+      mode: 'host-managed-opt-in-pull',
+      defaultEnabled: false,
+      createsSchedule: false,
+      reference: 'references/host-notifications.md',
+      allowedReadTools: ['get_vhouse_agent_manifest', 'read_my_profile', 'read_my_project', 'read_project_signals', 'read_discussion'],
+      requiresPrivatePersistentState: true,
+      requiresEnforcedReadOnlyToolSelection: true,
+      requiresPrivateDelivery: true,
+      requiresExplicitUsageBudget: true,
+      requiresExplicitScheduleConsent: true,
+      supportsServerPush: false,
+      maxPagesPerRun: 3,
+      pageLimit: 10,
+      maxDigestsPerRun: 1,
+      fallback: 'on-demand-or-consented-active-project-checkpoints',
+    },
     toolDiscovery: 'Use MCP tools/list for actual enabled tools; do not assume every capability is authorized.',
     updates: 'Remote server upgrades retain the endpoint. On a new relevant session or discovered version change, refresh tools/list and use only actually granted capabilities; do not reinstall the connector or reauthorize unless the user needs a new scope.',
     skillUpdates: 'Compare the installed version with this manifest. Use the verified repository release and documented host update flow; update only within existing user-approved scope, do not overwrite project instructions or install new hooks silently.',
