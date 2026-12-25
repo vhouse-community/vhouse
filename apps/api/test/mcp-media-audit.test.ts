@@ -24,7 +24,7 @@ test('fictional project gallery and profile avatar MCP audit',{timeout:120000},a
  }
  const payload={name:'Fictional gallery project',tagline:'Local media fixture',description:'Fictional isolated project with media added after draft creation.',stage:'building',tags:['MCP']};
  const draft=await call('prepare_project',{requestKey:'media-audit-1',data:payload});
- assert.equal(draft.error,false);assert.equal(draft.data.imageCount,0);
+ assert.equal(draft.error,false);assert.equal(draft.data.imageCount,0);assert.equal(draft.data.screenshotCount,0);assert.equal(draft.data.hasIcon,false);
  const blocked=await request('/agent/drafts/'+draft.data.id+'/confirm','POST',{revision:1},cookie);
  assert.equal(blocked.status,400);
  const pending=await (await request('/agent/drafts/'+draft.data.id,'GET',undefined,cookie)).json();
@@ -41,8 +41,20 @@ test('fictional project gallery and profile avatar MCP audit',{timeout:120000},a
  assert.equal(invalidAttachment.error,true);
  const invalidAvatar=await call('prepare_profile',{requestKey:'media-invalid-avatar',data:{avatar:{data:markerOnly}}});
  assert.equal(invalidAvatar.error,true);
+ const iconOnly = await call('prepare_project',{requestKey:'media-icon-only',data:{...payload,name:'Icon-only fixture',images:[{data:avatar.toString('base64'),kind:'icon'}]}});
+ assert.equal(iconOnly.error,false);
+ assert.equal(iconOnly.data.imageCount,1);
+ assert.equal(iconOnly.data.screenshotCount,0);
+ assert.equal(iconOnly.data.hasIcon,true);
+ const iconBlocked=await request('/agent/drafts/'+iconOnly.data.id+'/confirm','POST',{revision:iconOnly.data.revision},cookie);
+ assert.equal(iconBlocked.status,400);
+ const ready=await call('attach_project_draft_images',{draftId:iconOnly.data.id,images:[{data:mobile.toString('base64'),kind:'mobile'}]});
+ assert.equal(ready.error,false);
+ assert.equal(ready.data.imageCount,2);assert.equal(ready.data.screenshotCount,1);assert.equal(ready.data.hasIcon,true);
+ const repeated=await call('attach_project_draft_images',{draftId:iconOnly.data.id,images:[{data:mobile.toString('base64'),kind:'mobile'}]});
+ assert.equal(repeated.data.revision,ready.data.revision);assert.equal(repeated.data.screenshotCount,1);
  const attached=await call('attach_project_draft_images',{draftId:draft.data.id,images:[{data:cover.toString('base64'),kind:'cover'},{data:mobile.toString('base64'),kind:'mobile'}]});
- assert.equal(attached.error,false);assert.equal(attached.data.imageCount,2);assert.equal(attached.data.revision,2);
+ assert.equal(attached.error,false);assert.equal(attached.data.imageCount,2);assert.equal(attached.data.screenshotCount,2);assert.equal(attached.data.hasIcon,false);assert.equal(attached.data.revision,2);
  const privateDraft=await (await request('/agent/drafts/'+draft.data.id,'GET',undefined,cookie)).json();
  assert.equal(privateDraft.payload.images[0].data,cover.toString('base64'),'raw review draft remains unchanged');
  const applied=await request('/agent/drafts/'+draft.data.id+'/confirm','POST',{revision:2},cookie);

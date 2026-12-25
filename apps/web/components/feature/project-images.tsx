@@ -85,7 +85,7 @@ export function ProjectImages({ images, onChange, processing, onProcessing, disa
   const kinds = [["", t("Unspecified")], ...Object.entries(projectImageKindLabels)
     .filter(([value]) => value !== "icon")
     .map(([value, label]) => [value, t(label)])] as [string, string][];
-  const update = (nextScreens: ImageDraft[], nextIcon: ImageDraft | undefined = icon) =>
+  const update = (nextScreens: ImageDraft[], nextIcon: ImageDraft | null | undefined = icon) =>
     onChange(nextIcon ? [nextIcon, ...nextScreens] : nextScreens);
 
   async function add(files: File[]) {
@@ -145,7 +145,7 @@ export function ProjectImages({ images, onChange, processing, onProcessing, disa
                 <UploadSimpleIcon size={17} aria-hidden />{icon ? t("Replace icon") : t("Upload icon")}
               </label>
             </span>
-            {icon && <button type="button" className="button" onClick={() => update(screens, undefined)}>
+            {icon && <button type="button" className="button" onClick={() => update(screens, null)}>
               <TrashIcon size={17} aria-hidden />{t("Remove icon")}
             </button>}
           </div>

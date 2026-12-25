@@ -2,7 +2,7 @@ import { expect, test, type Route } from "@playwright/test";
 import { DatabaseSync } from "node:sqlite";
 import { resolve } from "node:path";
 
-const profilePath = "/profile/edit";
+const profilePath = "/en/profile/edit";
 const profileApi = "/api/auth/me";
 
 test.beforeEach(async ({ context, baseURL }) => {
@@ -15,8 +15,8 @@ test("profile edits require an authenticated maker", async ({ page }) => {
 
   await page.goto(profilePath);
   const main = page.getByRole("main");
-  await expect(main.getByRole("link", { name: "Sign in", exact: true })).toHaveAttribute("href", "/login?next=%2Fprofile%2Fedit");
-  await expect(main.getByRole("link", { name: "Back to profile" })).toHaveAttribute("href", "/profile");
+  await expect(main.getByRole("link", { name: "Sign in", exact: true })).toHaveAttribute("href", "/en/login?next=%2Fprofile%2Fedit");
+  await expect(main.getByRole("link", { name: "Back to profile" })).toHaveAttribute("href", "/en/profile");
   await expect(main.getByLabel("Display name")).toHaveCount(0);
 });
 
@@ -47,8 +47,8 @@ test("a maker can retry a profile save and see the changes publicly", async ({ p
   expect((await invalidBio.json()).message).toContain("۵۰۰ نویسه");
 
   await page.setViewportSize({ width: 320, height: 800 });
-  await page.goto("/dashboard");
-  await expect(page).toHaveURL("/profile");
+  await page.goto("/en/dashboard");
+  await expect(page).toHaveURL("/en/profile");
   const main = page.getByRole("main");
   await main.getByRole("link", { name: "Edit profile" }).click();
   await expect(page).toHaveURL(profilePath);
@@ -96,13 +96,14 @@ test("a maker can retry a profile save and see the changes publicly", async ({ p
   expect(await saved.json()).toEqual(updatedProfile);
   expect(await saved.headerValue("set-cookie")).toBeNull();
   await expect(main.getByRole("status")).toHaveText("Profile saved.");
+  await expect(main.locator('img[src*="/avatar?v="]')).toBeVisible();
   await expect(name).toHaveValue(updatedProfile.name);
 
   await page.reload();
   await expect(name).toHaveValue(updatedProfile.name);
   await expect(bio).toHaveValue(updatedProfile.bio);
   await page.getByRole("link", { name: "View public profile" }).click();
-  await expect(page).toHaveURL(`/builders/${account.handle}`);
+  await expect(page).toHaveURL(`/en/builders/${account.handle}`);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(updatedProfile.name);
   await expect(page.getByText(updatedProfile.bio, { exact: true })).toBeVisible();
   const links = main.getByRole("navigation", { name: "Public social links" });

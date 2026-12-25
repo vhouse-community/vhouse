@@ -29,6 +29,8 @@ function ProfileForm({ maker }: { maker: Maker }) {
   const [aiStack, setAiStack] = useState<AiTool[]>(maker.aiStack ?? []);
   const [avatarMime, setAvatarMime] = useState<string | null>(maker.avatarMimeType ?? null);
   const [avatarOwner, setAvatarOwner] = useState(maker.handle);
+  const [avatarVersion, setAvatarVersion] = useState(0);
+  const [failedAvatar, setFailedAvatar] = useState<string>();
   const [avatarDraft, setAvatarDraft] = useState<{ data: string; url: string } | null>(null);
   const [avatarRemoved, setAvatarRemoved] = useState(false);
   const [avatarPending, setAvatarPending] = useState(false);
@@ -40,7 +42,7 @@ function ProfileForm({ maker }: { maker: Maker }) {
   const [sessionExpired, setSessionExpired] = useState(false);
 
   const avatarPreview = avatarDraft?.url
-    ?? (!avatarRemoved && avatarMime ? `/api/makers/${encodeURIComponent(avatarOwner)}/avatar` : undefined);
+    ?? (!avatarRemoved && avatarMime ? `/api/makers/${encodeURIComponent(avatarOwner)}/avatar${avatarVersion ? `?v=${avatarVersion}` : ""}` : undefined);
 
   async function chooseAvatar(event: ChangeEvent<HTMLInputElement>) {
     const file = event.currentTarget.files?.[0];
@@ -51,6 +53,7 @@ function ProfileForm({ maker }: { maker: Maker }) {
     setSaved(false);
     try {
       setAvatarDraft(await prepareAvatar(file));
+      setFailedAvatar(undefined);
       setAvatarRemoved(false);
     } catch (error) {
       setAvatarNotice(error instanceof AvatarPreparationError ? t(error.message) : t("Could not open this image."));
@@ -85,6 +88,10 @@ function ProfileForm({ maker }: { maker: Maker }) {
       setAiStack(profile.aiStack ?? []);
       setAvatarMime(profile.avatarMimeType ?? null);
       setAvatarOwner(profile.handle);
+      if (avatarRemoved || avatarDraft || profile.handle !== avatarOwner) {
+        setAvatarVersion(Date.now());
+        setFailedAvatar(undefined);
+      }
       setAvatarDraft(null);
       setAvatarRemoved(false);
       window.dispatchEvent(new CustomEvent("vhouse:session"));
@@ -107,8 +114,8 @@ function ProfileForm({ maker }: { maker: Maker }) {
     <form className={styles.form} method="post" onSubmit={save} onChange={() => setSaved(false)}>
       <div className={styles.avatarField}>
         <span className={styles.avatarPreview} aria-hidden="true">
-          {avatarPreview
-            ? <Image src={avatarPreview} alt="" width={96} height={96} unoptimized />
+          {avatarPreview && failedAvatar !== avatarPreview
+            ? <Image src={avatarPreview} alt="" width={96} height={96} unoptimized onError={() => setFailedAvatar(avatarPreview)} />
             : Array.from(name.trim())[0]}
         </span>
         <div className={styles.avatarFieldBody}>
@@ -125,6 +132,7 @@ function ProfileForm({ maker }: { maker: Maker }) {
             )}
           </div>
           <small>{t("PNG, JPEG or WebP")}</small>
+          <small>{t("Your profile photo is public. If you sign in with Google or GitHub, we may use your account photo when you do not have one. You can replace or remove it.")}</small>
           {avatarNotice && <Status error>{avatarNotice}</Status>}
         </div>
       </div>
