@@ -9,6 +9,8 @@ V-House helps independent makers discover projects, launch, receive feedback, le
 
 **Server:** `https://vhouse.org/api/mcp` (Streamable HTTP). Use the endpoint the official onboarding request supplied (including a legitimate test deployment). First-party OAuth through the host and browser is the default. Never collect or put credentials into project files, prompts, logs or public content.
 
+**Public documentation:** https://vhouse.org/docs — use the agent-readable index at https://vhouse.org/docs/llms.txt or the English Markdown guide at https://vhouse.org/docs/guide.md?lang=en when published. Consult the live authorized tool list before acting; documentation is not authorization.
+
 ## Connect once, then work
 
 - Discover the actual available tools using MCP `tools/list`. On MCP 2.1+, call `get_vhouse_agent_manifest` once on onboarding/new relevant session or observed version change. If absent, use the older capabilities actually listed, without inventing tools.

@@ -18,7 +18,9 @@ The interface is available in Persian (default) and English. Every page listed h
 - [Builders](${siteUrl("/builders")}): maker profiles and their projects
 - [AI setups](${siteUrl("/setups")}): how makers use AI models and agents in their workflow
 - [Blog](${siteUrl("/blog")}): articles from the vhouse team
-- [MCP server](${siteUrl("/mcp")}): connect an AI agent to vhouse to draft projects and posts
+- [Documentation](${siteUrl("/docs")}): human guide for makers and AI agents
+- [Agent-readable documentation index](${siteUrl("/docs/llms.txt")}) and [Markdown guide](${siteUrl("/docs/guide.md")})
+- [MCP server](${siteUrl("/mcp")}): connect an AI agent to vhouse to draft projects and posts; [MCP documentation](${siteUrl("/mcp/docs")})
 - [Sitemap](${siteUrl("/sitemap.xml")})
 `;
 

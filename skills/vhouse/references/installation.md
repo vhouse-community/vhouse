@@ -1,5 +1,7 @@
 # Installation, project activation and compatible updates
 
+Official public documentation: https://vhouse.org/docs. Machine-readable index: https://vhouse.org/docs/llms.txt (English Markdown: https://vhouse.org/docs/guide.md?lang=en). Retrieve the current guide when available; use the version-matched manifest and live tools for exact capabilities.
+
 ## One onboarding transaction
 
 1. Use the endpoint supplied by the user’s official V-House onboarding prompt. Inspect the host’s existing MCP configuration. Reuse the correct connection without duplicating it, preserve other servers, and use native Streamable HTTP setup and OAuth. Let the user choose and complete the browser sign-in (GitHub, Google or email when offered). No passwords or manually exchanged tokens or authorization codes in chat. Some hosts store MCP registration globally even when the skill is project-local; ask separately before changing a global MCP registry if there is no project-scoped option, then add only the named server. Report a precise blocker if the host cannot add or authenticate an MCP server.

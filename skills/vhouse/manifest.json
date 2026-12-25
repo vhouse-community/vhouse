@@ -38,8 +38,8 @@
   ],
   "source": "https://github.com/vhouse-community/vhouse/tree/main/skills/vhouse",
   "filesSha256": {
-    "SKILL.md": "4429eb14e659584a7d3ea3fbc2658bde9b83c33853f230906b9eb5e09ef189f3",
-    "references/installation.md": "3e08eb7c88d20d080409a4bdcf0ca8b58ad8cc2bf9449c81068f755e4729c9f9",
+    "SKILL.md": "8f73a105c19919ac5f5201dcd854ae3d1e3abaf0325c98d5d3314b040df69fc6",
+    "references/installation.md": "47b7ceeece62e066f19e27a91612b5759528b0a993d1a16e4282d31b08be0651",
     "references/workflows.md": "77d37f4ab137655fe73476f926dad7f79dad3cfb001cd94b31b15cd2ade0d48a",
     "references/signals.md": "87cf7856c53221b6654dc375fcbfea7c853759335e95d3c07e5e32c2528bfc3e",
     "references/tools-member.md": "e2fca1380cef48ef708ae4a71fcb6db75cdb68f0e44edab7d1b86a870960ad24",
