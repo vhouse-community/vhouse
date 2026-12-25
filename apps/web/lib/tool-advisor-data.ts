@@ -1,7 +1,7 @@
-import type { Locale } from "./locale";
+import { translator, type Locale } from "./locale";
 
 export type Localized = Record<Locale, string>;
-export const localized = (fa: string, en: string): Localized => ({ fa, en });
+export const localized = (fa: string, en: string): Localized => ({ fa, en, ru: translator("ru")(en) });
 export const pick = (value: Localized, locale: Locale) => value[locale];
 
 export const needIds = ["content", "support", "sales", "visual", "site", "coding", "ops", "research"] as const;

@@ -87,7 +87,7 @@ function loadBrandMark() {
   return brandMark;
 }
 
-export const localDigits = (locale: Locale, value: number) => new Intl.NumberFormat(locale === "fa" ? "fa-IR" : "en-US").format(value);
+export const localDigits = (locale: Locale, value: number) => new Intl.NumberFormat(locale === "fa" ? "fa-IR" : locale === "ru" ? "ru-RU" : "en-US").format(value);
 
 function Frame({ locale, mark, children, footer }: { locale: Locale; mark?: string; children: ReactNode; footer: string }) {
   return (
@@ -111,7 +111,7 @@ function Brand({ mark }: { mark?: string }) {
 }
 
 /** leading scales Vazirmatn's natural line pitch, which is about 1.56 times the font size. */
-type TextStyle = { size: number; bold?: boolean; color: string; width: number; rtl: boolean; lines: number; leading?: number; smaller?: number[] };
+type TextStyle = { size: number; bold?: boolean; color: string; width: number; rtl: boolean; cyrillic?: boolean; lines: number; leading?: number; smaller?: number[] };
 type TextImage = { src: string; width: number; height: number };
 
 const escapeMarkup = (text: string) => text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -124,8 +124,8 @@ async function textImage(text: string, style: TextStyle): Promise<TextImage | un
       const { data, info } = await sharp({
         text: {
           text: `<span foreground="${style.color}" line_height="${style.leading ?? 1}">${escapeMarkup(value)}</span>`,
-          font: `Vazirmatn${style.bold ? " Bold" : ""} ${size}`,
-          fontfile: join(process.cwd(), "public/fonts", style.bold ? "Vazirmatn-Bold.ttf" : "Vazirmatn-Regular.ttf"),
+          font: style.cyrillic ? `sans-serif${style.bold ? " Bold" : ""} ${size}` : `Vazirmatn${style.bold ? " Bold" : ""} ${size}`,
+          ...(style.cyrillic ? {} : { fontfile: join(process.cwd(), "public/fonts", style.bold ? "Vazirmatn-Bold.ttf" : "Vazirmatn-Regular.ttf") }),
           width: Math.round(style.width * 2),
           align: style.rtl ? "right" : "left",
           wrap: "word",
@@ -182,14 +182,15 @@ export async function ogCard({ locale, eyebrow, title, subtitle, pills = [], ico
   footer: string;
 }) {
   const rtl = locale === "fa";
+  const cyrillic = locale === "ru";
   const column = ogSize.width - 128 - (picture ? picture.width + 22 + 52 : 0);
   const titleWidth = column - (icon ? 92 + 24 : 0);
   const styles = {
-    eyebrow: { size: 26, bold: true, color: colors.lime, width: column, rtl, lines: 1 },
-    title: { size: 64, smaller: [54, 46], bold: true, color: colors.ink, width: titleWidth, rtl, lines: 2, leading: .82 },
-    subtitle: { size: 28, color: colors.muted, width: column, rtl, lines: picture ? 3 : 2, leading: .92 },
+    eyebrow: { size: 26, bold: true, color: colors.lime, width: column, rtl, cyrillic, lines: 1 },
+    title: { size: 64, smaller: [54, 46], bold: true, color: colors.ink, width: titleWidth, rtl, cyrillic, lines: 2, leading: .82 },
+    subtitle: { size: 28, color: colors.muted, width: column, rtl, cyrillic, lines: picture ? 3 : 2, leading: .92 },
   } satisfies Record<string, TextStyle>;
-  const pillStyle = (accent?: boolean): TextStyle => ({ size: 22, bold: true, color: accent ? colors.canvas : colors.ink, width: 420, rtl, lines: 1 });
+  const pillStyle = (accent?: boolean): TextStyle => ({ size: 22, bold: true, color: accent ? colors.canvas : colors.ink, width: 420, rtl, cyrillic, lines: 1 });
   const [loadedFonts, mark, eyebrowImage, titleImage, subtitleImage, pillImages] = await Promise.all([
     loadFonts(),
     loadBrandMark(),
