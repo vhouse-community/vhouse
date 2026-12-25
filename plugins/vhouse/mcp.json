@@ -1,0 +1,26 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
+  "mcpServers": {
+    "vhouse": {
+      "type": "streamable-http",
+      "url": "https://vhouse.org/api/mcp",
+      "extensions": {
+        "com.openai": {
+          "auth": {
+            "type": "oauth",
+            "authorizationUrl": "https://vhouse.org/api/oauth/auth",
+            "tokenUrl": "https://vhouse.org/api/oauth/token",
+            "registrationUrl": "https://vhouse.org/api/oauth/reg",
+            "client": {
+              "mode": "dcr"
+            },
+            "authorizationServerBase": "https://vhouse.org/api/oauth",
+            "resource": "https://vhouse.org/api/mcp",
+            "baseScopes": ["vhouse:manage"],
+            "defaultScopes": ["offline_access"]
+          }
+        }
+      }
+    }
+  }
+}
