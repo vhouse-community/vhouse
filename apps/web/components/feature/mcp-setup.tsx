@@ -1,14 +1,14 @@
 'use client';
 
-import { useMcpEndpoint } from './use-mcp-endpoint';
+import { useMcpEndpointState } from './use-mcp-endpoint';
 import { useEffect, useRef, useState } from 'react';
 import Link from "../ui/locale-link";
 import { Tabs } from 'radix-ui';
 import { ArrowUpRight, Bot, Check, Copy, FilePenLine, FolderOpen, FolderPlus, Link2, LoaderCircle, RefreshCw, Rocket, Trash2, X, ShieldCheck, Terminal, UserRound, type LucideIcon } from 'lucide-react';
 import { api } from '../../lib/api';
 import type { Maker } from '../../lib/types';
-import { agentSetupPrompt, agentTasks, type AgentTask } from '../../lib/agent-tasks';
-import { direction } from '../../lib/locale';
+import { agentSetupPrompt, agentTasks, vhouseOnboardingPrompt, type AgentTask } from '../../lib/agent-tasks';
+import { direction, translator, type Locale } from '../../lib/locale';
 import { Status, LoadError, isApiStatus, useResource } from './shared';
 import { useFormats, useLocale, useTranslator } from '../ui/locale-provider';
 import s from './agent.module.css';
@@ -42,6 +42,29 @@ function RequestCard({ item, endpoint, selected }: { item: typeof requests[numbe
       <header><strong>{title}</strong><button type="button" className="icon-button" aria-label={t('Close')} onClick={() => dialog.current?.close()}><X size={18} aria-hidden /></button></header>
       <div tabIndex={0} dir="auto" className={s.requestText}>{prompt}</div>
       <CopyButton value={prompt} label="Copy request" />
+    </dialog>
+  </article>;
+}
+
+function OnboardingCard({ endpoint }: { endpoint: string }) {
+  const t = useTranslator();
+  const dialog = useRef<HTMLDialogElement>(null);
+  const locale=useLocale();
+  const [promptLanguage,setPromptLanguage]=useState<Locale>(locale);
+  const prompt = vhouseOnboardingPrompt(endpoint,translator(promptLanguage));
+  const title = t('Connect V-House and install the project skill');
+  return <article className={s.promptCard} data-task="onboarding">
+    <h3><span className={s.promptIcon}><Bot size={19} aria-hidden /></span>{title}</h3>
+    <p>{t('One prompt connects your AI and guides you to install the project skill where supported. Quiet updates are off until you choose them. You stay in control of publishing.')}</p>
+    <label className={s.promptLanguage}>{t('Prompt language')} <select value={promptLanguage} onChange={event=>setPromptLanguage(event.target.value as Locale)}><option value="en">English</option><option value="fa">فارسی</option><option value="ru">Русский</option></select></label>
+    <div className={s.requestActions}>
+      <CopyButton value={prompt} compact label="Copy onboarding prompt" />
+      <button type="button" className={s.previewAction} aria-haspopup="dialog" disabled={!prompt} aria-label={t('View onboarding prompt')} onClick={() => dialog.current?.showModal()}>{t('View text')}</button>
+    </div>
+    <dialog ref={dialog} className={s.requestDialog} aria-label={title}>
+      <header><strong>{title}</strong><button type="button" className="icon-button" aria-label={t('Close')} onClick={()=>dialog.current?.close()}><X size={18} aria-hidden /></button></header>
+      <div tabIndex={0} lang={promptLanguage} dir={direction(promptLanguage)} className={s.requestText}>{prompt}</div>
+      <CopyButton value={prompt} label="Copy onboarding prompt" />
     </dialog>
   </article>;
 }
@@ -129,12 +152,12 @@ function ClientSetup({ endpoint }: { endpoint: string }) {
 export function McpSetup({ task }: { task?: string }) {
   const t = useTranslator(), f = useFormats();
   const [version, setVersion] = useState(0), [busyId, setBusyId] = useState<string | null>(null), [error, setError] = useState('');
-  const endpoint = useMcpEndpoint();
+  const {endpoint,failed,retry} = useMcpEndpointState();
   const connections = useResource<Connection[]>('/agent/connections', version);
   const drafts = useResource<AgentDraft[]>('/agent/drafts', version);
   const me = useResource<Maker | null>('/auth/me', version);
-  const selectedKey: AgentTask = task && Object.hasOwn(agentTasks, task) ? task as AgentTask : 'project';
-  const signInUrl = `/login?next=${encodeURIComponent(`/mcp?task=${selectedKey}`)}`;
+  const selectedKey: AgentTask | undefined = task && Object.hasOwn(agentTasks, task) ? task as AgentTask : undefined;
+  const signInUrl = `/login?next=${encodeURIComponent(selectedKey ? `/mcp?task=${selectedKey}` : '/mcp')}`;
   const signedOut = isApiStatus(connections.error, 401);
   const pending = drafts.data?.filter(d => d.status === 'pending' && Date.parse(d.expiresAt) > Date.now()) ?? [];
   async function revoke(id: string) {
@@ -158,19 +181,19 @@ export function McpSetup({ task }: { task?: string }) {
     <div className={s.workspace}>
       <section id="agent-tasks" className={s.setupSection} aria-labelledby="tasks-heading">
         <div className={s.setupSectionHeading} id="agent-request">
-          <h2 id="tasks-heading">{t('What would you like to do?')}</h2>
-          <p>{t('Copy a request and send it to your assistant. Each request includes the setup instructions.')}</p>
+          <h2 id="tasks-heading">{t(selectedKey ? 'What would you like to do?' : 'One prompt to get started')}</h2>
+          <p>{t(selectedKey ? 'Copy a request and send it to your assistant. Each request includes the setup instructions.' : 'Copy this prompt into your AI coding assistant. It connects V-House and guides you through project-level skill setup.')}</p>
         </div>
+        {failed && <LoadError onRetry={retry}>{t('Could not verify the MCP server address. Retry before copying an onboarding prompt.')}</LoadError>}
         <div className={s.promptGrid}>
-          {[...requests].sort((a, b) => task ? Number(b.key === selectedKey) - Number(a.key === selectedKey) : 0)
-            .map(item => <RequestCard key={item.key} item={item} endpoint={endpoint} selected={task === item.key} />)}
+          {selectedKey ? requests.filter(item=>item.key===selectedKey).map(item => <RequestCard key={item.key} item={item} endpoint={endpoint} selected />) : <OnboardingCard endpoint={endpoint} />}
         </div>
       </section>
 
       <section className={s.capabilities} aria-labelledby="capabilities-heading">
         <h2 id="capabilities-heading">{t('MCP permissions')}</h2>
-        <div><FolderPlus size={19} aria-hidden /><p>{t('Read the projects you own or co-own and your own profile.')}</p></div>
-        <div><ShieldCheck size={19} aria-hidden /><p>{t('Review edits before they go live. The deployment request also authorizes listing and deploying your app.')}</p></div>
+        <div><FolderPlus size={19} aria-hidden /><p>{t('Read your own projects and profile, public projects and community, and verified project analytics where supported.')}</p></div>
+        <div><ShieldCheck size={19} aria-hidden /><p>{t('Review project and community changes before they go live. Private inbox and deployment require separate permission.')}</p></div>
         {me.data?.canUseAdminMcp && <div><Bot size={19} aria-hidden /><p><strong>{t('Admin MCP tools are active for your roles.')}</strong> {t('Your connected assistant can manage blog posts, articles, projects, users, roles, community moderation, newsletter, advertising, and subscriptions according to your role permissions.')}</p></div>}
       </section>
 

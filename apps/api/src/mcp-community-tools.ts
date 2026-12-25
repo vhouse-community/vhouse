@@ -11,6 +11,8 @@ import { shiftDay, tehranDay } from './time';
 // Server release is independent of the protocol date negotiated by the SDK.
 export const VHOUSE_MCP_VERSION = '2.1.0';
 const VERSION = '1';
+const SKILL_VERSION = '2';
+const SKILL_MANIFEST_SHA256 = 'c1af3fae0eb3f0a5673295059b589d30062f904651e5e78350b9d2abb1505937';
 const MILESTONES = [5, 10, 25, 50] as const;
 const MAX_CANDIDATES = 100;
 const HOUR = 60 * 60 * 1000;
@@ -281,7 +283,7 @@ export async function readProjectSignals(db: Database, userId: string, args: Sig
 export const agentManifest = {
   manifestVersion: VERSION, serverVersion: VHOUSE_MCP_VERSION, service: 'V-House', transport: 'streamable-http',
   protocolCompatibility: 'MCP protocol date is negotiated by the SDK; do not confuse it with the V-House server release. Clients must discover enabled tools and scopes. Signals require only normal tool calls, not resource subscriptions or push.',
-  skill: { name: 'vhouse', version: VERSION, source: 'skills/vhouse/SKILL.md', sourceRepository: 'https://github.com/vhouse-community/vhouse', installation: 'Opt-in, user-approved host/project skills. No remote code or secrets required.' },
+  skill: { name: 'vhouse', version: SKILL_VERSION, source: 'skills/vhouse/SKILL.md', sourceRepository: 'https://github.com/vhouse-community/vhouse', sourceUrl: 'https://github.com/vhouse-community/vhouse/tree/main/skills/vhouse', manifestSha256: SKILL_MANIFEST_SHA256, bundle: ['SKILL.md', 'manifest.json', 'references/installation.md', 'references/workflows.md', 'references/signals.md', 'references/tools-member.md', 'references/tools-deployment.md', 'references/tools-admin.md'], installation: 'Opt-in, user-approved host/project skills. Verify native discovery and keep state private. No executable scripts or secrets required.' },
   scope: 'vhouse:manage',
   capabilities: {
     pullSignals: true, unsolicitedPush: false, projectHealth: true, projectSimilarity: true,
