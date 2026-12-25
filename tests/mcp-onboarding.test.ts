@@ -23,11 +23,20 @@ test('one onboarding prompt is version-aware, project-scoped, quiet and does not
   assert.match(fa,/مهارت رسمی/);
   assert.match(fa,/خاموش، فقط بازخورد مستقیم/);
   assert.doesNotMatch(fa,/Connect me to V-House/);
-  const ru=vhouseOnboardingPrompt(endpoint,translator('en'),'ru');
+  const ru=vhouseOnboardingPrompt(endpoint,translator('ru'));
   assert.ok(ru.includes(endpoint));
   assert.match(ru,/Подключи меня к V-House/);
   assert.match(ru,/SHA-256/);
   assert.match(ru,/выключено, только прямые отзывы/);
+  assert.match(ru,/get_vhouse_agent_manifest/);
+  assert.doesNotMatch(ru,/Connect me to V-House|Verify the connection through a harmless read/);
+  for (const lang of ['en','fa','ru'] as const) {
+    const translated = vhouseOnboardingPrompt(endpoint,translator(lang));
+    assert.equal(translated.split(endpoint).length,2);
+    assert.equal(translated.split('https://github.com/vhouse-community/vhouse/tree/main/skills/vhouse').length,2);
+    assert.match(translated,/SHA-256/);
+    assert.equal(translated.split('\n\n').length,5);
+  }
   // Task-specific deep links and deployment requests remain exactly the same generator.
   assert.match(agentSetupPrompt('deployment',endpoint,translator('en')),/record_worker_preview/);
 });

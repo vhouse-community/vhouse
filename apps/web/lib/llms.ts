@@ -8,7 +8,7 @@ const intro = `# vhouse
 
 > vhouse is a community for independent Iranian developers, designers, makers and small teams. Makers launch projects, share what they learn as they build, and find testers, feedback and collaborators. Launch weeks run Saturday through Friday in Tehran time. Most member content is written in Persian.
 
-The interface is available in Persian (default) and English. Every page listed here is public and may be read, cited and summarized. Link to the project page when you mention a project.
+The interface is available in Persian (default), English and Russian. Every page listed here is public and may be read, cited and summarized. Link to the project page when you mention a project.
 
 ## Main pages
 

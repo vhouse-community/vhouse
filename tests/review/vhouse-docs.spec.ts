@@ -14,11 +14,16 @@ test('public docs launch, deep links, search, all six requests and language dire
   await expect(page.locator('#task-prompts details')).toHaveCount(6);
   await page.locator('#task-prompts summary').filter({hasText:'List a project'}).click();
   await expect(page.locator('#task-prompts details[open]')).toContainText('attach_project_draft_images');
-  await page.getByRole('link',{name:'Русский',exact:true}).click();
+  await page.locator('#docs-top').getByRole('link',{name:'Русский',exact:true}).click();
+  await expect(page).toHaveURL(/\/ru\/docs$/);
+  await expect(page.locator('html')).toHaveAttribute('lang','ru');
   await expect(page.locator('#docs-top')).toHaveAttribute('lang','ru');
   await expect(page.getByRole('heading',{name:'Документация V-House',exact:true})).toBeVisible();
-  await page.getByRole('link',{name:'فارسی',exact:true}).last().click();
+  await page.locator('#docs-top').getByRole('link',{name:'فارسی',exact:true}).click();
+  await expect(page).toHaveURL(/\/fa\/docs$/);
+  await expect(page.locator('html')).toHaveAttribute('lang','fa');
   await expect(page.locator('#docs-top')).toHaveAttribute('dir','rtl');
+  await expect(page.locator('#docs-top').getByRole('link',{name:'اتصال هوش مصنوعی با یک پرامپت'})).toHaveAttribute('href','/fa/mcp#agent-request');
   await page.setViewportSize({width:375,height:812});
   const overflow=await page.locator('#docs-top').evaluate(el=>el.scrollWidth>el.clientWidth+1);
   expect(overflow).toBe(false);

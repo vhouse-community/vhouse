@@ -1,3 +1,5 @@
+import { localePath } from "./locale-path";
+import { resolveLocale } from "./locale";
 import { projectScreens, type Project } from "./types";
 
 export const savedKey = "vhouse:saved-projects";
@@ -36,7 +38,7 @@ export function discoveryOrder(projects: Project[], seen: string[], saved: strin
 }
 
 export function shareUrl(origin: string, slug: string, locale: string, source: string, surface: string) {
-  const url = new URL((locale === "en" ? "/en" : "") + "/projects/" + encodeURIComponent(slug), origin);
+  const url = new URL(localePath("/projects/" + encodeURIComponent(slug), resolveLocale(locale)), origin);
   url.search = new URLSearchParams({ utm_source: source, utm_medium: "social", utm_campaign: "launch", utm_content: surface + "_" + slug }).toString();
   return url.href;
 }

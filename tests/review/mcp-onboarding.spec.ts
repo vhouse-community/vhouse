@@ -24,6 +24,18 @@ test('MCP landing has one onboarding prompt including project skill and supports
   await card.getByRole('button',{name:'View onboarding prompt'}).click();
   await expect(dialog.locator('[tabindex="0"]')).toContainText('Подключи меня к V-House');
   await page.keyboard.press('Escape');
+  await card.getByLabel('Prompt language').selectOption('fa');
+  await card.getByRole('button',{name:'View onboarding prompt'}).click();
+  await expect(dialog.locator('[tabindex="0"]')).toContainText('مهارت رسمی');
+  await expect(dialog.locator('[tabindex="0"]')).toHaveAttribute('dir','rtl');
+  await page.keyboard.press('Escape');
+  // The localized Russian route uses its native dictionary and defaults the prompt to Russian.
+  await page.goto('/ru/mcp');
+  const russianCard=page.locator('article[data-task="onboarding"]');
+  await expect(russianCard.getByLabel('Язык запроса')).toHaveValue('ru');
+  await russianCard.getByRole('button',{name:'Посмотреть запрос для подключения'}).click();
+  await expect(page.getByRole('dialog').locator('[tabindex="0"]')).toContainText('Подключи меня к V-House');
+  await page.keyboard.press('Escape');
   // Existing focused task link stays available without six competing prompt cards.
   await page.goto('/en/mcp?task=deployment');
   await expect(page.locator('article[data-task]')).toHaveCount(1);

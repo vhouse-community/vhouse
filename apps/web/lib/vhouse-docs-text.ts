@@ -1,10 +1,10 @@
-import { docSections, docsLabels, docsRelease, type DocsLanguage } from './vhouse-docs';
+import { docSections, docsLabels, docsRelease, docsLocalePath, type DocsLanguage } from './vhouse-docs';
 import { agentSetupPrompt, agentTasks, type AgentTask } from './agent-tasks';
-import { docsTranslator } from './vhouse-docs-prompts';
+import { translator } from './locale';
 
 const absolute = (href:string,origin:string) => new URL(href,origin).toString();
 const docsUrl = (language:DocsLanguage, origin:string) =>
-  absolute(language==='fa'?'/docs?lang=fa':`/en/docs?lang=${language}`,origin);
+  absolute(docsLocalePath('/docs',language),origin);
 
 export function docsIndex(origin:string) {
   const guide=absolute('/docs/guide.md',origin);
@@ -22,6 +22,7 @@ export function docsIndex(origin:string) {
     `- [English Markdown guide](${guide}?lang=en)`,
     `- [Persian Markdown guide](${guide}?lang=fa)`,
     `- [Russian Markdown guide](${guide}?lang=ru)`,
+    `- [English website guide](${docsUrl('en',origin)}) · [Persian website guide](${docsUrl('fa',origin)}) · [Russian website guide](${docsUrl('ru',origin)})`,
     `- [MCP landing page and single onboarding prompt](${absolute('/en/mcp#agent-request',origin)})`,
     `- [Public MCP documentation](${absolute('/en/mcp/docs',origin)})`,
     '',
@@ -42,7 +43,7 @@ export function docsIndex(origin:string) {
 /** Both rendered HTML and the agent-readable Markdown use the same authored sections. */
 export function docsMarkdown(language:DocsLanguage,origin:string) {
   const label=(key:keyof typeof docsLabels)=>docsLabels[key][language];
-  const t=docsTranslator(language);
+  const t=translator(language);
   const parts=[
     '# '+label('title'),
     '',
@@ -51,7 +52,7 @@ export function docsMarkdown(language:DocsLanguage,origin:string) {
     `- ${label('release')}: ${docsRelease.server}`,
     `- ${label('skill')}: ${docsRelease.skill}`,
     `- MCP endpoint: ${docsRelease.endpoint}`,
-    `- [${label('connect')}](${absolute(language==='fa'?'/mcp#agent-request':'/en/mcp#agent-request',origin)})`,
+    `- [${label('connect')}](${absolute(docsLocalePath('/mcp#agent-request',language),origin)})`,
     `- [${label('title')}](${docsUrl(language,origin)})`,
     '',
     ...docSections.flatMap(section=>[
@@ -65,7 +66,7 @@ export function docsMarkdown(language:DocsLanguage,origin:string) {
       ...(section.code?['```text',section.code,'```','']:[]),
       ...(section.example?[`### ${label('example')}`,section.example[language],'']:[]),
       ...(section.tools?[`### ${label('tools')}`,...section.tools.map(tool=>`- \`${tool}\``),'']:[]),
-      ...(section.links?[`### ${label('links')}`,...section.links.map(link=>`- [${link.label[language]}](${absolute(link.href,origin)})`),'']:[]),
+      ...(section.links?[`### ${label('links')}`,...section.links.map(link=>`- [${link.label[language]}](${absolute(docsLocalePath(link.href,language),origin)})`),'']:[]),
     ]),
     language==='fa'?'## شش درخواست آماده برای کار':language==='ru'?'## Шесть готовых запросов':'## Six ready-to-use task requests',
     '',

@@ -8,7 +8,7 @@ import { ArrowUpRight, Bot, Check, Copy, FilePenLine, FolderOpen, FolderPlus, Li
 import { api } from '../../lib/api';
 import type { Maker } from '../../lib/types';
 import { agentSetupPrompt, agentTasks, vhouseOnboardingPrompt, type AgentTask } from '../../lib/agent-tasks';
-import { direction, translator } from '../../lib/locale';
+import { direction, translator, type Locale } from '../../lib/locale';
 import { Status, LoadError, isApiStatus, useResource } from './shared';
 import { useFormats, useLocale, useTranslator } from '../ui/locale-provider';
 import s from './agent.module.css';
@@ -50,20 +50,20 @@ function OnboardingCard({ endpoint }: { endpoint: string }) {
   const t = useTranslator();
   const dialog = useRef<HTMLDialogElement>(null);
   const locale=useLocale();
-  const [promptLanguage,setPromptLanguage]=useState<'en'|'fa'|'ru'>(locale);
-  const prompt = vhouseOnboardingPrompt(endpoint,promptLanguage==='ru'?t:translator(promptLanguage),promptLanguage==='ru'?'ru':undefined);
+  const [promptLanguage,setPromptLanguage]=useState<Locale>(locale);
+  const prompt = vhouseOnboardingPrompt(endpoint,translator(promptLanguage));
   const title = t('Connect V-House and install the project skill');
   return <article className={s.promptCard} data-task="onboarding">
     <h3><span className={s.promptIcon}><Bot size={19} aria-hidden /></span>{title}</h3>
     <p>{t('One prompt connects your AI and guides you to install the project skill where supported. Quiet updates are off until you choose them. You stay in control of publishing.')}</p>
-    <label className={s.promptLanguage}>{t('Prompt language')} <select value={promptLanguage} onChange={event=>setPromptLanguage(event.target.value as 'en'|'fa'|'ru')}><option value="en">English</option><option value="fa">فارسی</option><option value="ru">Русский</option></select></label>
+    <label className={s.promptLanguage}>{t('Prompt language')} <select value={promptLanguage} onChange={event=>setPromptLanguage(event.target.value as Locale)}><option value="en">English</option><option value="fa">فارسی</option><option value="ru">Русский</option></select></label>
     <div className={s.requestActions}>
       <CopyButton value={prompt} compact label="Copy onboarding prompt" />
       <button type="button" className={s.previewAction} aria-haspopup="dialog" disabled={!prompt} aria-label={t('View onboarding prompt')} onClick={() => dialog.current?.showModal()}>{t('View text')}</button>
     </div>
     <dialog ref={dialog} className={s.requestDialog} aria-label={title}>
       <header><strong>{title}</strong><button type="button" className="icon-button" aria-label={t('Close')} onClick={()=>dialog.current?.close()}><X size={18} aria-hidden /></button></header>
-      <div tabIndex={0} dir="auto" className={s.requestText}>{prompt}</div>
+      <div tabIndex={0} lang={promptLanguage} dir={direction(promptLanguage)} className={s.requestText}>{prompt}</div>
       <CopyButton value={prompt} label="Copy onboarding prompt" />
     </dialog>
   </article>;

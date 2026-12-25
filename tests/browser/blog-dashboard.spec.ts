@@ -25,7 +25,8 @@ test("profile to private draft and back uses the owner API", async ({ page }) =>
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.getByLabel("Summary", { exact: true }).fill("short");
   await page.getByLabel("Body", { exact: true }).fill("Preserve this text");
-  await page.getByRole("button", { name: "Switch language to Persian" }).click();
+  await page.getByRole("button", { name: "Language", exact: true }).click();
+  await page.getByRole("menuitemradio", { name: "فارسی" }).click();
   await expect(page).toHaveURL(/^https?:\/\/[^/]+\/dashboard\/blogs\/[^/]+\/edit$/);
   await expect(page.getByRole("textbox", { name: "متن", exact: true })).toHaveText("Preserve this text");
   await expect(page.getByRole("textbox", { name: "خلاصه", exact: true })).toHaveValue("short");

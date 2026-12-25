@@ -1,6 +1,16 @@
 import manifest from '../../../skills/vhouse/manifest.json';
+import { localePath } from './locale-path';
+import type { Locale } from './locale';
 
-export type DocsLanguage = 'en' | 'fa' | 'ru';
+export type DocsLanguage = Locale;
+/** Explicit Persian page links also work for visitors whose timezone or saved
+ * preference is not Persian. Machine-readable files and API routes stay bare. */
+export function docsLocalePath(href:string, language:DocsLanguage) {
+  if(language!=='fa') return localePath(href,language);
+  const english=localePath(href,'en');
+  return english==='/en'||english.startsWith('/en/')||english.startsWith('/en?')||english.startsWith('/en#')
+    ? '/fa'+english.slice(3) : localePath(href,'fa');
+}
 type Text = Record<DocsLanguage, string>;
 const tr = (en: string, fa: string, ru: string): Text => ({ en, fa, ru });
 type DocLink = { href: string; label: Text };

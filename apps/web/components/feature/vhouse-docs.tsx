@@ -3,15 +3,13 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { ArrowUpRight, BookOpen, Copy, Check, Search } from 'lucide-react';
-import { docSections, docsLabels, docsRelease, matchingDocSections, type DocsLanguage } from '../../lib/vhouse-docs';
-import { localePath } from '../../lib/locale-path';
-import { docsTranslator } from '../../lib/vhouse-docs-prompts';
+import { docSections, docsLabels, docsRelease, matchingDocSections, docsLocalePath, type DocsLanguage } from '../../lib/vhouse-docs';
+import { translator } from '../../lib/locale';
 import { agentSetupPrompt, agentTasks, type AgentTask } from '../../lib/agent-tasks';
 import s from './vhouse-docs.module.css';
 
 const languageNames = {en:'English',fa:'فارسی',ru:'Русский'};
 const platformIds = new Set(['about','discover','launch','profile','community','account','analytics','learning']);
-const localizedPath = (href:string, language:DocsLanguage) => localePath(href,language==='fa'?'fa':'en');
 
 function CopyPrompt({ text, language }: {text:string;language:DocsLanguage}) {
   const [copied,setCopied]=useState(false), [failed,setFailed]=useState(false);
@@ -28,7 +26,7 @@ function CopyPrompt({ text, language }: {text:string;language:DocsLanguage}) {
 }
 
 function TaskPrompts({ language }: {language:DocsLanguage}) {
-  const t=docsTranslator(language);
+  const t=translator(language);
   const title={en:'Six ready-to-use task requests',fa:'شش درخواست آماده برای کار',ru:'Шесть готовых запросов'}[language];
   return <section className={s.article} id="task-prompts">
     <h2>{title}</h2>
@@ -53,14 +51,14 @@ export function VhouseDocs({language, mcpEntry=false}: {language:DocsLanguage;mc
   const heading= mcpEntry ? {en:'V-House MCP documentation',fa:'مستندات MCP وی‌هاوس',ru:'Документация MCP V-House'}[language] : label('title');
   return <div lang={language} dir={language==='fa'?'rtl':'ltr'} className={`shell ${s.page}`} id="docs-top">
     <header className={s.header}>
-      <div className={s.crumbs}><BookOpen size={18} aria-hidden/><Link href={localizedPath('/docs',language)}>{label('title')}</Link>{mcpEntry&&<span> / MCP</span>}</div>
+      <div className={s.crumbs}><BookOpen size={18} aria-hidden/><Link href={docsLocalePath('/docs',language)}>{label('title')}</Link>{mcpEntry&&<span> / MCP</span>}</div>
       <div className={s.headingRow}>
         <div><h1>{heading}</h1><p>{label('lead')}</p></div>
         <div className={s.language} role="group" aria-label={label('language')}>
-          {(Object.keys(languageNames) as DocsLanguage[]).map(lang=><Link key={lang} href={localizedPath(currentRoute,lang)+'?lang='+lang} hrefLang={lang} lang={lang} dir={lang==='fa'?'rtl':'ltr'} aria-current={language===lang?'page':undefined}>{languageNames[lang]}</Link>)}
+          {(Object.keys(languageNames) as DocsLanguage[]).map(lang=><a key={lang} href={docsLocalePath(currentRoute,lang)} hrefLang={lang} lang={lang} dir={lang==='fa'?'rtl':'ltr'} aria-current={language===lang?'page':undefined}>{languageNames[lang]}</a>)}
         </div>
       </div>
-      <div className={s.toolbar}><Link className="button primary" href={localizedPath('/mcp#agent-request',language)}>{label('connect')} <ArrowUpRight size={16} aria-hidden/></Link><Link className="button" href={localizedPath(mcpEntry?'/docs':'/mcp/docs',language)}>{mcpEntry?label('title'):'MCP'}</Link>
+      <div className={s.toolbar}><Link className="button primary" href={docsLocalePath('/mcp#agent-request',language)}>{label('connect')} <ArrowUpRight size={16} aria-hidden/></Link><Link className="button" href={docsLocalePath(mcpEntry?'/docs':'/mcp/docs',language)}>{mcpEntry?label('title'):'MCP'}</Link>
         <a className="button" href={'/docs/guide.md?lang='+language}>Markdown</a><a className="button" href="/docs/llms.txt">llms.txt</a>
         <span className={s.release}>{label('release')} <bdi>{docsRelease.server}</bdi> · {label('skill')} <bdi>{docsRelease.skill}</bdi></span></div>
       <div className={s.search}>
@@ -74,7 +72,7 @@ export function VhouseDocs({language, mcpEntry=false}: {language:DocsLanguage;mc
         <div className={s.navInner}><h2>{label('contents')}</h2>
           {(mcpEntry?[false,true]:[true,false]).map(platform=>{
             const items=sections.filter(item=>platformIds.has(item.id)===platform);
-            if(!items.length) return null;
+            if(!items.length && (platform || !hasTasks)) return null;
             return <div key={String(platform)}><h3>{platform?label('platform'):label('mcp')}</h3><ul>{items.map(item=><li key={item.id}><a href={'#'+item.id}>{item.title[language]}</a></li>)}
               {!platform&&hasTasks&&<li><a href="#task-prompts">{{en:'Task requests',fa:'درخواست‌های کار',ru:'Запросы задач'}[language]}</a></li>}</ul></div>;
           })}
@@ -89,7 +87,7 @@ export function VhouseDocs({language, mcpEntry=false}: {language:DocsLanguage;mc
           {section.code&&<pre className={s.code} dir="ltr"><code>{section.code}</code></pre>}
           {section.example&&<aside className={s.example}><h3>{label('example')}</h3><p>{section.example[language]}</p></aside>}
           {section.tools&&<div className={s.tools}><h3>{label('tools')}</h3><ul>{section.tools.map(tool=><li key={tool}><code dir="ltr">{tool}</code></li>)}</ul></div>}
-          {section.links&&<div className={s.links}><h3>{label('links')}</h3><ul>{section.links.map(item=><li key={item.href}><Link href={localizedPath(item.href,language)}>{item.label[language]}{item.href.startsWith('https:')&&<ArrowUpRight size={14} aria-hidden/>}</Link></li>)}</ul></div>}
+          {section.links&&<div className={s.links}><h3>{label('links')}</h3><ul>{section.links.map(item=><li key={item.href}><Link href={docsLocalePath(item.href,language)}>{item.label[language]}{item.href.startsWith('https:')&&<ArrowUpRight size={14} aria-hidden/>}</Link></li>)}</ul></div>}
         </section>)}
         {hasTasks&&<TaskPrompts language={language}/>}
         <a className={s.top} href="#docs-top">{label('top')} ↑</a>

@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { existsSync } from 'node:fs';
-import { docSections, docsRelease, matchingDocSections, readDocsLanguage } from '../apps/web/lib/vhouse-docs';
+import { docSections, docsRelease, matchingDocSections, readDocsLanguage, docsLocalePath } from '../apps/web/lib/vhouse-docs';
 import { docsIndex, docsMarkdown } from '../apps/web/lib/vhouse-docs-text';
 import { GET as indexRoute } from '../apps/web/app/docs/llms.txt/route';
 import { GET as guideRoute } from '../apps/web/app/docs/guide.md/route';
-import { docsTranslator } from '../apps/web/lib/vhouse-docs-prompts';
+import { translator } from '../apps/web/lib/locale';
 import { agentSetupPrompt, agentTasks, type AgentTask } from '../apps/web/lib/agent-tasks';
 
 test('public docs: complete localized content with safe stable destinations and task inventory', () => {
@@ -30,16 +30,23 @@ test('public docs: complete localized content with safe stable destinations and 
   }
   assert.equal(readDocsLanguage('unknown','fa'),'fa');
   assert.equal(readDocsLanguage('ru','en'),'ru');
+  assert.equal(docsLocalePath('/docs','ru'),'/ru/docs');
+  assert.equal(docsLocalePath('/docs','fa'),'/fa/docs');
+  assert.equal(docsLocalePath('/mcp#agent-request','ru'),'/ru/mcp#agent-request');
+  assert.equal(docsLocalePath('/mcp#agent-request','fa'),'/fa/mcp#agent-request');
+  for(const route of ['/docs/guide.md?lang=ru','/docs/llms.txt','/api/mcp','https://github.com/vhouse-community/vhouse']) assert.equal(docsLocalePath(route,'fa'),route);
   assert.ok(matchingDocSections('fa','تحليل').some(s=>s.id==='analytics'));
   assert.ok(matchingDocSections('ru','аналитика').some(s=>s.id==='analytics'));
   assert.equal(docsRelease.endpoint,'https://vhouse.org/api/mcp');
   assert.equal(Object.keys(agentTasks).length,6);
   for(const task of Object.keys(agentTasks) as AgentTask[]) {
-    const ru=agentSetupPrompt(task,docsRelease.endpoint,docsTranslator('ru'));
+    const ru=agentSetupPrompt(task,docsRelease.endpoint,translator('ru'));
     assert.match(ru,/[А-Яа-я]/);
     assert.ok(ru.includes(docsRelease.endpoint));
     assert.ok(!ru.includes('Use the V-House MCP server named vhouse over Streamable HTTP'));
-    assert.notEqual(docsTranslator('ru')(agentTasks[task].title),agentTasks[task].title);
+    assert.notEqual(translator('ru')(agentTasks[task].title),agentTasks[task].title);
+    const en=agentSetupPrompt(task,docsRelease.endpoint,translator('en'));
+    for(const paragraph of en.split('\n\n')) assert.ok(!ru.includes(paragraph),task+': untranslated prompt paragraph');
   }
 });
 
@@ -47,8 +54,12 @@ test('agent-readable documentation shares all localized sections and public link
   const index=docsIndex('https://vhouse.org');
   assert.match(index,/https:\/\/vhouse.org\/docs\/guide.md\?lang=en/);
   assert.match(index,/tools-member.md/);
+  assert.ok(index.includes('https://vhouse.org/ru/docs'));
+  assert.ok(index.includes('https://vhouse.org/fa/docs'));
   for (const language of ['en','fa','ru'] as const) {
     const markdown=docsMarkdown(language,'https://vhouse.org');
+    assert.ok(markdown.includes('https://vhouse.org'+docsLocalePath('/mcp#agent-request',language)));
+    assert.ok(markdown.includes('https://vhouse.org'+docsLocalePath('/docs',language)));
     for (const section of docSections) {
       assert.ok(index.includes('#'+section.id));
       assert.ok(markdown.includes('## '+section.title[language]));
