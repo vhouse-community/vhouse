@@ -57,9 +57,12 @@ test("advisor works with Persian RTL mobile layout and light theme", async ({ pa
   const noOverflow = () => page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth);
   expect(await noOverflow()).toBeTruthy();
 
-  await page.getByRole("button", { name: "صاحب کافه" }).click();
   const results = page.locator("section[aria-labelledby='advisor-results-title']");
-  await expect(results.getByRole("heading", { name: "آنچه فهمیدیم" })).toBeVisible();
+  // The example does nothing until the page has hydrated.
+  await expect(async () => {
+    await page.getByRole("button", { name: "صاحب کافه" }).click();
+    await expect(results.getByRole("heading", { name: "آنچه فهمیدیم" })).toBeVisible({ timeout: 1000 });
+  }).toPass();
   await expect(results.getByText("کافه یا رستوران", { exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: "اولین قدم‌های شما" })).toBeVisible();
   await expect(page.getByRole("button", { name: "شروع دوباره" })).toBeVisible();
@@ -113,10 +116,7 @@ test("tools page promotes the advisor and navigation lists it", async ({ page })
   await expect(page).toHaveURL(/\/en\/tools\/advisor$/);
 
   const navigation = page.getByRole("navigation", { name: "Main navigation", exact: true });
-  await navigation.getByRole("button", { name: "More navigation", exact: true }).click();
-  const dialog = page.getByRole("dialog", { name: "All of V-House" });
-  await dialog.getByRole("searchbox", { name: "Find a section" }).fill("advisor");
-  const link = dialog.getByRole("link", { name: "AI tool advisor", exact: true });
+  const link = navigation.getByRole("link", { name: "AI tool advisor", exact: true });
   await expect(link).toHaveAttribute("aria-current", "page");
   await link.click();
   await expect(page).toHaveURL(/\/en\/tools\/advisor$/);

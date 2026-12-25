@@ -1283,7 +1283,7 @@ a.category:hover {
 
 .explorer { display: grid; grid-template-columns: 248px minmax(0, 1fr); gap: 28px; align-items: start; margin-block-start: 28px; }
 .panelToggle { display: none; }
-.panel { position: sticky; inset-block-start: 88px; display: grid; gap: 22px; max-height: calc(100vh - 108px); padding-inline-end: 6px; overflow-y: auto; scrollbar-width: thin; }
+.panel { position: sticky; inset-block-start: 20px; display: grid; gap: 22px; max-height: calc(100vh - 40px); padding-inline-end: 6px; overflow-y: auto; scrollbar-width: thin; }
 .panelHeading, .choices legend { margin: 0 0 8px; padding: 0; font-size: .86rem; font-weight: 700; }
 .choices { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; margin: 0; padding: 0; border: 0; }
 .choices button { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 4px 11px; border: 1px solid var(--line); border-radius: 999px; color: var(--muted); background: none; font-size: .82rem; }

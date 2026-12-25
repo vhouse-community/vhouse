@@ -22,17 +22,23 @@ export function ThemeSwitcher() {
     }
 
     syncTheme();
+    // The phone header and the desktop sidebar each hold a switch; keep them in step.
+    function syncSwitch(event: Event) {
+      current.current = (event as CustomEvent<ThemeMode>).detail;
+      setTheme(current.current);
+    }
     window.addEventListener("storage", syncStorage);
+    window.addEventListener("vhouse:theme", syncSwitch);
     return () => {
+      window.removeEventListener("vhouse:theme", syncSwitch);
       window.removeEventListener("storage", syncStorage);
     };
   }, []);
 
   function toggle() {
     const next: ThemeMode = current.current === "light" ? "dark" : "light";
-    current.current = next;
-    setTheme(next);
     applyTheme(next);
+    window.dispatchEvent(new CustomEvent("vhouse:theme", { detail: next }));
     try { localStorage.setItem(themeStorageKey, next); } catch { /* Keep this tab usable without storage. */ }
   }
 

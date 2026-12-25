@@ -59,8 +59,20 @@ Discovery toolbars stack their search box above two columns of filters on narrow
 
 The header Appearance menu offers System (default), Light, and Dark. System follows `prefers-color-scheme` changes, with dark as the fallback when detection fails. Explicit choices persist under `vhouse:theme` in localStorage and synchronize between tabs. System removes that override. A synchronous head script applies the resolved theme before paint; shared color tokens and component overrides cover both palettes without recoloring product media.
 
-## Compact global navigation
+## Global navigation
 
-Desktop navigation keeps Home, Products, Explore, Community and Deployments on one row. The More button opens a searchable section directory grouped by discovery, building/launching and personal workspace. Mobile uses five destinations: Home, Products, Discuss, Deployments and More; directory destinations mark More as selected. Top-level MCP, tools and account pages retain the dock. Detail pages retain the back bar and have a More button alongside Search, so the directory remains reachable without showing a crowded dock on every detail view. At 380px and below, the directory uses one column to preserve readable labels. Escape closes it immediately, including from a populated search field, and restores focus to its trigger.
+One menu serves every screen. It leads with six main routes (Home, Products, Explore, Community, AI tools, Deployments) in larger rows. Quieter groups follow: More to explore, AI directory and, after sign-in, Your workspace. "All sections" stays pinned below the list and opens the searchable directory, which holds every section, including those too quiet for the menu.
 
-The shared native dialog traps keyboard focus, closes with Escape/backdrop/selection, restores focus, and closes when crossing the desktop/mobile breakpoint. Section names and links are translated and localized. The directory uses existing surface/action tokens, 44px minimum link targets, a two-column grouped layout and safe-area-aware mobile placement. Navigation preferences and section search stay in the directory. Deployment remains a direct route in both desktop and mobile primary navigation.
+`components/layout/navigation-sections.ts` defines all three: `navigationGroups` is the full directory, `mainItems` the main routes, and `sidebarGroups` the quieter groups. Add a section to the directory first, then promote it. The most specific address wins, so `/tools/models` selects Models and not AI tools.
+
+| Width | Navigation |
+| --- | --- |
+| 1024px and up | The menu stays open as a sidebar (244–256px). Visitors can fold groups or collapse the sidebar to the rail. Both choices persist in localStorage. |
+| 851–1023px, or collapsed | Labelled rail (88px) with the main routes and More, which opens the directory. |
+| 850px and below | A hamburger at the top opens the same menu as a drawer. The bottom dock stays: Home, Products, Explore, Discuss and More. Theme and seasonal controls live in the drawer. |
+
+The sidebar and drawer sit at the inline start, so they are on the right in Persian. `--sidebar` holds the sidebar's current width; fixed elements that must stay clear of it should offset by that variable. Viewport media queries do not know about the sidebar, so check new page layouts at 851, 1024 and 1440px. Links prefetch on hover or focus only, because this many visible links would otherwise prefetch on every page. A chosen row lights up at once, before its page is ready. Rows are 30px high for a mouse and 44px on phones and touch screens.
+
+Top-level section pages keep the phone dock. Detail pages show a bar with the menu, Back and Search. Explore has no header on phones, so its menu button opens the drawer with the `vhouse:open-menu` event.
+
+The drawer and the directory are native dialogs. They trap keyboard focus, close with Escape, the backdrop or a selection, restore focus, and close when the layout changes. Below 380px the directory uses one column.

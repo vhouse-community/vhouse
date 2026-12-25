@@ -1,0 +1,31 @@
+.drawer {
+  inset-block: 0;
+  inset-inline: 0 auto;
+  inline-size: min(320px, 86vw);
+  max-inline-size: none;
+  block-size: 100dvh;
+  max-block-size: none;
+  margin: 0;
+  padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+  overflow: hidden;
+  border: 0;
+  border-inline-end: 1px solid var(--line);
+  border-start-end-radius: 20px;
+  border-end-end-radius: 20px;
+  background: var(--surface);
+  color: var(--ink);
+  opacity: 1;
+  transform: translateX(-100%);
+}
+.drawer:dir(rtl) { transform: translateX(100%); }
+.drawer[open] { transform: none; }
+@starting-style {
+  .drawer[open] { opacity: 1; transform: translateX(-100%); }
+  .drawer[open]:dir(rtl) { transform: translateX(100%); }
+}
+.drawer::backdrop { background: #0009; }
+:global(body):has(.drawer[open]) { overflow: hidden; }
+@media (prefers-reduced-motion: no-preference) {
+  .drawer { transition-duration: 200ms; }
+  .drawer[open] { transition-duration: 240ms; }
+}

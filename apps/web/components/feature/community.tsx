@@ -142,7 +142,9 @@ export function Community({ kind: initialKind, projectSlug }: { kind: Kind; proj
     if (kind === "all") params.delete("tab");
     else params.set("tab", kind === "update" ? "updates" : kind);
     const search = params.toString();
-    window.history.replaceState(null, "", `${window.location.pathname}${search ? `?${search}` : ""}${window.location.hash}`);
+    const query = search ? `?${search}` : "";
+    // Rewriting an unchanged address would cancel a link the visitor has just followed.
+    if (query !== window.location.search) window.history.replaceState(null, "", `${window.location.pathname}${query}${window.location.hash}`);
   }, [kind]);
 
   const feedPath = `/hub/feed?mode=all&period=all&sort=new${projectSlug ? `&project=${encodeURIComponent(projectSlug)}` : ""}`;
