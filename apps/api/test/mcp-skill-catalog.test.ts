@@ -1,6 +1,6 @@
 import 'reflect-metadata';
 import assert from 'node:assert/strict';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { resolve } from 'node:path';
 import { test } from 'node:test';
@@ -87,17 +87,44 @@ test('published skill catalog is exactly the versioned live SDK surface, includi
   const tools=await list(full), limitedTools=await list(limited);
   const names=new Set(tools.map(t=>t.name));
   assert.equal(names.size,tools.length);
+  assert.equal(tools.length,113);
   assert.deepEqual(tools.filter(t=>t.name.startsWith('admin_')).map(t=>t.name).sort(),[...rolePermissions.keys()].sort());
   assert.deepEqual(tools.filter(t=>group(t)==='deployment').map(t=>t.name).sort(),[...deploymentNames].sort());
   assert.ok(limitedTools.every(tool=>group(tool)==='member'&&!inboxNames.has(tool.name)));
   assert.ok(limitedTools.length>25);
   assert.deepEqual(limitedTools.map(t=>t.name).sort(),tools.filter(t=>group(t)==='member'&&!inboxNames.has(t.name)).map(t=>t.name).sort(),'Do not misclassify a deployment-only tool as a member tool.');
+  const readCounts=()=>Promise.all([db.post.count(),db.reply.count(),db.notification.count(),db.vote.count(),db.event.count()]);
+  const beforeManifest=await readCounts();
   const manifestResult=await full.callTool({name:'get_vhouse_agent_manifest',arguments:{}});
+  const limitedManifestResult=await limited.callTool({name:'get_vhouse_agent_manifest',arguments:{}});
+  assert.equal(limitedManifestResult.isError ?? false, false);
+  assert.deepEqual(await readCounts(),beforeManifest,'Capability discovery must not create activity, notifications or engagement.');
+
   const server=JSON.parse((manifestResult.content as {text:string}[])[0].text);
   assert.equal(server.serverVersion,manifest.requires.mcpServer);
   assert.equal(server.skill.version,manifest.version);
   assert.deepEqual(server.skill.bundle,manifest.bundle);
   assert.equal(server.skill.sourceUrl,manifest.source);
+  assert.deepEqual(server.capabilities.hostNotificationSetup, manifest.signals.hostNotificationSetup);
+  const setup = server.capabilities.hostNotificationSetup;
+  assert.equal(setup.defaultEnabled,false);
+  assert.equal(setup.createsSchedule,false);
+  assert.equal(setup.supportsServerPush,false);
+  assert.equal(setup.requiresExplicitScheduleConsent,true);
+  assert.equal(setup.requiresExplicitUsageBudget,true);
+  assert.equal(setup.requiresPrivatePersistentState,true);
+  assert.equal(setup.requiresEnforcedReadOnlyToolSelection,true);
+  assert.equal(setup.requiresPrivateDelivery,true);
+  assert.equal(setup.fallback,'on-demand-or-consented-active-project-checkpoints');
+  assert.ok(manifest.bundle.includes(setup.reference));
+  assert.equal(setup.maxPagesPerRun,3);
+  assert.equal(setup.pageLimit,10);
+  assert.equal(setup.maxDigestsPerRun,1);
+  assert.deepEqual(setup.allowedReadTools,['get_vhouse_agent_manifest','read_my_profile','read_my_project','read_project_signals','read_discussion']);
+  for (const name of setup.allowedReadTools) {
+    assert.equal(limitedTools.find(tool=>tool.name===name)?.annotations?.readOnlyHint,true,name);
+  }
+  assert.ok(!tools.some(tool=>/^(?:enable|install|register|create|start|schedule)_.*(?:schedule|notification|automation)/.test(tool.name)), 'Do not expose native scheduler provisioning or wake-up tools.');
   for(const kind of ['member','deployment','admin']) {
     const path=resolve(skillDir,'references/tools-'+kind+'.md');
     const generated=render(kind,tools);
@@ -114,4 +141,28 @@ test('published skill catalog is exactly the versioned live SDK surface, includi
     assert.deepEqual(Object.keys(manifest.filesSha256).sort(),manifest.bundle.filter((path:string)=>path!=='manifest.json').sort());
   } else t.diagnostic('Catalog regeneration only: refresh manifest digests and rerun without VHOUSE_REFRESH_SKILL_CATALOG.');
   t.diagnostic('Complete catalog: '+tools.length+' tools ('+tools.filter(t=>group(t)==='member').length+' member, '+tools.filter(t=>group(t)==='deployment').length+' deployment, '+tools.filter(t=>group(t)==='admin').length+' admin).');
+});
+
+test('optional VS Code digest plugin is a manual-only inert template, matching the signed skill prompt', () => {
+  const pluginDir=resolve(skillDir,'../../integrations/vscode-vhouse-notifications');
+  assert.deepEqual(readdirSync(pluginDir).sort(),['automations','plugin.json']);
+  const plugin=JSON.parse(readFileSync(resolve(pluginDir,'plugin.json'),'utf8'));
+  assert.deepEqual(Object.keys(plugin).sort(),['$schema','description','name','version']);
+  assert.equal(plugin.$schema,'https://agent-plugins.org/schemas/1.0.0/plugin.schema.json');
+  assert.equal(plugin.name,'vhouse-quiet-digest');
+  assert.deepEqual(readdirSync(resolve(pluginDir,'automations')),['vhouse-quiet-digest.automation.md']);
+  const template=readFileSync(resolve(pluginDir,'automations/vhouse-quiet-digest.automation.md'),'utf8');
+  const match=/^---\n([\s\S]*?)\n---\n([\s\S]*)$/.exec(template);
+  assert.ok(match);
+  assert.match(match[1],/^version: 1\n/m);
+  assert.match(match[1],/^id: vhouse-quiet-digest\n/m);
+  assert.match(match[1],/\nschedule:\n  kind: manual$/);
+  assert.doesNotMatch(match[1],/enabled:|expression:|cron|tools:|permissions:|hooks:|mcp:/i);
+  const reference=readFileSync(resolve(skillDir,'references/host-notifications.md'),'utf8');
+  const prompt=/```text\n([\s\S]*?)\n```/.exec(reference);
+  assert.ok(prompt);
+  assert.equal(match[2].trim(),prompt[1].trim());
+  assert.match(match[2],/stop without a V-House call/);
+  assert.match(match[2],/no output for no meaningful change/i);
+  assert.match(match[2],/Never store private state in a repo/);
 });
