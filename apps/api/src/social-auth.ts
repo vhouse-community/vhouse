@@ -9,6 +9,8 @@ import { Auth } from "./auth";
 import { Database, isConflict } from "./database";
 import { importProviderAvatar } from "./provider-avatar";
 
+import { mcpLoginPath, parseMcpAuthLocale, type McpAuthLocale } from "./mcp-auth-locale";
+
 type Provider = "google" | "github";
 type Screen = "login" | "register";
 type OAuthState = {
@@ -18,6 +20,7 @@ type OAuthState = {
   next: string;
   screen: Screen;
   expiresAt: number;
+  mcpLang?: McpAuthLocale;
 };
 
 const stateMaxAge = 10 * 60 * 1000;
@@ -29,6 +32,7 @@ const oauthStateSchema = z.object({
   next: z.string(),
   screen: z.enum(["login", "register"]),
   expiresAt: z.number().int(),
+  mcpLang: z.enum(["en", "fa", "ru"]).optional(),
 });
 
 function isProvider(value: string): value is Provider {
@@ -145,9 +149,10 @@ export class SocialAuthController {
     const provider = rawProvider;
     const screen: Screen = request.query.screen === "register" ? "register" : "login";
     const next = safeNext(request.query.next);
+    const mcpLang = /^\/api\/oauth\/interaction\/[A-Za-z0-9_-]{1,128}$/.test(next) ? parseMcpAuthLocale(request.query.mcpLang) : undefined;
     const settings = providerSettings(provider);
     if (!settings.clientId || !settings.clientSecret || !stateSecret(provider)) {
-      return response.redirect(302, this.failureUrl(screen, "provider_unavailable", next));
+      return response.redirect(302, this.failureUrl(screen, "provider_unavailable", next, mcpLang));
     }
 
     const state: OAuthState = {
@@ -156,6 +161,7 @@ export class SocialAuthController {
       nonce: randomBytes(32).toString("base64url"),
       next,
       screen,
+      mcpLang,
       expiresAt: Date.now() + stateMaxAge,
     };
     const challenge = createHash("sha256").update(state.verifier).digest("base64url");
@@ -192,13 +198,14 @@ export class SocialAuthController {
     const code = typeof request.query.code === "string" ? request.query.code : "";
     const screen = state?.screen ?? "login";
     const next = state?.next ?? "/profile";
+    const mcpLang = state?.mcpLang;
     if (request.query.error) {
       clearState();
-      return response.redirect(302, this.failureUrl(screen, "provider_cancelled", next));
+      return response.redirect(302, this.failureUrl(screen, "provider_cancelled", next, mcpLang));
     }
     if (!state || !returnedState || returnedState !== state.state || !code) {
       clearState();
-      return response.redirect(302, this.failureUrl(screen, "oauth_failed", next));
+      return response.redirect(302, this.failureUrl(screen, "oauth_failed", next, mcpLang));
     }
 
     try {
@@ -218,7 +225,7 @@ export class SocialAuthController {
       Logger.warn(`OAuth callback failed for ${provider}: ${error instanceof Error ? error.message : "unknown error"}`);
       clearState();
       const code = error instanceof ConflictException ? "email_conflict" : "oauth_failed";
-      return response.redirect(302, this.failureUrl(screen, code, next));
+      return response.redirect(302, this.failureUrl(screen, code, next, mcpLang));
     }
   }
 
@@ -360,8 +367,8 @@ export class SocialAuthController {
     throw new Error("Could not create an account for this provider.");
   }
 
-  private failureUrl(screen: Screen, error: string, next: string) {
-    const target = new URL(screen === "register" ? "/register" : "/login", publicOrigin());
+  private failureUrl(screen: Screen, error: string, next: string, mcpLang?: McpAuthLocale) {
+    const target = new URL(mcpLang && /^\/api\/oauth\/interaction\/[A-Za-z0-9_-]{1,128}$/.test(next) ? mcpLoginPath(next,mcpLang) : screen === "register" ? "/register" : "/login", publicOrigin());
     target.searchParams.set("oauthError", error);
     if (next !== "/profile") target.searchParams.set("next", next);
     return target.toString();
