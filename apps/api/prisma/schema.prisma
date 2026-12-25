@@ -203,6 +203,14 @@ model IntegrationDelivery {
   @@index([integrationId, createdAt])
 }
 
+/// A production release and the changes announced for it. The id is the commit SHA.
+model Release {
+  id         String   @id
+  previousId String?
+  changes    Json
+  createdAt  DateTime @default(now())
+}
+
 model ProjectImage {
   id        String  @id @default(cuid())
   projectId String

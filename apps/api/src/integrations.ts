@@ -25,6 +25,7 @@ import type { Request } from "express";
 import { z } from "zod";
 import { Database } from "./database";
 import { RbacService } from "./rbac";
+import { formatReleaseMessage, releaseChanges, type ReleaseChange } from "./release-notes";
 import { read } from "./validation";
 
 const TELEGRAM_PROVIDER = "telegram";
@@ -39,6 +40,7 @@ const contentTypes = {
   "post.help": { path: "community/posts", topic: "🙋 درخواست کمک" },
   "post.update": { path: "community/posts", topic: "📈 پیشرفت پروژه‌ها" },
   "group.created": { path: "groups", topic: "👥 گروه‌ها" },
+  "release.deployed": { path: "", topic: "🛠 آپدیت‌های وی‌هاوس" },
 } as const;
 type ContentEvent = keyof typeof contentTypes;
 const contentEvents = Object.keys(contentTypes) as [ContentEvent, ...ContentEvent[]];
@@ -79,7 +81,7 @@ const updateTelegramSchema = z.object({
   error: "حداقل یک فیلد برای ویرایش اتصال وارد کنید.",
 });
 
-type IntegrationDb = Pick<Prisma.TransactionClient, "integrationDestination" | "integrationDelivery" | "project" | "tool" | "article" | "setup" | "post" | "communityGroup">;
+type IntegrationDb = Pick<Prisma.TransactionClient, "integrationDestination" | "integrationDelivery" | "project" | "tool" | "article" | "setup" | "post" | "communityGroup" | "release">;
 
 interface ContentPayload {
   slug: string;
@@ -148,6 +150,16 @@ export async function queueGroup(db: IntegrationDb, group: { id: string; slug: s
   });
 }
 
+/** Save a production release and queue its announcement. Repeating it changes nothing. */
+export async function queueRelease(db: IntegrationDb, release: { id: string; previousId: string | null; changes: ReleaseChange[] }) {
+  await db.release.upsert({ where: { id: release.id }, create: release, update: {} });
+  await queueContent(db, "release.deployed", release.id, releasePayload(release.id, release.changes));
+}
+
+function releasePayload(id: string, changes: ReleaseChange[]): ContentPayload {
+  return { slug: id, name: changes[0]?.title ?? id.slice(0, 7), tagline: "" };
+}
+
 /** Content that already existed before the integration, oldest first. */
 async function loadHistory(db: IntegrationDb, event: ContentEvent): Promise<Array<{ id: string } & ContentPayload>> {
   const orderBy = { createdAt: "asc" } as const;
@@ -174,6 +186,10 @@ async function loadHistory(db: IntegrationDb, event: ContentEvent): Promise<Arra
     case "group.created": {
       const rows = await db.communityGroup.findMany({ orderBy, select: { id: true, slug: true, name: true, description: true } });
       return rows.map((row) => ({ id: row.id, slug: row.slug, name: row.name, tagline: clip(row.description, MAX_TAGLINE) }));
+    }
+    case "release.deployed": {
+      const rows = await db.release.findMany({ orderBy });
+      return rows.map((row) => ({ id: row.id, ...releasePayload(row.id, releaseChanges.parse(row.changes)) }));
     }
     case "post.discussion":
     case "post.help":
@@ -398,7 +414,7 @@ export class IntegrationsService implements OnModuleInit, OnModuleDestroy {
   }
 
   /** Load the current content, or null when it is gone or no longer public. */
-  private async loadContent(event: ContentEvent, id: string): Promise<{ data: ContentPayload; image?: TelegramImage | null } | null> {
+  private async loadContent(event: ContentEvent, id: string): Promise<{ data: ContentPayload; image?: TelegramImage | null; text?: string } | null> {
     const image = { select: { data: true, mimeType: true } } as const;
     switch (event) {
       case "project.created": {
@@ -434,6 +450,12 @@ export class IntegrationsService implements OnModuleInit, OnModuleDestroy {
       case "group.created": {
         const group = await this.db.communityGroup.findUnique({ where: { id }, select: { slug: true, name: true, description: true } });
         return group && { data: { slug: group.slug, name: group.name, tagline: group.description } };
+      }
+      case "release.deployed": {
+        const release = await this.db.release.findUnique({ where: { id } });
+        const changes = releaseChanges.parse(release?.changes ?? []);
+        if (!release || !changes.length) return null;
+        return { data: releasePayload(id, changes), text: formatReleaseMessage(release, changes, { clip, escapeHtml }) };
       }
       case "post.discussion":
       case "post.help":
@@ -499,8 +521,9 @@ export class IntegrationsService implements OnModuleInit, OnModuleDestroy {
           }
           const topic = configuredTopics(candidate.integration.topics)[event];
           if (!topic) throw new BadRequestException("برای این نوع محتوا تاپیکی تنظیم نشده است.");
-          if (sentId) await editTelegramContent(token, candidate.integration.target, sentId, event, content.data, content.image);
-          const messageId = sentId || await sendTelegramContent(token, candidate.integration.target, topic, event, content.data, content.image);
+          const text = content.text ?? formatContentMessage(event, content.data);
+          if (sentId) await editTelegramContent(token, candidate.integration.target, sentId, text, content.image);
+          const messageId = sentId || await sendTelegramContent(token, candidate.integration.target, topic, text, content.image);
           await this.db.integrationDelivery.updateMany({
             where: { id: candidate.id, status: "sending", attempts: candidate.attempts + 1 },
             data: { status: "sent", externalId: String(messageId), sentAt: candidate.sentAt ?? new Date(), lastError: null },
@@ -569,9 +592,8 @@ interface TelegramImage {
 }
 
 async function sendTelegramContent(
-  token: string, target: string, topic: number, event: ContentEvent, content: ContentPayload, image?: TelegramImage | null,
+  token: string, target: string, topic: number, text: string, image?: TelegramImage | null,
 ) {
-  const text = formatContentMessage(event, content);
   if (!image) {
     return telegramMessageId(await telegramRequest(token, "sendMessage", {
       chat_id: target, message_thread_id: topic, text, parse_mode: "HTML", link_preview_options: { is_disabled: true },
@@ -587,9 +609,8 @@ async function sendTelegramContent(
 }
 
 async function editTelegramContent(
-  token: string, target: string, messageId: number, event: ContentEvent, content: ContentPayload, image?: TelegramImage | null,
+  token: string, target: string, messageId: number, text: string, image?: TelegramImage | null,
 ) {
-  const text = formatContentMessage(event, content);
   const message = { chat_id: target, message_id: messageId, parse_mode: "HTML" };
   if (image) {
     const form = new FormData();

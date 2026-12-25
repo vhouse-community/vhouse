@@ -24,6 +24,16 @@ The T3 Code project is **vhouse**. The GitHub repository is [vhouse-community/vh
 - Votes are unique per maker and project. Only project owners can edit their projects or post build updates for them. Apply ownership checks in the API.
 - Use fictional seed data only for local development. Keep local environment files and databases out of Git.
 
+## Release notes
+
+After each production deployment, the bot announces the deployed commits in the Telegram updates topic and credits each author. End a commit message, or the description of a squash-merged pull request, with one short Persian line for each visible change:
+
+```text
+Telegram: feature | منوی کناری جدید | سایدبار در دسکتاپ و منوی ☰ در موبایل
+```
+
+Use `feature`, `fix` or `improvement`. Write `Telegram: skip` for work that members do not notice. Without a line, the English commit subject is announced, except for `chore`, `ci`, `docs`, `test`, `build`, `refactor` and `style` commits.
+
 ## Local checks
 
 Use `npm test` for API and launch-week coverage, `npm run build` for both production builds, and `npm run test:e2e` for browser flows. On this machine, check RAM, swap, and listening ports before starting servers or heavy checks. Confirm which checkout owns each listener and reuse the existing vhouse services when appropriate. Follow the local policy at `/home/nullnerd/OpenBot/Shared/dev-process-policy.md`.

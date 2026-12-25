@@ -31,6 +31,8 @@ release() {
 
   verify_main "$web" "$web_rev"
 
+  previous=""
+  [[ ! -f "$release_home/deployed" ]] || previous=$(<"$release_home/deployed")
   if [[ -f "$release_home/deployed" && $(<"$release_home/deployed") == "$release" ]]; then
     printf "Already deployed %s\n" "$release"
     exit 0
@@ -73,6 +75,17 @@ release() {
   printf "%s\n" "$release" > "$release_home/deployed.tmp"
   mv "$release_home/deployed.tmp" "$release_home/deployed"
   printf "Deployed %s\n" "$release"
+
+  # The release is live. A problem with its announcement must not fail it.
+  range=(-1 "$release")
+  if [[ $previous =~ ^[0-9a-f]{40}$ ]] && git -C "$web" cat-file -e "$previous^{commit}" 2>/dev/null; then
+    range=("$previous..$release")
+  else
+    previous=""
+  fi
+  git -C "$web" log --no-merges --reverse --format='%H%x1f%an%x1f%B%x1e' "${range[@]}" |
+    "${compose[@]}" exec -T api node dist/announce-release.js "$release" "$previous" ||
+    echo "The release notes could not be queued." >&2
 }
 
 release "$@" </dev/null
