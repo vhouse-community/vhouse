@@ -603,7 +603,7 @@
   background: color-mix(in srgb, var(--surface) 94%, transparent);
 }
 @media (min-width: 851px) {
-  .discoverBar { position: sticky; inset-block-start: 82px; box-shadow: 0 12px 32px #0000004d; }
+  .discoverBar { position: sticky; inset-block-start: 12px; box-shadow: 0 12px 32px #0000004d; }
   @supports (backdrop-filter: blur(1px)) {
     .discoverBar { background: color-mix(in srgb, var(--surface) 82%, transparent); backdrop-filter: blur(14px); }
   }

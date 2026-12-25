@@ -4,7 +4,8 @@ import { track } from "../../lib/product-events";
 
 import { discoveryOrder, readSlugs, savedKey, seenKey } from "../../lib/discovery";
 import { ProjectActions } from "./project-actions";
-import { ArrowUpRight, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Hand, Info, Pause, Play, Search, X } from "lucide-react";
+import { openMenuEvent } from "../../lib/sidebar";
+import { ArrowUpRight, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Hand, Info, Menu, Pause, Play, Search, X } from "lucide-react";
 import Image from "next/image";
 import Link from "../ui/locale-link";
 import { useReducedMotion } from "motion/react";
@@ -98,6 +99,7 @@ export function Explore() {
   return (
     <div ref={root} className={styles.explore} style={frozen ? { height: frozen } : undefined}>
       <header className={styles.header}>
+        {!searching && <button className={`${styles.round} ${styles.menu}`} aria-label={t("Open menu")} aria-haspopup="dialog" onClick={() => window.dispatchEvent(new Event(openMenuEvent))}><Menu size={21} /></button>}
         {!searching && projects?.[active] && <>
           <span className={styles.remaining}>{t("{count} left", { count: formatNumber(projects.length - active - 1) })}</span>
           <ProjectActions key={projects[active].slug} project={{ ...projects[active], ...votes[projects[active].slug] }} surface="explore" />

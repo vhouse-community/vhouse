@@ -15,6 +15,14 @@ type Position = { x: number; y: number };
 const storageKey = "vhouse:reading-buddy";
 const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(value, Math.max(min, max)));
 const bottomSpace = (width: number) => width < 600 ? 230 : 158;
+/** The area the buddy can sit in: the window without the desktop sidebar, which is on the right in Persian. */
+function area() {
+  const page = getComputedStyle(document.body);
+  return {
+    left: 12 + (parseFloat(page.paddingLeft) || 0), right: window.innerWidth - 104 - (parseFloat(page.paddingRight) || 0),
+    bottom: window.innerHeight - bottomSpace(window.innerWidth), width: window.innerWidth, height: window.innerHeight,
+  };
+}
 
 export function ReadingBuddy() {
   const t = useTranslator();
@@ -23,7 +31,7 @@ export function ReadingBuddy() {
   const [open, setOpen] = useState(false);
   const [mini, setMini] = useState(false);
   const [mood, setMood] = useState<Mood>("idle");
-  const [viewport, setViewport] = useState({ width: 0, height: 0 });
+  const [viewport, setViewport] = useState({ left: 12, right: 0, bottom: 0, width: 0, height: 0 });
   const [position, setPosition] = useState<Position>({ x: 20, y: 20 });
   const x = useMotionValue(20);
   const y = useMotionValue(20);
@@ -37,7 +45,8 @@ export function ReadingBuddy() {
     try { localStorage.setItem(storageKey, JSON.stringify({ ...next, mini: minimized })); } catch { /* Optional preference. */ }
   }
   function move(next: Position) {
-    const bounded = { x: clamp(next.x, 12, window.innerWidth - 104), y: clamp(next.y, 12, window.innerHeight - bottomSpace(window.innerWidth)) };
+    const { left, right, bottom } = area();
+    const bounded = { x: clamp(next.x, left, right), y: clamp(next.y, 12, bottom) };
     x.set(bounded.x);
     y.set(bounded.y);
     setPosition(bounded);
@@ -46,17 +55,19 @@ export function ReadingBuddy() {
   useEffect(() => {
     let saved: Partial<Position> & { mini?: boolean } = {};
     try { saved = JSON.parse(localStorage.getItem(storageKey) || "{}") ?? {}; } catch { /* Storage may be unavailable. */ }
+    const { left, right, bottom } = area();
     const initial = {
-      x: clamp(typeof saved.x === "number" && Number.isFinite(saved.x) ? saved.x : 20, 12, window.innerWidth - 104),
-      y: clamp(typeof saved.y === "number" && Number.isFinite(saved.y) ? saved.y : window.innerHeight - bottomSpace(window.innerWidth), 12, window.innerHeight - bottomSpace(window.innerWidth)),
+      x: clamp(typeof saved.x === "number" && Number.isFinite(saved.x) ? saved.x : 20, left, right),
+      y: clamp(typeof saved.y === "number" && Number.isFinite(saved.y) ? saved.y : bottom, 12, bottom),
     };
     x.set(initial.x); y.set(initial.y); setPosition(initial);
     miniRef.current = saved.mini === true;
     setMini(miniRef.current);
     setReady(true);
     function resize() {
-      setViewport({ width: window.innerWidth, height: window.innerHeight });
-      const next = { x: clamp(x.get(), 12, window.innerWidth - 104), y: clamp(y.get(), 12, window.innerHeight - bottomSpace(window.innerWidth)) };
+      const box = area();
+      setViewport(box);
+      const next = { x: clamp(x.get(), box.left, box.right), y: clamp(y.get(), 12, box.bottom) };
       x.set(next.x); y.set(next.y); setPosition(next);
     }
     resize();
@@ -111,7 +122,7 @@ export function ReadingBuddy() {
   return <>
     {mood === "lit" && !reduced && <Smoke source={ember} />}
     <motion.aside className={styles.buddy} aria-label={t("Reading buddy")} style={{ x, y }} drag dragMomentum={false} dragElastic={0}
-      dragConstraints={{ left: 12, top: 12, right: viewport.width - 104, bottom: viewport.height - bottomSpace(viewport.width) }}
+      dragConstraints={{ left: viewport.left, top: 12, right: viewport.right, bottom: viewport.bottom }}
       onDragStart={() => setOpen(false)} onDragEnd={() => move({ x: x.get(), y: y.get() })}
       onKeyDown={event => { if (event.key === "Escape") close(); }}>
       <button ref={launcher} type="button" className={`${styles.launcher} ${mini ? styles.mini : ""}`} aria-label={t(open ? "Close buddy menu" : "Open buddy menu")} aria-expanded={open} aria-controls="reading-buddy-menu"

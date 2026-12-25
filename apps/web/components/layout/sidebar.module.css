@@ -1,0 +1,194 @@
+.sidebar, .lights { display: none; }
+
+@media (min-width: 851px) {
+  .sidebar {
+    position: fixed;
+    inset-block: 0;
+    inset-inline-start: 0;
+    z-index: 3;
+    display: block;
+    inline-size: var(--sidebar);
+    border-inline-end: 1px solid var(--line);
+    background: color-mix(in srgb, var(--surface) 55%, var(--canvas));
+  }
+  /* The festive string hangs from the top edge of the page instead of a header. */
+  .lights { position: absolute; z-index: 1; display: block; inset-block-start: 0; inset-inline: var(--sidebar) 0; pointer-events: none; }
+}
+
+.panel { display: flex; flex-direction: column; block-size: 100%; }
+.full { display: none; }
+.rail { display: flex; flex-direction: column; align-items: center; gap: 8px; block-size: 100%; padding: 16px 6px 12px; }
+.rail .expand { display: none; }
+
+@media (min-width: 1024px) {
+  .full { display: block; block-size: 100%; }
+  .rail { display: none; }
+  :global([data-sidebar="collapsed"]) .full { display: none; }
+  :global([data-sidebar="collapsed"]) .rail { display: flex; }
+  .rail .expand { display: inline-flex; }
+}
+
+.top { display: flex; align-items: center; justify-content: space-between; padding: 12px 12px 8px 20px; }
+.top:dir(rtl) { padding: 12px 20px 8px 12px; }
+.top :global(.brand) { font-size: 30px; }
+
+.toggle, .railIcon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  inline-size: 44px;
+  block-size: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--muted);
+}
+.toggle { inline-size: 36px; block-size: 36px; }
+.railIcon:global(.primary) { background: var(--action); color: #131709; }
+:is(.toggle, .railIcon:not(:global(.primary))):is(:hover, [aria-current]) { background: var(--control-hover); color: var(--ink); }
+:is(.toggle, .expand):dir(rtl) svg { scale: -1 1; }
+
+.search {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-block-size: 40px;
+  margin-inline: 12px;
+  padding-inline: 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--control-surface);
+  color: var(--muted);
+  font-size: .88rem;
+  text-align: start;
+}
+.search:hover { border-color: var(--control-line); color: var(--ink); }
+.search span { flex: 1; }
+.search kbd { padding: 2px 6px; border: 1px solid var(--line); border-radius: 5px; font: 500 .68rem/1.4 var(--mono); }
+.submit { justify-content: center; min-block-size: 40px; margin: 8px 12px 6px; border-radius: 10px; }
+
+/* The list fades at its lower edge, so a cut-off row reads as "more below". */
+.nav {
+  flex: 1;
+  min-block-size: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 4px 12px 20px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 20px), transparent);
+}
+.nav ul { list-style: none; margin: 0; padding: 0; }
+.group { margin-block-start: 8px; }
+.groupTitle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  inline-size: 100%;
+  min-block-size: 26px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted);
+  font-size: .76rem;
+  font-weight: 600;
+  text-align: start;
+}
+.groupTitle:hover, .groupTitle[data-current] { color: var(--ink); }
+.groupTitle svg { flex: none; opacity: .7; }
+.groupTitle[aria-expanded="false"] svg { rotate: -90deg; }
+.groupTitle[aria-expanded="false"]:dir(rtl) svg { rotate: 90deg; }
+
+.link {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-block-size: 30px;
+  padding: 3px 10px;
+  border-radius: 8px;
+  color: color-mix(in srgb, var(--ink) 72%, var(--muted));
+  font-size: .87rem;
+  font-weight: 500;
+  line-height: 1.35;
+}
+.link svg { flex: none; color: var(--muted); }
+/* Main routes lead: larger, stronger rows above the quieter groups. */
+.link[data-main] { min-block-size: 36px; gap: 12px; color: var(--ink); font-size: .96rem; font-weight: 650; }
+.link[data-main] svg { color: color-mix(in srgb, var(--ink) 75%, var(--muted)); }
+/* Stays put below the list, so everything else is one step away at any height. */
+.all { flex: none; margin: 4px 12px 6px; border: 0; background: transparent; text-align: start; }
+.link:hover { background: color-mix(in srgb, var(--control-hover) 60%, transparent); color: var(--ink); }
+.link:is([aria-current], [data-selected]), .link:has([data-pending]) { background: var(--control-hover); color: var(--ink); font-weight: 650; }
+.link:is([aria-current], [data-selected]) svg, .link:has([data-pending]) svg { color: var(--lime); }
+/* While the next page loads, only the chosen row is lit. */
+.nav:has([data-pending]) .link[aria-current]:not(:has([data-pending])) { background: transparent; }
+.link:is([aria-current], [data-selected])::before {
+  content: "";
+  position: absolute;
+  inset-block: 7px;
+  inset-inline-start: 0;
+  inline-size: 3px;
+  border-radius: 3px;
+  background: var(--lime);
+}
+:is(.link, .groupTitle, .railLink):focus-visible { outline-offset: -2px; }
+
+.bottom { display: grid; gap: 4px; padding: 8px 12px; border-block-start: 1px solid var(--line); }
+.accountRow { display: flex; align-items: center; gap: 6px; }
+/* Hold the space until the session is known, so members never see "Sign in" flash past. */
+.accountRow[data-loading] { visibility: hidden; }
+.account { display: flex; flex: 1; align-items: center; gap: 10px; min-inline-size: 0; min-block-size: 44px; padding: 4px 8px; border-radius: 10px; }
+.account:is(:hover, [aria-current]) { background: var(--control-hover); }
+.account > span:last-child { display: grid; min-inline-size: 0; line-height: 1.35; }
+.account :is(strong, small) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: start; }
+.account strong { font-size: .88rem; font-weight: 650; }
+.account small { color: var(--muted); font-size: .76rem; }
+.account:dir(rtl) small { text-align: end; }
+.account[data-guest] { justify-content: center; border: 1px solid var(--control-line); font-size: .9rem; font-weight: 650; }
+.account[data-guest] svg { color: var(--cyan); }
+.tools { display: flex; gap: 4px; }
+.tools > button { flex: 1; min-inline-size: 0; min-block-size: 32px; padding: 0; gap: 5px; border-color: transparent; font-size: .78rem; }
+.tools > button:hover { background: var(--control-hover); border-color: transparent; }
+
+.railNav { display: flex; flex: 1; flex-direction: column; gap: 2px; inline-size: 100%; min-block-size: 0; overflow-y: auto; scrollbar-width: none; }
+.railLink {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-block-size: 54px;
+  padding: 6px 2px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--muted);
+  font: 550 .69rem/1.2 var(--body-font);
+  text-align: center;
+}
+.railLink:is(:hover, [aria-expanded="true"]) { background: color-mix(in srgb, var(--control-hover) 60%, transparent); color: var(--ink); }
+.railLink:is([aria-current], [data-selected]), .railLink:has([data-pending]) { background: var(--control-hover); color: var(--ink); }
+.railLink:is([aria-current], [data-selected]) svg { color: var(--lime); }
+.rail :global(.brand) { margin-block-end: 6px; font-size: 32px; }
+.rail :global(.brand) > span { display: none; }
+.rail :global(.brand-mark) { transform: none; }
+
+/* Touch laptops and tablets get full-size targets. */
+@media (max-width: 850px), (pointer: coarse) {
+  .search kbd { display: none; }
+  .link, .link[data-main], .search, .submit, .tools > button { min-block-size: 44px; }
+  .groupTitle { min-block-size: 40px; }
+  .toggle { inline-size: 44px; block-size: 44px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .link, .railLink, .toggle, .railIcon, .account { transition: background-color 150ms ease, color 150ms ease; }
+  .groupTitle svg { transition: rotate 150ms ease; }
+}
+@media (forced-colors: active) {
+  :is(.link, .railLink)[aria-current] { outline: 1px solid Highlight; outline-offset: -1px; }
+}

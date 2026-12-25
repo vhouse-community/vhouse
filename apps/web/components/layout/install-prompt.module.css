@@ -1,7 +1,7 @@
 .prompt {
   position: fixed;
   z-index: 30;
-  inset-inline: max(12px, env(safe-area-inset-left), env(safe-area-inset-right));
+  inset-inline: calc(var(--sidebar) + max(12px, env(safe-area-inset-left), env(safe-area-inset-right))) max(12px, env(safe-area-inset-left), env(safe-area-inset-right));
   inset-block-end: calc(16px + env(safe-area-inset-bottom));
   inline-size: min(460px, calc(100% - 24px));
   margin-inline: auto;

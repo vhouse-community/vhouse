@@ -1,7 +1,9 @@
 :root {
   color-scheme: dark;
-  /* Widest a page grows on large screens; the header and every wide page share it. */
+  /* Widest a page grows on large screens; every wide page shares it. */
   --page-max: 1200px;
+  /* Width taken by the desktop sidebar; zero on phones and tablets. */
+  --sidebar: 0px;
   --canvas: #090a0c;
   --surface: #111317;
   --line: #25282e;
@@ -155,6 +157,18 @@ dialog[open]::backdrop {
 .skip-link:focus { transform: translateY(0); }
 
 .site-header { position: sticky; inset-block-start: 0; z-index: 3; border-bottom: 1px solid var(--line); background: var(--canvas); }
+/* Desktop swaps the header for the sidebar (components/layout/sidebar.tsx). */
+@media (min-width: 851px) {
+  :root { --sidebar: 88px; }
+  html { scroll-padding-block-start: 24px; }
+  body { padding-inline-start: var(--sidebar); }
+  .site-header { display: none; }
+  /* Page titles start below the festive lights. */
+  :root[data-season] main { padding-block-start: 16px; }
+}
+@media (min-width: 1024px) {
+  :root:not([data-sidebar="collapsed"]) { --sidebar: clamp(244px, 20vw, 256px); }
+}
 .header-inner {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
@@ -165,11 +179,10 @@ dialog[open]::backdrop {
 .brand { display: inline-flex; align-items: center; gap: .02em; font: 780 36px/1 var(--latin); letter-spacing: -.06em; white-space: nowrap; }
 .brand-mark { display:block; flex:none; width:.88em; height:1em; transform:translateY(-.12em); filter:invert(1); }
 :root[data-theme="light"] .brand-mark { filter:none; }
-.site-nav, .header-actions, .header-tools { display: flex; align-items: center; }
-.site-nav { justify-content: center; flex-wrap: nowrap; min-inline-size: 0; gap: clamp(4px, .9vw, 14px); }
-.site-nav > a { gap: 6px; }
-.site-nav > a > svg { flex: none; }
-.site-nav > a, .account-link {
+.menu-trigger { flex: none; margin-inline-start: -8px; border-color: transparent; color: var(--ink); }
+.header-inner .brand { margin-inline-end: auto; }
+.header-actions, .header-tools { display: flex; align-items: center; }
+.account-link {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -181,31 +194,14 @@ dialog[open]::backdrop {
   font-weight: 600;
   white-space: nowrap;
 }
-.site-nav > a:is(:hover, :focus-visible), .account-link:is(:hover, :focus-visible),
-.site-nav > a[aria-current], .account-link[aria-current] {
+.account-link:is(:hover, :focus-visible, [aria-current]) {
   background: var(--control-hover);
   color: var(--ink);
 }
-.site-nav > a { position: relative; }
-/* Active page: a short lime bar that grows from the centre instead of a text underline. */
-.site-nav > a::after {
-  content: "";
-  position: absolute;
-  inset-inline: 30%;
-  inset-block-end: 4px;
-  block-size: 2px;
-  border-radius: 2px;
-  background: var(--lime);
-  scale: 0 1;
-  opacity: 0;
-}
-.site-nav > a[aria-current]::after { scale: 1 1; opacity: 1; }
 .account-link[aria-current]:not(:has(.header-avatar)) { text-decoration: underline; text-underline-offset: .3em; }
 @media (prefers-reduced-motion: no-preference) {
-  .site-nav > a, .account-link { transition: background-color 150ms ease, color 150ms ease, scale 120ms ease; }
-  .site-nav > a::after { transition: scale 260ms cubic-bezier(.3, 1.4, .5, 1), opacity 160ms ease; }
-  .site-nav > a:active, .account-link:active { scale: .95; }
-  .site-nav > a:hover:not([aria-current])::after { scale: .4 1; opacity: .45; }
+  .account-link { transition: background-color 150ms ease, color 150ms ease, scale 120ms ease; }
+  .account-link:active { scale: .95; }
 }
 .account-link { flex: none; min-inline-size: 44px; min-block-size: 44px; }
 .account-link:has(.header-avatar) { border-radius: 50%; padding: 5px; text-decoration: none; }
@@ -312,7 +308,6 @@ dialog[open]::backdrop {
   .header-inner { display: flex; justify-content: space-between; min-block-size: 62px; gap: 8px; padding-block: 8px; }
   .header-inner .brand, .header-tools { flex: none; }
   .header-actions { min-inline-size: 0; gap: 6px; }
-  .site-nav { display: none; }
   :root { --mobile-dock-space: calc(92px + env(safe-area-inset-bottom)); }
   html {
     font-size: 93.75%;
@@ -328,7 +323,7 @@ dialog[open]::backdrop {
   }
   .app-bar {
     display: grid;
-    grid-template-columns: 44px minmax(0, 1fr) 44px;
+    grid-template-columns: 44px 44px minmax(0, 1fr) 44px;
     align-items: center;
     gap: 6px;
     min-block-size: 56px;
@@ -534,25 +529,6 @@ input:user-invalid, textarea:user-invalid { border-color: var(--orange); }
 :root[data-theme="light"] .command-results a:is(:hover, :focus-visible) { background: var(--control-hover); }
 :root[data-theme="light"] .skip-link { background: var(--action); color: #131709; }
 .theme-trigger { flex: none; }
-@media (max-width: 1100px) {
-  .account-link:has(> svg) { inline-size: 44px; padding: 0; }
-  .account-link > svg + span { display: none; }
-}
-/* Narrower desktops keep the nav on one row: tighter spacing, then an icon-only submit button. */
-@media (min-width: 851px) and (max-width: 1440px) {
-  .header-inner { gap: 12px; }
-  .header-inner .brand { font-size: 27px; }
-  .site-nav { gap: 4px; }
-  .site-nav > a { font-size: .8rem; padding-inline: 6px; gap: 4px; }
-  .header-actions { gap: 8px; }
-  .header-tools { gap: 6px; }
-  .header-actions .header-submit { inline-size: 44px; padding: 0; }
-  .header-submit span { display: none; }
-}
-@media (min-width: 851px) and (max-width: 1120px) {
-  .site-nav > a > svg { display: none; }
-}
-
 :root:lang(fa) {
   --body-font: "Vazirmatn Variable", "Atkinson Hyperlegible Next Variable", sans-serif;
   --mono: "Vazirmatn Variable", var(--font-geist-mono), monospace;
@@ -726,10 +702,7 @@ body { line-height: 1.6; font-size: 1rem; text-rendering: optimizeLegibility; fo
   .account-link:has(> svg) { inline-size: 44px; padding: 0; }
 }
 
-/* Primary destinations stay fixed; the section directory absorbs everything else. */
-.site-nav { flex-wrap:nowrap; }
-.nav-more-trigger { display:inline-flex; align-items:center; justify-content:center; gap:6px; min-height:44px; padding:8px; border:0; border-radius:6px; background:transparent; color:var(--muted); font:600 .88rem var(--body-font); white-space:nowrap; cursor:pointer; }
-.nav-more-trigger:is(:hover,:focus-visible,[data-selected],[aria-expanded="true"]) { background:var(--control-hover); color:var(--ink); }
+/* The searchable directory of every section, opened from the phone dock and the narrow sidebar. */
 .navigation-dialog { width:min(660px,calc(100vw - 32px)); max-height:calc(100dvh - 48px); padding:24px; margin:auto; overflow:auto; border:1px solid var(--line); border-radius:20px; background:var(--surface); color:var(--ink); box-shadow:0 24px 80px #0005; }
 .navigation-dialog::backdrop { background:#0009; }
 body:has(.navigation-dialog[open]) { overflow:hidden; }
@@ -738,6 +711,7 @@ body:has(.navigation-dialog[open]) { overflow:hidden; }
 .navigation-dialog-heading p { color:var(--muted); font-size:.85rem; margin:8px 0 20px; }
 .navigation-filter { display:flex; align-items:center; gap:10px; padding:0 12px; min-height:44px; border:1px solid var(--control-line); border-radius:10px; background:var(--control-surface); color:var(--muted); }
 .navigation-filter input { min-width:0; width:100%; min-height:44px; background:transparent; color:var(--ink); border:0; font:inherit; outline:none; }
+.navigation-filter input:focus-visible { outline:none !important; }
 .navigation-filter:focus-within { outline:2px solid var(--action); outline-offset:2px; }
 .navigation-groups { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:20px 24px; margin-block:24px; }
 .navigation-groups section:last-child { grid-column:1/-1; }
@@ -750,10 +724,8 @@ body:has(.navigation-dialog[open]) { overflow:hidden; }
 .navigation-preferences { display:flex; align-items:center; flex-wrap:wrap; gap:8px; border-block-start:1px solid var(--line); padding-block-start:16px; }
 .navigation-preferences>span { flex:1; color:var(--muted); font-size:.8rem; }
 .navigation-empty { padding-block:24px; color:var(--muted); }
-.navigation-dialog :focus-visible,.nav-more-trigger:focus-visible { outline:2px solid var(--action); outline-offset:2px; }
-@media(min-width:851px) and (max-width:1120px) { .nav-more-trigger { font-size:.8rem; padding-inline:6px; } }
+.navigation-dialog :focus-visible { outline:2px solid var(--action); outline-offset:2px; }
 @media(max-width:850px) {
- .app-bar { grid-template-columns:44px minmax(0,1fr) 44px 44px; }
  .navigation-dialog { margin:auto auto max(16px,env(safe-area-inset-bottom)); width:calc(100% - 24px); max-height:calc(100dvh - 40px); padding:20px; }
 }
 @media(max-width:380px) { .navigation-dialog { padding:16px; } .navigation-groups,.navigation-groups section:last-child>div { grid-template-columns:1fr; } .navigation-groups { gap:16px; } .navigation-groups a { padding:8px; gap:8px; font-size:.9rem; } }

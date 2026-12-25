@@ -5,6 +5,8 @@ import "@fontsource-variable/atkinson-hyperlegible-next";
 import "@fontsource-variable/vazirmatn";
 import "./globals.css";
 import { themeBootScript } from "../lib/theme";
+import { sidebarBootScript } from "../lib/sidebar";
+import { blogWritingEnabled } from "../lib/blog-writing";
 import { SiteFooter } from "../components/layout/site-footer";
 import { SiteHeader } from "../components/layout/site-header";
 import { LocaleProvider } from "../components/ui/locale-provider";
@@ -73,13 +75,13 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
   return (
     <html lang={locale} dir={direction(locale)} data-season={season} className={GeistMono.variable} suppressHydrationWarning>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: themeBootScript }} />
+        <script dangerouslySetInnerHTML={{ __html: themeBootScript + sidebarBootScript }} />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: structuredData }} />
       </head>
       <body>
         <LocaleProvider locale={locale}>
           <a href="#main" className="skip-link">{t("Skip to main content")}</a>
-          <SiteHeader />
+          <SiteHeader writing={blogWritingEnabled()} />
           <main id="main" tabIndex={-1}>{children}</main>
           <SiteFooter />
           <InstallPrompt />

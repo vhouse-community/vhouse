@@ -2,7 +2,8 @@
 
 import { useTranslator } from "../ui/locale-provider";
 import { ChatsCircleIcon, CompassIcon, FilmStripIcon, HouseIcon } from "@phosphor-icons/react";
-import { NavigationMore, navigationGroups } from "./navigation-more";
+import { NavigationMore } from "./navigation-more";
+import { navigationGroups } from "./navigation-sections";
 import Link from "../ui/locale-link";
 import { useRouter } from "../../lib/locale-navigation";
 import { startTransition, useOptimistic, type CSSProperties } from "react";
@@ -15,7 +16,10 @@ const destinations = [
 ];
 
 /** Top-level routes that show the bottom navigation. Every other route gets a back bar instead. */
-export const tabRoutes = new Set([...destinations.map(({ href }) => href), ...navigationGroups.flatMap(group => group.items.map(item => item.href.split("?")[0]))]);
+export const tabRoutes = new Set([
+  "/", "/tools/advisor",
+  ...navigationGroups.flatMap(group => group.items.map(item => item.href.split("?")[0])).filter(href => href.lastIndexOf("/") === 0),
+]);
 
 export function MobileNavigation({ path }: { path: string }) {
   const t = useTranslator();

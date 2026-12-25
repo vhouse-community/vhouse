@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 
-for (const width of [320, 390, 900, 1440]) {
+// Wide screens list every section in the sidebar; sidebar.spec.ts covers them.
+for (const width of [320, 390, 900, 1023]) {
   test(`compact navigation exposes deployments and searchable sections at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     await page.goto('/en/mcp');
