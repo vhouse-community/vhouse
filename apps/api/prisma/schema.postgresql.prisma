@@ -254,6 +254,7 @@ model Post {
   replies   Reply[]
 
   @@index([kind, createdAt])
+  @@index([projectId, hidden, kind, createdAt, id])
 }
 
 model Reply {
