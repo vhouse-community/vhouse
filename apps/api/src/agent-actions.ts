@@ -7,7 +7,8 @@ import { Database, makerSelect } from './database';
 import { ProjectsController, projectOwnedBy } from './projects';
 import { newProjectImage, projectInput, read } from './validation';
 import { publicOrigin } from './agent-oauth';
-import { communityActionSchemas, isCommunityAction, validateCommunityTarget, prepareReplyPayload, publishCommunityDraft } from './member-draft-actions';
+import { communityActionSchemas, isCommunityAction, validateCommunityTarget, prepareReplyPayload, isGeneralPost, prepareGeneralPostPayload, publishCommunityDraft } from './member-draft-actions';
+import { socialActionSchemas, isSocialAction, prepareSocialPayload, publishSocialDraft } from './member-social-actions';
 import { fallbackHarnesses, fallbackModels } from './catalog';
 import type { Prisma } from './generated/prisma/client';
 
@@ -28,6 +29,7 @@ export const actionSchemas = {
   project_delete: z.object({ slug: id }),
   profile: profileUpdate,
   ...communityActionSchemas,
+  ...socialActionSchemas,
 } satisfies Record<string,z.ZodType>;
 export type ActionKind = keyof typeof actionSchemas;
 export const actionKind = z.enum(Object.keys(actionSchemas) as [ActionKind,...ActionKind[]]);
@@ -122,6 +124,8 @@ export class AgentActions {
     if (kind === 'deployment') await this.deploymentPreflight(userId, payload);
     let storedPayload = payload;
     if (kind === 'reply') storedPayload = await prepareReplyPayload(this.db, payload);
+    else if (isGeneralPost(kind)) storedPayload = await prepareGeneralPostPayload(this.db,kind,payload);
+    else if (isSocialAction(kind)) storedPayload = await prepareSocialPayload(this.db, userId, kind, payload);
     else if (isCommunityAction(kind)) await validateCommunityTarget(this.db, userId, kind, payload);
     if (kind === 'project' && preparation) {
       const project = payload as Record<string, unknown>;
@@ -259,7 +263,8 @@ export class AgentActions {
         const result=await projects.remove(slug,req);return {url:'/dashboard',slug:result.slug,deleted:true};
       }
       case 'profile': await new AuthController(db,auth).updateMe(payload,req);return {url:`/makers/${user.handle}`};
-      default: if (isCommunityAction(kind)) return publishCommunityDraft(db, auth, user, kind, payload);
+      default: if (isSocialAction(kind)) return publishSocialDraft(db,user,kind,payload);
+        if (isCommunityAction(kind)) return publishCommunityDraft(db, auth, user, kind, payload);
         throw new BadRequestException('Unsupported action.');
     }
   }

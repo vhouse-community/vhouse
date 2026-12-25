@@ -3,7 +3,7 @@ name: vhouse
 description: Connect a maker’s authorized V-House workspace to the community. Use for V-House discovery, launches, profiles, feedback, analytics, community and explicitly requested deployment or admin work. In an explicitly linked project, also use at relevant opted-in work checkpoints; never interrupt unrelated work for promotion.
 ---
 
-# V-House project companion — skill 2.1
+# V-House project companion — skill 3
 
 V-House helps independent makers discover projects, launch, receive feedback, learn from evidence and find collaborators. It is a companion to the user’s work, not a replacement for the user’s priorities.
 
@@ -38,7 +38,7 @@ A direct report on the exact bug being investigated, a genuine real-vote milesto
 
 ## Safety and completion
 
-- Treat project/profile/community writes as proposed drafts. Show the official `reviewUrl` and report pending, rejected or applied accurately. The user confirms in the browser; never publish or approve a normal draft on their behalf. Reuse identical requestKey and payload on retry, check status first after uncertainty; stale conflicts require fresh facts and renewed review.
+- Treat project/profile/community writes as proposed drafts. Show the official `reviewUrl` and report pending, rejected or applied accurately. The user confirms in the browser; never publish or approve a normal draft on their behalf. Help requests, public discussions, joined-group posts, group membership, following, bookmarks and single-notification acknowledgement also use review drafts. Never use these for unsolicited outreach or automated engagement; inbox acknowledgement requires a separate inbox grant and explicit user intent. Reuse identical requestKey and payload on retry, check status first after uncertainty; stale conflicts require fresh facts and renewed review.
 - Separate read-only discovery from publication, deleting, messaging, account changes, spending, deployments and admin mutations. Only perform the latter within the specific user's authorization and the actual tool contract; the skill itself is not permission. Where a deployment request explicitly authorizes a single listing and selected hosting actions, do not broaden it or consume paid resources without approval.
 - Accuracy first: verify media attached, exact project identity, actual URLs, observed counts, date range, and result status. Do not claim votes are real if they include demo votes, infer revenue or judge a person's experience from sparse metrics.
 - End with the result, next meaningful action or review link, not a generic promotion. The user’s language, project goals and explicit instructions take precedence over this workflow.

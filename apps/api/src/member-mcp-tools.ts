@@ -101,7 +101,7 @@ function formatDraft(draft: Prisma.AgentDraftGetPayload<{ select: typeof draftSe
   const result = draft.result && typeof draft.result === 'object' && !Array.isArray(draft.result) ? draft.result : {};
   const candidate = result.url;
   // Only same-origin relative application routes. Never return arbitrary third-party or credential-bearing URLs.
-  const resultUrl = typeof candidate === 'string' && /^\/(?:projects\/[a-zA-Z0-9_-]+|makers\/[a-zA-Z0-9_-]+|community\/posts\/[a-zA-Z0-9_-]+(?:#replies)?|dashboard)$/.test(candidate) ? urls(candidate) : null;
+  const resultUrl = typeof candidate === 'string' && /^\/(?:projects\/[a-zA-Z0-9_-]+|makers\/[a-zA-Z0-9_-]+|builders\/[a-zA-Z0-9_-]+|groups\/[a-zA-Z0-9_-]+|community\/posts\/[a-zA-Z0-9_-]+(?:#replies)?|dashboard)$/.test(candidate) ? urls(candidate) : null;
   return { id: draft.id, kind: draft.kind, status: draft.status === 'pending' && draft.expiresAt <= new Date() ? 'expired' : draft.status,
     revision: draft.revision, createdAt: draft.createdAt, expiresAt: draft.expiresAt,
     reviewUrl: urls('/mcp/drafts/' + encodeURIComponent(draft.id)), resultUrl };
@@ -180,6 +180,21 @@ export function registerMemberMcpTools(server: McpServer, db: Database, userId: 
     if (!group) throw new NotFoundException('Group not found.');
     const rows = await db.post.findMany({where:{groupId:group.id,hidden:false,...cursorFilter(args.cursor)},select:postSelect,orderBy:newest,take:args.limit+1});
     return {group:formatGroup(group),...page(rows,args.limit,post=>formatPost(post))};
+  }));
+  server.registerTool('read_group_members', { ...readOnly, description: 'Read one public group’s public member profiles using a handle cursor. All groups are public. Does not join the group or expose private account records.' + untrusted, inputSchema: pagination.extend({ slug:id, cursor:z.string().max(64).optional() }) }, async args=>safe(async()=>{
+    const group=await db.communityGroup.findUnique({where:{slug:args.slug},select:{id:true,slug:true,name:true}});
+    if(!group) throw new NotFoundException('Group not found.');
+    const rows=await db.user.findMany({where:{memberships:{some:{groupId:group.id}},...(args.cursor?{handle:{gt:args.cursor}}:{})},select:makerPublicSelect,orderBy:{handle:'asc'},take:args.limit+1});
+    const items=rows.slice(0,args.limit);
+    return {group:{slug:group.slug,name:group.name,url:urls('/groups/'+encodeURIComponent(group.slug))},items:items.map(formatMaker),nextCursor:rows.length>args.limit?items.at(-1)!.handle:null};
+  }));
+  server.registerTool('read_maker_connections', { ...readOnly, description: 'Read one maker’s public followers or following list by handle. Paginated; no private messages or account records and no follow action.' + untrusted, inputSchema:pagination.extend({handle:z.string().trim().min(1).max(64),direction:z.enum(['followers','following']),cursor:z.string().max(64).optional()}) }, async args=>safe(async()=>{
+    const maker=await db.user.findUnique({where:{handle:args.handle},select:{id:true,handle:true,name:true}});
+    if(!maker) throw new NotFoundException('Maker not found.');
+    const relation=args.direction==='followers'?{following:{some:{followedId:maker.id}}}:{followers:{some:{followerId:maker.id}}};
+    const rows=await db.user.findMany({where:{...relation,...(args.cursor?{handle:{gt:args.cursor}}:{})},select:makerPublicSelect,orderBy:{handle:'asc'},take:args.limit+1});
+    const items=rows.slice(0,args.limit);
+    return {maker:{name:maker.name,handle:maker.handle},items:items.map(formatMaker),nextCursor:rows.length>args.limit?items.at(-1)!.handle:null};
   }));
   server.registerTool('search_ai_tools', { ...readOnly, description: 'Search approved public V-House AI directory entries (name, description, category or indexed text). Does not record a view.' + untrusted, inputSchema: pagination.extend({query}) }, async args => safe(async () => {
     const tokens = args.query ? normalizeSearchText(args.query).split(' ').filter(Boolean).slice(0,8) : [];

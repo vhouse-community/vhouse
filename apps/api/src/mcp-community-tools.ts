@@ -9,10 +9,10 @@ import { projectOwnedBy } from './projects';
 import { shiftDay, tehranDay } from './time';
 
 // Server release is independent of the protocol date negotiated by the SDK.
-export const VHOUSE_MCP_VERSION = '2.1.0';
+export const VHOUSE_MCP_VERSION = '2.2.0';
 const VERSION = '1';
-const SKILL_VERSION = '2.1';
-const SKILL_MANIFEST_SHA256 = 'c38283ffdd60ba1e8b76dae1256c8e96abee894c84d161156a3f949d2402433f';
+const SKILL_VERSION = '3';
+const SKILL_MANIFEST_SHA256 = 'c0029fb7c923d6a8173d58c782448fddc71a86a9c066d65590f2eb7636bd094b';
 const MILESTONES = [5, 10, 25, 50] as const;
 const MAX_CANDIDATES = 100;
 const HOUR = 60 * 60 * 1000;
