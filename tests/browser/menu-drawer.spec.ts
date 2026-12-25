@@ -78,3 +78,14 @@ test("the menu is reachable from Explore and from detail pages, and opens on the
     await expect(menu).toHaveCount(0);
   }
 });
+
+for (const path of ["/", "/en"]) {
+  test(`the logo sits beside the phone menu button on ${path}`, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 800 });
+    await page.goto(path);
+    const button = (await page.locator(".menu-trigger").boundingBox())!;
+    const logo = (await page.locator(".site-header .brand").boundingBox())!;
+    const gap = Math.max(logo.x - (button.x + button.width), button.x - (logo.x + logo.width));
+    expect(gap).toBeLessThan(16);
+  });
+}
