@@ -14,6 +14,7 @@ import { registerAccount, verificationMailbox } from './auth-helpers';
 const skillDir = resolve(__dirname, '../../../skills/vhouse');
 const manifest = JSON.parse(readFileSync(resolve(skillDir, 'manifest.json'), 'utf8'));
 const rolePermissions = new Map(ADMIN_MCP_TOOL_CATALOG.map(tool => [tool.name, tool.permission]));
+const inboxNames = new Set(['read_my_notifications','prepare_mark_notification_read']);
 const both = new Set(['attach_project_draft_repository_image','publish_deployment_project']);
 const deploymentNames = new Set(['prepare_deployment','attach_project_draft_repository_image','publish_deployment_project','start_deployment_request','answer_deployment_request','read_deployment_requests','claim_deployment_request','update_deployment_request','record_worker_preview','verify_worker_deployment','deploy_requested_application','read_deployment_status','read_deployment_repositories','inspect_deployment_repository','read_deployment_destinations','configure_deployment_service','read_deployment_logs']);
 
@@ -26,7 +27,7 @@ function scope(tool: ListedTool) {
   if (group(tool)==='admin') return 'vhouse:manage + current RBAC: ' + (rolePermissions.get(tool.name) ?? 'discover permission');
   if (both.has(tool.name)) return 'vhouse:manage + vhouse:deploy';
   if (group(tool)==='deployment') return 'vhouse:deploy';
-  if (tool.name==='read_my_notifications') return 'vhouse:manage + vhouse:inbox';
+  if (inboxNames.has(tool.name)) return 'vhouse:manage + vhouse:inbox';
   return 'vhouse:manage';
 }
 function render(kind: string, all: ListedTool[]) {
@@ -39,7 +40,7 @@ function render(kind: string, all: ListedTool[]) {
     '',
     ...(kind==='admin'?['Admin mutations may take effect immediately; only use for explicitly requested administrative work, current role and appropriate approval. Never use admin to bypass a member draft.','']:[]),
     ...(kind==='deployment'?['Hosting tools require explicit deployment intent. Some claimed-request tools publish or deploy directly under that request; do not treat a listing or skill install as authority to deploy.','']:[]),
-    ...(kind==='member'?['Member public changes use browser-reviewed drafts. read_project_signals includeInbox=true also requires the distinct inbox grant and opt-in; public signals do not.','']:[]),
+    ...(kind==='member'?['Member public and social changes use browser-reviewed drafts. read_my_notifications and prepare_mark_notification_read require both management and optional inbox scopes. Reading never marks an item read; acknowledgement requires explicit user intent and browser approval of one notification. read_project_signals includeInbox=true also requires the distinct inbox grant and opt-in; public signals do not.','']:[]),
   ];
   for (const tool of tools) {
     lines.push('## `'+tool.name+'`','',
@@ -88,9 +89,9 @@ test('published skill catalog is exactly the versioned live SDK surface, includi
   assert.equal(names.size,tools.length);
   assert.deepEqual(tools.filter(t=>t.name.startsWith('admin_')).map(t=>t.name).sort(),[...rolePermissions.keys()].sort());
   assert.deepEqual(tools.filter(t=>group(t)==='deployment').map(t=>t.name).sort(),[...deploymentNames].sort());
-  assert.ok(limitedTools.every(tool=>group(tool)==='member'&&tool.name!=='read_my_notifications'));
+  assert.ok(limitedTools.every(tool=>group(tool)==='member'&&!inboxNames.has(tool.name)));
   assert.ok(limitedTools.length>25);
-  assert.deepEqual(limitedTools.map(t=>t.name).sort(),tools.filter(t=>group(t)==='member'&&t.name!=='read_my_notifications').map(t=>t.name).sort(),'Do not misclassify a deployment-only tool as a member tool.');
+  assert.deepEqual(limitedTools.map(t=>t.name).sort(),tools.filter(t=>group(t)==='member'&&!inboxNames.has(t.name)).map(t=>t.name).sort(),'Do not misclassify a deployment-only tool as a member tool.');
   const manifestResult=await full.callTool({name:'get_vhouse_agent_manifest',arguments:{}});
   const server=JSON.parse((manifestResult.content as {text:string}[])[0].text);
   assert.equal(server.serverVersion,manifest.requires.mcpServer);

@@ -10,7 +10,10 @@ import { publicOrigin } from './agent-oauth';
 
 const projectSlug = z.string().trim().min(1).max(120);
 const postFields = z.object({ projectSlug, title: postInput.shape.title, body: postInput.shape.body });
+const generalPostFields = postFields.extend({projectSlug:projectSlug.optional()});
 export const communityActionSchemas = {
+  help_request: generalPostFields.describe('Prepare a public help request; optionally attach a relevant public project.'),
+  discussion: generalPostFields.extend({topic:z.literal('idea').optional()}).describe('Prepare a general public discussion or idea, optionally about a public project.'),
   comment: postFields.describe('Prepare a new discussion/comment about a public project; publish only after browser review.'),
   feedback_request: postFields.describe('Prepare a request for feedback on your own or co-owned project.'),
   build_update: postFields.describe('Prepare a build update for your own or co-owned project.'),
@@ -20,6 +23,28 @@ export const communityActionSchemas = {
 export type CommunityActionKind = keyof typeof communityActionSchemas;
 export function isCommunityAction(kind: string): kind is CommunityActionKind {
   return Object.hasOwn(communityActionSchemas, kind);
+}
+
+export type GeneralPostKind = 'help_request'|'discussion';
+export function isGeneralPost(kind:string):kind is GeneralPostKind { return kind==='help_request'||kind==='discussion'; }
+
+async function generalProjectContext(db:Database,projectSlug?:string) {
+  if(!projectSlug) return null;
+  const project=await db.project.findUnique({where:{slug:projectSlug},select:{id:true,slug:true,name:true}});
+  if(!project) throw new NotFoundException('Project not found.');
+  return {targetId:project.id,name:project.name,destination:publicOrigin()+'/projects/'+encodeURIComponent(project.slug)};
+}
+export async function prepareGeneralPostPayload(db:Database,kind:GeneralPostKind,input:unknown) {
+  const data=read(communityActionSchemas[kind],input);
+  return {...data,projectTarget:await generalProjectContext(db,data.projectSlug)};
+}
+export async function preserveGeneralPostTarget(db:Database,kind:GeneralPostKind,original:unknown,incoming:unknown) {
+  const before=read(communityActionSchemas[kind],original),after=read(communityActionSchemas[kind],incoming);
+  if(before.projectSlug!==after.projectSlug) throw new ConflictException('The draft targets another project. Prepare a new draft.');
+  const prepared=await prepareGeneralPostPayload(db,kind,after);
+  const oldTarget=(original as {projectTarget?:{targetId?:string}|null}).projectTarget;
+  if(oldTarget?.targetId!==prepared.projectTarget?.targetId) throw new ConflictException('The project was replaced. Prepare a new draft.');
+  return prepared;
 }
 
 // Same visibility and maximum depth as the website's POST /hub/posts/:id/thread.
@@ -56,9 +81,13 @@ export async function validateCommunityTarget(db: Database, userId: string, kind
     return;
   }
   const { projectSlug } = read(communityActionSchemas[kind], input);
+  if (!projectSlug) {
+    if (kind === 'help_request' || kind === 'discussion') return;
+    throw new BadRequestException('A project is required.');
+  }
   const project = await db.project.findUnique({ where: { slug: projectSlug }, select: { id: true } });
   if (!project) throw new NotFoundException('Project not found.');
-  if (kind !== 'comment' && !await db.project.findFirst({ where: { slug: projectSlug, ...projectOwnedBy(userId) }, select: { id: true } })) {
+  if ((kind === 'build_update' || kind === 'feedback_request') && !await db.project.findFirst({ where: { slug: projectSlug, ...projectOwnedBy(userId) }, select: { id: true } })) {
     throw new ForbiddenException('Only owners or co-owners can prepare this project post.');
   }
 }
@@ -102,9 +131,24 @@ export async function publishCommunityDraft(db: Database, auth: Auth, user: { id
     if (target.makerId !== user.id) await db.notification.create({ data: { userId: target.makerId, text: user.name + ' replied to your discussion', href: url } });
     return { url, postId, replyId: reply.id };
   }
+  if(isGeneralPost(kind)) {
+    const data=read(communityActionSchemas[kind],input);
+    let current=await generalProjectContext(db,data.projectSlug);
+    if(current&&/^postgres/.test(process.env.DATABASE_URL??'')) {
+      // Match the exact reviewed project ID, and lock against slug replacement
+      // or deletion through confirmation without changing project updatedAt.
+      await db.$queryRaw`SELECT id FROM "Project" WHERE id = ${current.targetId} FOR UPDATE`;
+      current=await generalProjectContext(db,data.projectSlug);
+    }
+    const reviewed=(input as {projectTarget?:Record<string,unknown>|null}).projectTarget;
+    if(current===null?reviewed!==null:!reviewed||Object.entries(current).some(([key,value])=>reviewed[key]!==value)) {
+      throw new ConflictException('The project review target changed. Refresh or prepare a new draft.');
+    }
+  }
   const { projectSlug, title, body } = read(communityActionSchemas[kind], input);
+  const topic = kind === 'help_request' ? 'help' : kind === 'feedback_request' ? 'feedback' : kind === 'discussion' ? read(communityActionSchemas.discussion, input).topic : undefined;
   // Recheck ownership at confirmation. The existing website controller also validates build-update ownership.
   await validateCommunityTarget(db, user.id, kind, input);
-  const post = await new PostsController(db, auth).create({ projectSlug, title, body, kind: kind === 'build_update' ? 'update' : 'discussion', ...(kind === 'feedback_request' ? { topic: 'feedback' } : {}) }, {} as Request);
+  const post = await new PostsController(db, auth).create({ projectSlug, title, body, kind: kind === 'build_update' ? 'update' : 'discussion', ...(topic ? { topic } : {}) }, {} as Request);
   return { url: '/community/posts/' + encodeURIComponent(post.id), postId: post.id };
 }

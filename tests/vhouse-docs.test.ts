@@ -78,6 +78,24 @@ test('agent-readable documentation shares all localized sections and public link
   assert.match(await response.text(),/tools\/list/);
 });
 
+test('community parity documentation and review labels match the new scoped tools in all three languages',()=>{
+  const tools=['prepare_help_request','prepare_discussion','prepare_group_post','prepare_group_membership','prepare_follow_maker','prepare_bookmark_post','prepare_mark_notification_read','read_group_members','read_maker_connections'];
+  const actions=['help_request','discussion','group_post','group_membership','follow_maker','bookmark_post','mark_notification_read'];
+  const operations=['join','leave','follow','unfollow','save','remove','mark_read'];
+  for(const language of ['en','fa','ru'] as const) {
+    const markdown=docsMarkdown(language,'https://vhouse.org');
+    for(const tool of tools) assert.ok(markdown.includes(tool),language+': '+tool);
+    const t=translator(language);
+    for(const action of actions) assert.notEqual(t('Agent action: '+action),'Agent action: '+action);
+    for(const operation of operations) assert.notEqual(t('Agent value: '+operation),'Agent value: '+operation);
+  }
+  for(const language of ['fa','ru'] as const) {
+    const t=translator(language),en=translator('en');
+    for(const action of actions) assert.notEqual(t('Agent action: '+action),en('Agent action: '+action),language+': '+action);
+    for(const operation of operations) assert.notEqual(t('Agent value: '+operation),en('Agent value: '+operation),language+': '+operation);
+  }
+});
+
 test('production web Docker build stages the canonical manifest used by public docs', () => {
   // The normal CI build uses the entire checkout, whereas the production
   // web-build stage has an explicit COPY allowlist for source files.

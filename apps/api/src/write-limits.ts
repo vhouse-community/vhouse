@@ -49,7 +49,7 @@ const mcpReadTools = new Set([
   "search_projects", "read_public_project", "search_makers", "read_public_maker",
   "search_community", "read_discussion", "read_project_feedback",
   "get_vhouse_agent_manifest", "read_project_signals", "read_project_health", "find_similar_projects",
-  "search_ai_tools", "read_ai_tool", "search_groups", "read_group", "search_articles", "read_public_article",
+  "search_ai_tools", "read_ai_tool", "search_groups", "read_group", "read_group_members", "read_maker_connections", "search_articles", "read_public_article",
   "read_my_project_analytics", "read_my_drafts", "read_draft_status", "read_my_notifications",
   "read_deployment_status", "read_deployment_repositories", "inspect_deployment_repository",
   "read_deployment_destinations", "read_deployment_logs", "read_deployment_requests",

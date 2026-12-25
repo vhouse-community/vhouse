@@ -41,7 +41,7 @@ function draftImages(images: unknown[], slug: string): ImageDraft[] {
 
 function Fields({ value, skipImages = false }: { value: Record<string, unknown>; skipImages?: boolean }) {
   const t = useTranslator(), f = useFormats();
-  const enums = new Set(['kind', 'stage', 'category', 'businessModel', 'businessCategory', 'availability', 'topic']);
+  const enums = new Set(['kind', 'stage', 'category', 'businessModel', 'businessCategory', 'availability', 'topic', 'operation']);
   return <dl className={s.preview}>{Object.entries(value).map(([key, v]) => {
     if (skipImages && key === 'images') return null;
     let display;
@@ -63,7 +63,7 @@ function Fields({ value, skipImages = false }: { value: Record<string, unknown>;
     } else if (typeof v === 'number') {
       display = f.formatNumber(v);
     } else {
-      display = enums.has(key) ? t(`Agent value: ${String(v)}`) : String(v);
+      display = enums.has(key) ? t(`Agent value: ${String(v)}`) : key === 'visibility' || key === 'notification' ? t(String(v)) : String(v);
     }
     return <div key={key}><dt>{t(`Agent field: ${key}`)}</dt><dd dir="auto">{display}</dd></div>;
   })}</dl>;
@@ -186,6 +186,7 @@ export function ReviewAgentDraft({id}:{id:string}) {
  const [editAvatar,setEditAvatar]=useState(false);
  const [deploymentReady,setDeploymentReady]=useState(false);
  const d=state.data,active=d?.status==='pending'&&Date.parse(d.expiresAt)>Date.now(),deletion=d?.kind==='project_delete',deployment=d?.kind==='deployment';
+ const fixedSocial=d?.kind==='group_membership'||d?.kind==='follow_maker'||d?.kind==='bookmark_post'||d?.kind==='mark_notification_read';
  const isProfile = d?.kind === 'profile';
  const profile = useResource<Maker | null>(isProfile && active ? '/auth/me' : null, v);
  const project = d?.kind === 'project' ? d.payload : d?.kind === 'project_update' ? d.payload.project as Record<string, unknown> : undefined;
@@ -257,11 +258,11 @@ export function ReviewAgentDraft({id}:{id:string}) {
      </section>}
      {active ? (
       <section className={s.panel}>
-       <p>{t(deployment ? 'Confirming starts builds for these services in your hosting accounts and may consume credits. Database data is not reset.' : deletion ? 'Confirming permanently deletes this project, its images, votes and analytics. Existing project updates stay but are unlinked.' : 'Confirming applies this change to your account. It will be published only as shown.')}</p>
+       <p>{t(deployment ? 'Confirming starts builds for these services in your hosting accounts and may consume credits. Database data is not reset.' : deletion ? 'Confirming permanently deletes this project, its images, votes and analytics. Existing project updates stay but are unlinked.' : fixedSocial ? 'Confirming applies only this exact reviewed action. A new follow notifies the maker; saving or marking read affects your own account.' : 'Confirming applies this change to your account. It will be published only as shown.')}</p>
        <div className={s.actions}>
         <button className="button primary" disabled={busy||edit!==null||editMedia||editAvatar||missingImages||(deployment&&!deploymentReady)} onClick={()=>act('confirm')}>{t(deployment ? 'Confirm and deploy application' : deletion ? 'Confirm project deletion' : 'Confirm and apply')}</button>
         <button className="button" disabled={busy} onClick={()=>act('reject')}>{t('Reject draft')}</button>
-        {!deletion && !deployment && !editMedia && !editAvatar && <button className="button" disabled={busy} onClick={()=>setEdit(edit===null?JSON.stringify(isProfile ? profileDetails(d.payload) : d.payload,null,2):null)}>{t(edit===null?'Edit details':'Cancel editing')}</button>}
+        {!deletion && !deployment && !fixedSocial && !editMedia && !editAvatar && <button className="button" disabled={busy} onClick={()=>setEdit(edit===null?JSON.stringify(isProfile ? profileDetails(d.payload) : d.payload,null,2):null)}>{t(edit===null?'Edit details':'Cancel editing')}</button>}
        </div>
        {edit!==null&&<><label className={s.field}>{t('Draft details (JSON)')}<textarea dir="ltr" value={edit} onChange={e=>setEdit(e.target.value)}/></label><button className="button" disabled={busy} onClick={saveDetails}>{t('Save draft changes')}</button><p>{t('Save your changes, then review the updated draft before confirming.')}</p></>}
       </section>
