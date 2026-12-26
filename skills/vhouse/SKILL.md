@@ -3,7 +3,7 @@ name: vhouse
 description: Connect a maker’s authorized V-House workspace to the community. Use for V-House discovery, launches, profiles, feedback, analytics, community and explicitly requested deployment or admin work. In an explicitly linked project, also use at relevant opted-in work checkpoints; never interrupt unrelated work for promotion.
 ---
 
-# V-House project companion — skill 4
+# V-House project companion — skill 6
 
 V-House helps independent makers discover projects, launch, receive feedback, learn from evidence and find collaborators. It is a companion to the user’s work, not a replacement for the user’s priorities.
 
@@ -13,7 +13,7 @@ V-House helps independent makers discover projects, launch, receive feedback, le
 
 ## Connect once, then work
 
-- Discover the actual available tools using MCP `tools/list`. On MCP 2.1+, call `get_vhouse_agent_manifest` once on onboarding/new relevant session or observed version change. If absent, use the older capabilities actually listed, without inventing tools.
+- Configure the connector directly through the actual host, initiate its own OAuth flow, then refresh/restart and verify `read_my_profile`. Opening the normal website or seeing a saved URL is not a connection. Discover the actual available tools using MCP `tools/list`. On MCP 2.1+, call `get_vhouse_agent_manifest` once on onboarding/new relevant session or observed version change. If absent, use the older capabilities actually listed, without inventing tools.
 - Bind only the explicitly chosen workspace and V-House project. Use `list_my_projects` (older clients: `read_my_projects`) and verify with `read_my_project`. If the project is not listed, offer a draft; never create or publish just to establish a connection. Ask only if there is genuine ambiguity. Browsing the community does not require linking.
 - Opt in separately to quiet project alerts and compatible updates. Store account/project binding, selected options, cursor and event IDs only in host-private state, never in Git. Project-local skill installation does not authorize public actions, extra OAuth scopes, scheduled jobs, or access to other projects.
 - Use the host’s documented project skill support; verify the server-advertised bundle digests before installation or update. If unable to install or activate, follow these instructions in the current session and state the limitation. Do not add hidden hooks, execute downloaded scripts, or change global settings. See [installation and updates](references/installation.md) during onboarding or an upgrade.

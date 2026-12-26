@@ -38,6 +38,10 @@ test('OAuth PKCE, scoped MCP tools, private ownership and atomic reviewed change
  async function register(handle:string){return registerAccount(mailbox,(path,body)=>request(path,'POST',body,{Cookie:''}),{handle,email:`${handle}@example.test`,name:handle,password:'test-password-123'});}
  const ownerCookie=await register('agent-owner');const owner=await app.get(Database).user.findUniqueOrThrow({where:{handle:'agent-owner'}});
  const outsiderCookie=await register('agent-outsider');jar.set('vhouse_session',ownerCookie);
+ // A website session is not an MCP grant: the native client must perform OAuth.
+ const websiteOnly=await request('/mcp','POST',{jsonrpc:'2.0',id:1,method:'initialize',params:{protocolVersion:'2025-11-25',capabilities:{},clientInfo:{name:'website-only',version:'1'}}},{Accept:'application/json, text/event-stream','MCP-Protocol-Version':'2025-11-25'});
+ assert.equal(websiteOnly.status,401);
+ assert.match(websiteOnly.headers.get('www-authenticate')??'',/resource_metadata=.*oauth-protected-resource/);
  const registration=await request('/oauth/reg','POST',{client_name:'Codex',redirect_uris:['http://localhost:9876/callback'],response_types:['code'],grant_types:['authorization_code','refresh_token'],token_endpoint_auth_method:'none'});
  assert.equal(registration.status,201);const client=await registration.json();
  const verifier=randomBytes(48).toString('base64url'),challenge=createHash('sha256').update(verifier).digest('base64url');
@@ -102,6 +106,11 @@ test('OAuth PKCE, scoped MCP tools, private ownership and atomic reviewed change
  assert.ok(discovered.some(tool=>tool.name==='prepare_project'));
  assert.ok(!discovered.some(tool=>tool.name.startsWith('admin_')));
  assert.ok(!discovered.some(tool=>tool.name==='prepare_deployment'||tool.name==='read_deployment_status'||tool.name==='publish_deployment_project'));
+ const profile=await officialClient.callTool({name:'read_my_profile',arguments:{}});
+ assert.notEqual(profile.isError,true);
+ const profileText=(profile.content as Array<{type:string;text?:string}>).find(item=>item.type==='text')?.text;
+ assert.ok(profileText);
+ assert.equal(JSON.parse(profileText).handle,'agent-owner');
  await officialClient.close();
  const payload={name:'A reviewed project',tagline:'Created only after human review',description:'This integration fixture verifies human approval of agent changes.',stage:'building',tags:['MCP']};
  const malformed = await decode(await rpc('tools/call', { name: 'prepare_project', arguments: { requestKey: 'malformed-image-fixture', data: { ...payload, images: [{ data: Buffer.from([255,216,255,217]).toString('base64'), kind: 'cover' }] } } }));

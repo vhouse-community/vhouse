@@ -144,7 +144,7 @@ function SetupSteps() {
   const steps = [
     { icon: Copy, title: 'Copy the prompt', description: 'Choose your language and copy the single onboarding prompt.' },
     { icon: ClipboardPaste, title: 'Paste into your AI', description: 'Open the project in your AI client and send the prompt.' },
-    { icon: ShieldCheck, title: 'Sign in and approve', description: 'Follow the browser sign-in and approve the requested access.' },
+    { icon: ShieldCheck, title: 'Sign in and approve', description: 'Approve the sign-in started by your AI connector; no separate website setup.' },
   ];
   return <ol className={s.steps} aria-label={t('How to connect')}>
     {steps.map(({icon:Icon,title,description}, i) => <li key={title}>
@@ -159,7 +159,7 @@ function McpFaq() {
   const items = [
     ["What is MCP?", "MCP (Model Context Protocol) is a standard connection between an AI assistant and other apps. V-House MCP gives a compatible assistant access to the V-House tools you authorize."],
     ["Which AI assistants can I use?", "Use a coding assistant or chat app that supports remote MCP and browser authorization. ChatGPT and Claude custom apps may depend on your plan and workspace settings. If your AI does not support MCP, you can still use V-House in the browser."],
-    ["How do I connect and use the project skill?", "Your AI opens V-House sign-in in your browser. Choose an available method such as Google, GitHub or email, then approve permissions. Compatible clients install the English-language project skill; others can follow it in the current chat. Never paste credentials into chat."],
+    ["How do I connect and use the project skill?", "Your AI configures the connector and starts its own OAuth sign-in. Choose Google, GitHub or email where available, approve, and return to your AI. It verifies access before installing the English-language Skill where supported. Some clients require a session restart; ordinary website sign-in does not connect MCP."],
     ["Can my AI publish changes by itself?", "Ordinary project and community changes are prepared as drafts for your approval on V-House. Private inbox, deployment and other sensitive tools require separate permissions. Connecting alone does not authorize publishing."],
     ["Does connecting cost money?", "Connecting does not authorize purchases or paid hosting. Your AI client may have its own subscription, usage limits or token charges. Review its plan and any hosting costs before proceeding."],
     ["Will my AI stay up to date without interrupting me?", "The remote MCP server updates on V-House. Compatible clients can refresh tools and offer skill updates. Alerts are off by default; useful feedback, milestones and relevant launches require your opt-in, and background checks require client support and separate approval."],
