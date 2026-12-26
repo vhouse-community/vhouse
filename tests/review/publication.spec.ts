@@ -1,3 +1,4 @@
+import { loginFixture } from './auth';
 import { fork } from "node:child_process";
 import { once } from "node:events";
 import { resolve } from "node:path";
@@ -12,9 +13,7 @@ const image = {
 };
 
 async function login(request: APIRequestContext, email: string) {
-  await expect(await request.post("/api/auth/login", {
-    data: { email, password: "VHouse-demo-2026" },
-  })).toBeOK();
+  await loginFixture(request, email);
 }
 
 async function write(page: Page, title: string) {

@@ -1,7 +1,8 @@
+import { loginFixture } from './auth';
 import {expect,test} from '@playwright/test';
 
 const login=async(page:import('@playwright/test').Page,email:string)=>{
-  await expect(await page.request.post('/api/auth/login',{data:{email,password:'VHouse-demo-2026'}})).toBeOK();
+  await loginFixture(page.request, email);
 };
 
 test('credential page is a fresh tracker-free document; explicit reveal, denial and revocation',async({page})=>{

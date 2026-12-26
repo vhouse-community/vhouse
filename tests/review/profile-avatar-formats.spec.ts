@@ -1,3 +1,4 @@
+import { loginFixture } from './auth';
 import { test, expect, type Page } from '@playwright/test';
 import { createRequire } from 'node:module';
 import { randomBytes } from 'node:crypto';
@@ -91,7 +92,7 @@ async function fixtures(): Promise<Fixture[]> {
 }
 
 async function login(page:Page) {
-  await expect(await page.request.post('/api/auth/login',{data:{email:fixtureEmail,password:'VHouse-demo-2026'}})).toBeOK();
+  await loginFixture(page.request, fixtureEmail);
   await page.goto('/en/profile/edit');
   await expect(page.getByRole('button',{name:'Change photo'})).toBeVisible();
 }
@@ -269,7 +270,7 @@ test('stale profile editor cannot save an old account photo into a different sig
   await main.locator('input[type=file]').setInputFiles({name:'stale-photo.jpg',mimeType:'image/jpeg',buffer:image});
   await expect(main.locator('img[src^="data:image/"]')).toBeVisible();
   // Another tab/session replaces the shared cookie before this form submits.
-  await expect(await page.request.post('/api/auth/login',{data:{email:'review-avatar-peer@example.test',password:'VHouse-demo-2026'}})).toBeOK();
+  await loginFixture(page.request, 'review-avatar-peer@example.test');
   const before=await (await page.request.get('/api/auth/me')).json();
   expect(before.handle).toBe('review-avatar-peer');
   const result=page.waitForResponse(r=>r.url().endsWith('/api/auth/me')&&r.request().method()==='PATCH');

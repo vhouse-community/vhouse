@@ -1,3 +1,4 @@
+import { loginFixture } from './auth';
 import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
 import { randomUUID } from 'node:crypto';
@@ -8,9 +9,7 @@ const fromApi = createRequire(resolve('apps/api/package.json'));
 const sharp = fromApi('sharp') as typeof import('sharp');
 
 test('MCP project review distinguishes icon from screenshots and allows icon removal', async ({ page, baseURL }) => {
-  await expect(await page.request.post('/api/auth/login', { data: {
-    email: 'review-writer@example.test', password: 'VHouse-demo-2026',
-  } })).toBeOK();
+  await loginFixture(page.request, 'review-writer@example.test');
   const maker = await connect(page.request, baseURL!);
   try {
     const icon = await sharp({ create: { width: 64, height: 64, channels: 3, background: '#304050' } }).webp().toBuffer();
@@ -48,9 +47,7 @@ test('MCP project review distinguishes icon from screenshots and allows icon rem
 
 test('MCP profile review previews a photo without printing media bytes and supports replacing/removing', async ({ page, baseURL }) => {
   await page.setViewportSize({ width: 320, height: 720 });
-  await expect(await page.request.post('/api/auth/login', { data: {
-    email: 'review-reader@example.test', password: 'VHouse-demo-2026',
-  } })).toBeOK();
+  await loginFixture(page.request, 'review-reader@example.test');
   const maker = await connect(page.request, baseURL!);
   try {
     const image = await sharp({ create: { width: 64, height: 64, channels: 3, background: '#3453A3' } }).webp().toBuffer();
