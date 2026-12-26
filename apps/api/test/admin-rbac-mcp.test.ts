@@ -197,8 +197,8 @@ test('Multi-role RBAC, full Admin REST API, and role-scoped site-wide Admin MCP'
   assert.equal((await request('/admin/subscriptions', 'GET', undefined, superCookie)).status, 200);
 
   // 5. MCP access: member vs super_admin vs scoped custom role + live revocation
-  async function createApiKey(cookie: string, name: string) {
-    const res = await request('/agent/api-keys', 'POST', { name }, cookie);
+  async function createApiKey(cookie: string, name: string, allowAdmin=false) {
+    const res = await request('/agent/api-keys', 'POST', { name, allowAdmin }, cookie);
     assert.equal(res.status, 201);
     return (await res.json()).token as string;
   }
@@ -221,8 +221,48 @@ test('Multi-role RBAC, full Admin REST API, and role-scoped site-wide Admin MCP'
   assert.ok(memberTools.includes('prepare_project'));
   assert.ok(!memberTools.some((name) => name.startsWith('admin_')));
 
+  assert.equal((await request('/agent/api-keys','POST',{name:'forged',allowAdmin:true},memberCookie)).status,403);
+  const memberOnlyRoot = await connectMcp(await createApiKey(superCookie,'ordinary-root-client'));
+  assert.ok(!(await memberOnlyRoot.listTools()).tools.some(tool=>tool.name.startsWith('admin_')));
+  await memberOnlyRoot.close();
+  const accountResponse=await request('/agent/access/account','GET',undefined,superCookie);
+  assert.equal(accountResponse.headers.get('cache-control'),'no-store');
+  assert.deepEqual(await accountResponse.json(),{id:rootUser.id,name:rootUser.name,handle:rootUser.handle,canUseAdminMcp:true});
+  assert.equal((await request('/agent/api-keys','GET',undefined,superCookie,{'x-vhouse-expected-user':scopedUser.id})).status,409);
+  assert.equal((await request('/agent/connections','GET',undefined,superCookie,{'x-vhouse-expected-user':scopedUser.id})).status,409);
+  assert.equal((await request('/agent/api-keys/browser','POST',{name:'missing-bound-account'},superCookie)).status,400);
+  assert.equal((await request('/agent/api-keys/browser','POST',{name:'wrong-bound-account',expectedUserId:scopedUser.id},superCookie)).status,409);
+  assert.equal(await db.agentApiKey.count({where:{name:'wrong-bound-account'}}),0);
+  const bound=await request('/agent/api-keys/browser','POST',{name:'bound-account',expectedUserId:scopedUser.id},scopedCookie);
+  assert.equal(bound.status,201);
+  assert.equal((await request('/agent/api-keys/browser','POST',{name:'forged-bound-admin',expectedUserId:scopedUser.id,allowAdmin:true},memberCookie)).status,409);
+  const response = await request('/agent/api-keys','POST',{name:'one-time-key',allowInbox:true,allowDeployments:true},superCookie);
+  assert.equal(response.status,201);
+  assert.equal(response.headers.get('cache-control'),'no-store');
+  const oneTime = await response.json();
+  assert.deepEqual(oneTime.scopes,['vhouse:manage','vhouse:deploy','vhouse:inbox']);
+  const list = await request('/agent/api-keys','GET',undefined,superCookie);
+  assert.equal(list.headers.get('cache-control'),'no-store');
+  const listBody = await list.text();
+  assert.ok(!listBody.includes(oneTime.token)&&!listBody.includes('keyHash'));
+  assert.equal((await request('/agent/api-keys/'+oneTime.id,'DELETE',undefined,memberCookie)).status,404);
+  assert.equal((await request('/agent/api-keys?after='+oneTime.id,'GET',undefined,memberCookie)).status,404);
+  const disposable = await connectMcp(oneTime.token);
+  assert.equal((await request('/agent/api-keys/'+oneTime.id,'DELETE',undefined,superCookie)).status,200);
+  const revoked = await request('/mcp','POST',{jsonrpc:'2.0',id:1,method:'tools/list',params:{}},'',{Authorization:'Bearer '+oneTime.token,Accept:'application/json, text/event-stream'});
+  assert.equal(revoked.status,401);
+  await disposable.close();
+  await db.agentApiKey.createMany({data:Array.from({length:101},(_,i)=>({
+    userId:rootUser.id,name:'older-fixture-'+i,keyHash:'fixture-hash-'+i,prefix:'fixture…',
+    scopes:['vhouse:manage'],createdAt:new Date(2020,0,1),expiresAt:new Date(2020,1,1)
+  }))});
+  const firstPage=await (await request('/agent/api-keys','GET',undefined,superCookie)).json();
+  assert.equal(firstPage.length,100);
+  const secondPage=await (await request('/agent/api-keys?after='+firstPage.at(-1).id,'GET',undefined,superCookie)).json();
+  assert.equal(secondPage.length,3);
+  assert.equal(new Set([...firstPage,...secondPage].map(key=>key.id)).size,103);
   // 5b. Super admin gets full site-wide admin MCP tools and can publish blog + assign roles via MCP
-  const superToken = await createApiKey(superCookie, 'super-admin-key');
+  const superToken = await createApiKey(superCookie, 'super-admin-key', true);
   const superMcp = await connectMcp(superToken);
   t.after(() => superMcp.close());
   const superTools = (await superMcp.listTools()).tools.map((tool) => tool.name);
@@ -332,7 +372,7 @@ test('Multi-role RBAC, full Admin REST API, and role-scoped site-wide Admin MCP'
   assert.ok(!mcpAssignRes.isError, JSON.stringify(mcpAssignRes));
 
   // 5c. Scoped custom role sees ONLY allowed tools (articles + overview)
-  const scopedToken = await createApiKey(scopedCookie, 'scoped-key');
+  const scopedToken = await createApiKey(scopedCookie, 'scoped-key', true);
   const scopedMcp = await connectMcp(scopedToken);
   t.after(() => scopedMcp.close());
   const scopedTools = (await scopedMcp.listTools()).tools.map((tool) => tool.name);

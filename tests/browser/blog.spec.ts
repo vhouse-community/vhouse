@@ -24,7 +24,7 @@ test.beforeAll(async ({ playwright, baseURL }) => {
     data: { email: "maker@vhouse.local", password: "VHouse-demo-2026" },
   });
   await expect(login).toBeOK();
-  const key = await staffContext.post("/api/agent/api-keys", { data: { name: "e2e-blog-suite" } });
+  const key = await staffContext.post("/api/agent/api-keys", { data: { name: "e2e-blog-suite", allowAdmin: true } });
   await expect(key).toBeOK();
   const created = await key.json();
   mcpToken = created.token;

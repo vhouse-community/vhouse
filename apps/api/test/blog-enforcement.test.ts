@@ -44,7 +44,7 @@ test('Blog approval enforcement across existing publishing and reading paths', {
   }
 
   async function mcpClient(cookie: string, name: string) {
-    const keyRes = await request(cookie, '/agent/api-keys', 'POST', { name });
+    const keyRes = await request(cookie, '/agent/api-keys', 'POST', { name,allowAdmin:true });
     assert.equal(keyRes.status, 201);
     const { token } = await keyRes.json();
     const client = new Client({ name, version: '1.0.0' });

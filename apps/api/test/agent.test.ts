@@ -42,7 +42,7 @@ test('OAuth PKCE, scoped MCP tools, private ownership and atomic reviewed change
  assert.equal(registration.status,201);const client=await registration.json();
  const verifier=randomBytes(48).toString('base64url'),challenge=createHash('sha256').update(verifier).digest('base64url');
  // Match Codex's public PKCE request, which asks for offline access without a prompt or OpenID scope.
- const params=new URLSearchParams({client_id:client.client_id,redirect_uri:'http://localhost:9876/callback',response_type:'code',scope:'vhouse:manage offline_access',state:'test-state',code_challenge:challenge,code_challenge_method:'S256',resource:'http://localhost:3000/api/mcp'});
+ const params=new URLSearchParams({client_id:client.client_id,redirect_uri:'http://localhost:9876/callback',response_type:'code',scope:'vhouse:manage vhouse:admin offline_access',state:'test-state',code_challenge:challenge,code_challenge_method:'S256',resource:'http://localhost:3000/api/mcp'});
  const noPkce=new URLSearchParams(params);noPkce.delete('code_challenge');noPkce.delete('code_challenge_method');const pkceRejected=await request('/oauth/auth?'+noPkce);assert.ok(pkceRejected.status===400 || pkceRejected.headers.get('location')?.includes('error='));
  // An old or copied browser URL prompts the user to restart without reviving authorization.
  const missingInteraction = await request('/oauth/interaction/missing', 'GET', undefined, { Cookie:'vhouse-locale=en' });
@@ -79,9 +79,9 @@ test('OAuth PKCE, scoped MCP tools, private ownership and atomic reviewed change
   if(location?.startsWith('http://localhost:9876/callback')){const p=new URL(location).searchParams;assert.equal(p.get('state'),'test-state');code=p.get('code')??'';break;}
   if(location){url=location;continue;}
   const html=await r.text();assert.equal(r.status,200,html);assert.ok(url.includes('/interaction/'));
-  assert.match(html,/lang="fa" dir="rtl"/);assert.match(html,/آماده‌سازی تغییرات/);
+  assert.match(html,/lang="fa" dir="rtl"/);assert.match(html,/آماده‌سازی تغییرات/);assert.doesNotMatch(html,/name="permissions" value="vhouse:admin"/);
   lastInteraction=url;
-  const decision=await request(url,'POST',new URLSearchParams([['decision','allow'],['permissions','vhouse:manage'],['permissions','offline_access']]),{Origin:'http://localhost:3000'});
+  const decision=await request(url,'POST',new URLSearchParams([['decision','allow'],['permissions','vhouse:manage'],['permissions','offline_access'],['permissions','vhouse:admin']]),{Origin:'http://localhost:3000'});
   url=await browserContinuation(decision);
  }
  assert.ok(code,'authorization code was issued');
@@ -100,6 +100,7 @@ test('OAuth PKCE, scoped MCP tools, private ownership and atomic reviewed change
  await officialClient.connect(new StreamableHTTPClientTransport(new URL(base+'/mcp'),{requestInit:{headers:{Authorization:`Bearer ${tokens.access_token}`}}}));
  const discovered = (await officialClient.listTools()).tools;
  assert.ok(discovered.some(tool=>tool.name==='prepare_project'));
+ assert.ok(!discovered.some(tool=>tool.name.startsWith('admin_')));
  assert.ok(!discovered.some(tool=>tool.name==='prepare_deployment'||tool.name==='read_deployment_status'||tool.name==='publish_deployment_project'));
  await officialClient.close();
  const payload={name:'A reviewed project',tagline:'Created only after human review',description:'This integration fixture verifies human approval of agent changes.',stage:'building',tags:['MCP']};
@@ -171,7 +172,7 @@ test('OAuth PKCE, scoped MCP tools, private ownership and atomic reviewed change
  await renewedClient.connect(new StreamableHTTPClientTransport(new URL(base+'/mcp'),{requestInit:{headers:{Authorization:`Bearer ${renewed.access_token}`}}}));
  assert.ok((await renewedClient.listTools()).tools.some(tool=>tool.name==='prepare_project'));
  await renewedClient.close();
- const connections=await (await request('/agent/connections')).json();assert.equal(connections.length,1);
+ const connections=await (await request('/agent/connections')).json();assert.equal(connections.length,1);assert.deepEqual(connections[0].scopes,['vhouse:manage']);
  assert.equal((await request(`/agent/connections/${connections[0].id}`,'DELETE',undefined,{Cookie:outsiderCookie})).status,404);
  assert.equal((await request(`/agent/connections/${connections[0].id}`,'DELETE',undefined,{Cookie:ownerCookie})).status,200);
  assert.equal((await rpc('tools/list')).status,401);
