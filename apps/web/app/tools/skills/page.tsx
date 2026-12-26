@@ -1,3 +1,4 @@
+import { directoryMetadata } from "../../../lib/seo";
 import type { Metadata } from "next";
 import { ArrowUpRight, Star, TrendingUp } from "lucide-react";
 import { Logo } from "../../../components/ai-directory/logo";
@@ -9,9 +10,8 @@ import { getLocale, getTranslator } from "../../../lib/locale-server";
 
 const path = "/tools/skills";
 
-export async function generateMetadata(): Promise<Metadata> {
-  const t = await getTranslator();
-  return { title: t("Agent skills"), description: t("Open skills that teach coding agents new work, ordered by GitHub stars.") };
+export async function generateMetadata({ searchParams }: { searchParams: SearchParams }): Promise<Metadata> {
+  return directoryMetadata(await getLocale(), path, await searchParams);
 }
 
 export default async function SkillsPage({ searchParams }: { searchParams: SearchParams }) {

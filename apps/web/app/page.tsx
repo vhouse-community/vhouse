@@ -1,4 +1,5 @@
-import { getTranslator } from "../lib/locale-server";
+import { sectionMetadata } from "../lib/seo";
+import { getLocale, getTranslator } from "../lib/locale-server";
 import Link from "../components/ui/locale-link";
 import { ArrowRight, ArrowUpRight, HandHelping, MessageCircle, Users } from "lucide-react";
 import { HomeCommunity } from "../components/hub/hub";
@@ -7,6 +8,12 @@ import { StageWorld } from "../components/home/stage-world";
 import { CommunitySocial } from "../components/home/community-social";
 import { stageLabels, type Stage } from "../lib/types";
 import styles from "../components/home/home.module.css";
+
+export async function generateMetadata() {
+  const metadata = sectionMetadata(await getLocale(), "/");
+  // The root page does not inherit the title template from its own segment.
+  return { ...metadata, title: `${metadata.title} | vhouse` };
+}
 
 const worlds: Stage[] = ["idea", "building", "beta", "live", "growing", "open-source"];
 

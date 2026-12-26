@@ -1,3 +1,4 @@
+import { directoryMetadata } from "../../../lib/seo";
 import type { Metadata } from "next";
 import { ArrowUpRight, Download, Heart } from "lucide-react";
 import Link from "../../../components/ui/locale-link";
@@ -17,9 +18,8 @@ const views = {
 } as const satisfies Record<string, { kind: EntryKind; label: string; source: string; search: string }>;
 type View = keyof typeof views;
 
-export async function generateMetadata(): Promise<Metadata> {
-  const t = await getTranslator();
-  return { title: t("AI models"), description: t("Find models by license, weight availability and task. Compare context windows and API prices.") };
+export async function generateMetadata({ searchParams }: { searchParams: SearchParams }): Promise<Metadata> {
+  return directoryMetadata(await getLocale(), path, await searchParams);
 }
 
 export default async function ModelsPage({ searchParams }: { searchParams: SearchParams }) {

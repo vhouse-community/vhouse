@@ -1,4 +1,4 @@
-import { getTranslator } from "../lib/locale-server";
+import { getTranslator } from "../../lib/locale-server";
 
 export default async function Loading() {
   const t = await getTranslator();

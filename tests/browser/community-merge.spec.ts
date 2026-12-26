@@ -9,7 +9,7 @@ test('legacy feed redirects to community without losing the update/project selec
   await expect(page).toHaveURL(/\/community\?tab=updates&project=hamnevesht$/);
   await expect(page.getByRole('combobox', { name: 'Sort posts', exact: true })).toBeVisible();
   await expect(page.getByRole('combobox', { name: 'Period', exact: true })).toBeVisible();
-  await expect(page.getByRole('banner').getByRole('link', { name: 'Community', exact: true })).toHaveAttribute('href', '/community');
+  await expect(page.getByRole('banner').getByRole('link', { name: 'Community', exact: true })).toHaveAttribute('href', '/en/community');
   await expect(page.locator('a[href="/feed"]')).toHaveCount(0);
 });
 

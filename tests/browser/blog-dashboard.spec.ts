@@ -17,7 +17,7 @@ test("profile to private draft and back uses the owner API", async ({ page }) =>
   await page.goto("/en/profile");
   await page.getByRole("link", { name: "My blogs" }).click({ timeout: 5000 });
   await page.getByRole("link", { name: "Write a blog", exact: true }).click();
-  const title = "vhouse برای برنامه‌نویسان فارسی‌زبان";
+  const title = `vhouse برای برنامه‌نویسان فارسی‌زبان ${Date.now()}`;
   await page.getByLabel("Title", { exact: true }).fill(title);
   await page.getByRole("button", { name: "Save draft" }).click();
   await expect(page).toHaveURL(/\/en\/dashboard\/blogs\/[^/]+\/edit$/);
@@ -31,11 +31,11 @@ test("profile to private draft and back uses the owner API", async ({ page }) =>
   await expect(page.getByRole("textbox", { name: "متن", exact: true })).toHaveText("Preserve this text");
   await expect(page.getByRole("textbox", { name: "خلاصه", exact: true })).toHaveValue("short");
   page.once("dialog", dialog => dialog.dismiss());
-  await page.getByRole("link", { name: "بلاگ‌های من" }).click();
+  await page.getByRole("main").getByRole("link", { name: "بلاگ‌های من" }).click();
   await page.getByRole("textbox", { name: "خلاصه", exact: true }).fill("Long enough");
   await page.getByRole("button", { name: "ذخیرهٔ پیش‌نویس" }).click();
   await expect(page.getByText("پیش‌نویس ذخیره شد.")).toBeVisible();
-  await page.getByRole("link", { name: "بلاگ‌های من" }).click();
+  await page.getByRole("main").getByRole("link", { name: "بلاگ‌های من" }).click();
   await expect(page.getByText(title, { exact: true })).toHaveAttribute("dir", "rtl");
   await expect(page.locator('meta[name="robots"]').first()).toHaveAttribute("content", /noindex/);
 });
@@ -79,7 +79,7 @@ test("private queue recovers from errors and separates decisions from live blogs
   await page.getByRole("button", { name: "Continue without the project" }).click({ timeout: 5000 });
   await expect(page.getByRole("textbox", { name: "Body" })).toHaveText("Private source");
   await page.goto("/blog");
-  await page.getByRole("link", { name: "بلاگ‌های من" }).click();
+  await page.getByRole("main").getByRole("link", { name: "بلاگ‌های من" }).click();
   await expect(page.getByText("در انتظار بررسی", { exact: true })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
 });

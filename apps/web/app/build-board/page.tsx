@@ -1,7 +1,7 @@
+import { sectionMetadata } from "../../lib/seo";
 import { FeedPage } from "../../components/hub/hub";
-import { getTranslator } from "../../lib/locale-server";
+import { getLocale } from "../../lib/locale-server";
 export async function generateMetadata() {
-  const t = await getTranslator();
-  return { title: t("Build Board") };
+  return sectionMetadata(await getLocale(), "/build-board");
 }
 export default function Page() { return <FeedPage mode="board"/>; }

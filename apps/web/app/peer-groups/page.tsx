@@ -1,7 +1,7 @@
+import { sectionMetadata } from "../../lib/seo";
 import { GroupsPage } from "../../components/hub/hub";
-import { getTranslator } from "../../lib/locale-server";
+import { getLocale } from "../../lib/locale-server";
 export async function generateMetadata() {
-  const t = await getTranslator();
-  return { title: t("Peer groups") };
+  return sectionMetadata(await getLocale(), "/peer-groups");
 }
 export default function Page() { return <GroupsPage peer/>; }

@@ -1,13 +1,10 @@
+import { sectionMetadata } from "../../../lib/seo";
 import type { Metadata } from "next";
-import { getTranslator } from "../../../lib/locale-server";
+import { getLocale } from "../../../lib/locale-server";
 import { ToolCompare } from "../../../components/feature/tools";
 
 export async function generateMetadata(): Promise<Metadata> {
-  const t = await getTranslator();
-  return {
-    title: t("Compare tools"),
-    description: t("Compare pricing, ratings, tasks, capabilities and access from Iran side by side."),
-  };
+  return sectionMetadata(await getLocale(), "/tools/compare");
 }
 
 type Props = { searchParams: Promise<{ slugs?: string | string[] }> };

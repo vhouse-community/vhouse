@@ -1,7 +1,7 @@
+import { sectionMetadata } from "../../lib/seo";
 import { ArticlesPage } from "../../components/hub/hub";
-import { getTranslator } from "../../lib/locale-server";
+import { getLocale } from "../../lib/locale-server";
 export async function generateMetadata() {
-  const t = await getTranslator();
-  return { title: t("Ideas") };
+  return sectionMetadata(await getLocale(), "/ideas");
 }
 export default function Page() { return <ArticlesPage kind="idea"/>; }

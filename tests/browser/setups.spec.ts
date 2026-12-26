@@ -1,21 +1,26 @@
+import { register } from "./mailbox";
 import { expect, test } from "@playwright/test";
 
 test("publish a reusable setup and vote on it from the ranked feed", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 800 });
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto("/community");
+  await page.goto("/en/community");
+  await page.getByRole("button", { name: "Open menu" }).click();
+  await page.getByRole("button", { name: "All sections" }).click();
   await page.getByRole("link", { name: "Setups", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Setups", exact: true })).toBeVisible();
   await page.locator("header").getByRole("link", { name: "Share a setup" }).click();
-  await expect(page.getByRole("link", { name: "Sign in to share" })).toHaveAttribute("href", "/login?next=%2Fsetups%2Fnew");
+  await expect(page.getByRole("link", { name: "Sign in to share" })).toHaveAttribute("href", "/en/login?next=%2Fsetups%2Fnew");
 
+  const handle = "setup-" + Date.now();
   const account = {
-    name: "Setup Browser Maker", handle: "setup-browser-maker",
-    email: "setup-browser-maker@example.test", password: "Example-password-2026",
+    name: "Setup Browser Maker", handle,
+    email: `${handle}@example.test`, password: "Example-password-2026",
   };
-  expect((await page.request.post("/api/auth/register", { data: account })).status()).toBe(201);
+  await register(page.request, account);
   await page.reload();
-  await page.getByLabel("Category").selectOption("research");
+  await page.getByLabel("Category").click();
+  await page.getByRole("option", { name: "Research", exact: true }).click();
   await expect(page.getByText("How do you find sources", { exact: false })).toBeVisible();
   await page.getByLabel("Title").fill("Research a new project");
   await page.getByLabel("Summary").fill("Find existing tools and identify which problem to test first.");
@@ -73,13 +78,14 @@ test("publish a reusable setup and vote on it from the ranked feed", async ({ pa
   await expect(vote).toHaveAttribute("aria-pressed", "false");
   await expect(row.getByText("Top #1")).toHaveCount(0);
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.getByLabel("Sort by").selectOption("latest");
+  await page.getByLabel("Sort by").click();
+  await page.getByRole("option", { name: "Newest" }).click();
   await expect(row).toBeVisible();
 });
 
 test("curated examples show source links and repository screenshots", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/setups");
+  await page.goto("/en/setups");
   await page.getByRole("link", { name: "Browse examples" }).click();
   await expect(page).toHaveURL(/#setup-examples-title$/);
   const design = page.getByRole("link", { name: "Compare design directions on a mockup canvas" });

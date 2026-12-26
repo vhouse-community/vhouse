@@ -18,7 +18,7 @@ type Member = Maker & { id?: string; editor?: boolean; subscription?: {status: s
 type FeedPost = { id: string; title: string; body: string; kind: string; createdAt: string; maker: Maker; votes: number; voted: boolean; saved: boolean; featured: boolean; hidden?: boolean; replyCount: number; group?: {name:string;slug:string} | null; project?: {name:string;slug:string} | null };
 type FeedData = { items: FeedPost[]; date: string; closesAt: string | null; timezone: string };
 type Group = { id:string;slug:string;name:string;description:string;kind:string;capacity:number;joined:boolean;owner:Maker;members?:Maker[];_count?:{members:number;posts:number} };
-type Article = { id:string;slug:string;title:string;summary:string;body?:string;kind:string;premium:boolean;featured:boolean;published?:boolean;audioUrl?:string;projectSlug:string;author?:Maker;locked?:boolean };
+export type Article = { id:string;slug:string;title:string;summary:string;body?:string;kind:string;premium:boolean;featured:boolean;published?:boolean;audioUrl?:string;projectSlug:string;author?:Maker;locked?:boolean };
 const enc = encodeURIComponent;
 const fail = (e:unknown) => e instanceof Error ? e.message : 'Something went wrong. Try again.';
 function DateText({value,time=false}:{value:string;time?:boolean}) { const f=useFormats();return <>{time?f.formatDateTime(value):f.formatDate(value)}</>; }
@@ -86,8 +86,8 @@ export function GroupPage({slug}:{slug:string}) {
  return <Page wide title={g?.name??t('Group')} description={g?.description}><HubNav/>{state.error?isApiStatus(state.error,404)?<div><Status>{t('Group not found.')}</Status><Link className="button" href="/groups">{t('Groups')}</Link></div>:<LoadError onRetry={()=>setV(x=>x+1)}>{fail(state.error)}</LoadError>:!g?<Status>{t('Loading…')}</Status>:<><p>{t('Facilitator')}: {g.owner.name} · {g.members?.length}/{g.capacity} {t('members')}</p><Action label={g.joined?'Leave group':'Join group'} pressed={g.joined} run={async()=>{await api(`/hub/groups/${enc(slug)}/membership`,{method:'PUT',body:JSON.stringify({active:!g.joined})});setV(x=>x+1);}}/><div className={s.actions}>{g.members?.map(m=><Link key={m.handle} href={`/builders/${enc(m.handle)}`}>{m.name}</Link>)}</div>{g.joined&&<Form label="Publish to group" onSubmit={async d=>{await api(`/hub/groups/${enc(slug)}/posts`,{method:'POST',body:JSON.stringify(d)});setV(x=>x+1);}}><Field name="title" label="Title"/><Field name="body" label="Body" type="textarea" max={12000}/></Form>}<HubFeed key={v} group={slug}/></>}</Page>;
 }
 
-export function ArticlesPage({kind='story',writing=false}:{kind?:string;writing?:boolean}) {
- const t=useTranslator();const [q,setQ]=useState('');const [v,setV]=useState(0);const state=useResource<Article[]>(`/hub/articles?kind=${kind}`,v);const matches=state.data?.filter(a=>(a.title+' '+a.summary).toLowerCase().includes(q.toLowerCase()))??[];
+export function ArticlesPage({kind='story',writing=false,initial}:{initial?:Article[];kind?:string;writing?:boolean}) {
+ const t=useTranslator();const [q,setQ]=useState('');const [v,setV]=useState(0);const state=useResource<Article[]>(`/hub/articles?kind=${kind}`,v,initial);const matches=state.data?.filter(a=>(a.title+' '+a.summary).toLowerCase().includes(q.toLowerCase()))??[];
  const actions = writing && kind === 'blog' && <div className={s.actions}>
    <Link className="button" href="/dashboard/blogs">{t('My blogs')}</Link>
    <Link className="button primary" href="/dashboard/blogs/new">{t('Write a blog')}</Link>

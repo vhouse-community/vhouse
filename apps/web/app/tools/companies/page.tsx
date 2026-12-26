@@ -1,3 +1,4 @@
+import { directoryMetadata } from "../../../lib/seo";
 import type { Metadata } from "next";
 import Link from "../../../components/ui/locale-link";
 import { Logo } from "../../../components/ai-directory/logo";
@@ -5,14 +6,13 @@ import { Chips, DirectoryPage, EmptyResults, Pager, SearchForm, SourceNote, Unav
 import styles from "../../../components/ai-directory/directory.module.css";
 import { one, pageNumber, text, type SearchParams } from "../../../lib/ai-directory";
 import { getEntries } from "../../../lib/ai-directory-server";
-import { getTranslator } from "../../../lib/locale-server";
+import { getLocale, getTranslator } from "../../../lib/locale-server";
 
 const path = "/tools/companies";
 const labels: Record<string, string> = { "ai-native": "AI-first companies", "ai-adopter": "Companies adding AI" };
 
-export async function generateMetadata(): Promise<Metadata> {
-  const t = await getTranslator();
-  return { title: t("AI companies"), description: t("Who builds the tools and models, where they are based and what else they make.") };
+export async function generateMetadata({ searchParams }: { searchParams: SearchParams }): Promise<Metadata> {
+  return directoryMetadata(await getLocale(), path, await searchParams);
 }
 
 export default async function CompaniesPage({ searchParams }: { searchParams: SearchParams }) {

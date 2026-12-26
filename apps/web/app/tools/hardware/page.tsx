@@ -1,3 +1,4 @@
+import { directoryMetadata } from "../../../lib/seo";
 import type { Metadata } from "next";
 import Link from "../../../components/ui/locale-link";
 import { Chips, DirectoryPage, EmptyResults, Pager, SearchForm, SourceNote, Unavailable } from "../../../components/ai-directory/parts";
@@ -8,9 +9,8 @@ import { getLocale, getTranslator } from "../../../lib/locale-server";
 
 const path = "/tools/hardware";
 
-export async function generateMetadata(): Promise<Metadata> {
-  const t = await getTranslator();
-  return { title: t("AI hardware"), description: t("Memory, bandwidth, power and launch price of the chips that run AI models.") };
+export async function generateMetadata({ searchParams }: { searchParams: SearchParams }): Promise<Metadata> {
+  return directoryMetadata(await getLocale(), path, await searchParams);
 }
 
 export default async function HardwarePage({ searchParams }: { searchParams: SearchParams }) {

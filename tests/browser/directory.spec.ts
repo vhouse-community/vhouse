@@ -1,3 +1,4 @@
+import { seedDirectoryTools } from "./tool-fixture";
 import { readFile } from "node:fs/promises";
 import { DatabaseSync } from "node:sqlite";
 import { expect, test } from "@playwright/test";
@@ -35,23 +36,17 @@ test("tool search updates the address, focuses with a slash and clears", async (
 });
 
 test("an unknown directory entry shows the not-found page", async ({ page }) => {
-  // The app streams a loading state first, so the status is already sent; robots still get noindex.
   await page.goto("/tools/companies/no-such-company");
   await expect(page.locator('meta[name="robots"][content*="noindex"]').first()).toBeAttached();
 });
 
 test("coding benchmarks show provider marks and rank the tested setups by metric", async ({ page }, testInfo) => {
   await page.setViewportSize({ width: 1440, height: 960 });
-  await page.route("**/api/tools?*", async route => {
-    const response = await route.fetch();
-    const json = await response.json();
-    json.items = [{ ...json.items[0], slug: "claude-code", name: "Claude Code", companySlug: null, company: null,
-      category: "cli", pricing: "paid", rating: null, saveCount: 0, votes: 0, worksFromIran: "unknown", iranPayment: "unknown", persianSupport: "unknown" }];
-    json.meta.total = 1;
-    await route.fulfill({ json });
-  });
-  await page.goto("/en/tools");
-  await expect(page.locator('article [data-provider="Anthropic"] svg').first()).toBeVisible();
+  const cleanup = seedDirectoryTools([{ slug: "claude-code", name: "Claude Code" }]);
+  try {
+    await page.goto("/en/tools");
+    await expect(page.locator('article [data-provider="Anthropic"] svg').first()).toBeVisible();
+  } finally { cleanup(); }
   await page.getByRole("navigation", { name: "AI directory sections" }).getByRole("link", { name: "Benchmarks" }).click();
   await expect(page).toHaveURL(/\/en\/tools\/benchmarks$/);
   await expect(page.getByRole("heading", { name: "Coding benchmarks" })).toBeVisible();

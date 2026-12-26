@@ -71,5 +71,5 @@ export function Smoke({ source }: { source: RefObject<SVGCircleElement | null> }
       document.removeEventListener("visibilitychange", visibility);
     };
   }, [source]);
-  return <canvas ref={canvas} className={styles.smoke} aria-hidden="true" />;
+  return <canvas ref={canvas} data-effect="buddy-smoke" className={styles.smoke} aria-hidden="true" />;
 }

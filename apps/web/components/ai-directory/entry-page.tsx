@@ -1,3 +1,4 @@
+import { pageMetadata } from "../../lib/seo";
 import type { Metadata } from "next";
 import { ArrowUpRight } from "lucide-react";
 import Link from "../ui/locale-link";
@@ -19,7 +20,7 @@ const sections = {
 
 export async function entryMetadata(kind: Kind, slug: string): Promise<Metadata> {
   const entry = await getEntry(kind, slug);
-  return entry ? { title: entry.name, description: entry.tagline, openGraph: { title: entry.name, description: entry.tagline, url: `${sections[kind].path}/${entry.slug}` } } : {};
+  return entry ? pageMetadata(await getLocale(), `${sections[kind].path}/${encodeURIComponent(entry.slug)}`, entry.name, entry.tagline) : {};
 }
 
 async function EntryLinks({ id, title, path, items }: { id: string; title: string; path: string; items: DirectoryEntry[] }) {

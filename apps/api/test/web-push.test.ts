@@ -285,10 +285,13 @@ test('durable push fanout, localized privacy and retry recovery', {timeout: 9000
   // with a lost response may be resent under the identical collapse tag.
   await db.notificationPushDelivery.update({where:{id:recovery.id},data:{status:'sending',attempts:1,nextAttemptAt:new Date(now.getTime()-1)}});
   respond=async()=>({status:429,retryAfter:'90'});
-  assert.equal(await worker.deliver(recovery.id,now,config),'retried');
+  // Retry-After starts at the later of the claim and provider response.
+  // Keep the synthetic claim ahead of wall time for the test's entire timeout.
+  const retryClaim = new Date(Date.now() + 90_000);
+  assert.equal(await worker.deliver(recovery.id,retryClaim,config),'retried');
   const waiting=await db.notificationPushDelivery.findUniqueOrThrow({where:{id:recovery.id}});
-  assert.equal(waiting.attempts,2);assert.equal(waiting.nextAttemptAt.getTime(),now.getTime()+90000);
-  assert.equal(await worker.deliver(recovery.id,now,config),null);
+  assert.equal(waiting.attempts,2);assert.equal(waiting.nextAttemptAt.getTime(),retryClaim.getTime()+90000);
+  assert.equal(await worker.deliver(recovery.id,retryClaim,config),null);
   respond=async()=>{throw new PushTransportError('provider_unavailable',true);};
   assert.equal(await worker.deliver(recovery.id,waiting.nextAttemptAt,config),'retried');
   const again=await db.notificationPushDelivery.findUniqueOrThrow({where:{id:recovery.id}});

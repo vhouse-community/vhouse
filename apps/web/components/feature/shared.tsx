@@ -9,7 +9,7 @@ import { AgentHint } from "./agent-hint";
 import { localePath } from "../../lib/locale-path";
 import { agentTaskForPath, type AgentTask } from "../../lib/agent-tasks";
 import Link from "../ui/locale-link";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ArrowLeft, ChevronDown, Code2 } from "lucide-react";
 import { ArrowFatUpIcon, ArrowUpRightIcon, ChatCircleIcon, CircleNotchIcon, FlaskIcon, GitBranchIcon, HammerIcon, LightbulbIcon, RocketLaunchIcon, TrendUpIcon, TrophyIcon, type Icon } from "@phosphor-icons/react";
 import { Popover } from "radix-ui";
@@ -101,9 +101,12 @@ export function Back({ href, children }: { href: string; children: ReactNode }) 
   return <Link href={href} className={styles.back}><ArrowLeft aria-hidden size={16} />{children}</Link>;
 }
 
-export function useResource<T>(path: string | null, attempt = 0): { data?: T; error?: unknown } {
-  const [state, setState] = useState<{ path: string; attempt: number; data?: T; error?: unknown }>();
+export function useResource<T>(path: string | null, attempt = 0, initial?: T): { data?: T; error?: unknown } {
+  const [state, setState] = useState<{ path: string; attempt: number; data?: T; error?: unknown } | undefined>(() => path && initial !== undefined ? { path, attempt, data: initial } : undefined);
+  const seededPath = useRef(initial === undefined ? null : path);
   useEffect(() => {
+    if (path === seededPath.current && attempt === 0) return;
+    seededPath.current = null;
     if (path === null) return;
     const controller = new AbortController();
     api<T>(path, { signal: controller.signal }).then(

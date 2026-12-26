@@ -1,7 +1,7 @@
+import { sectionMetadata } from "../../lib/seo";
 import { PlusPage } from "../../components/hub/hub";
-import { getTranslator } from "../../lib/locale-server";
+import { getLocale } from "../../lib/locale-server";
 export async function generateMetadata() {
-  const t = await getTranslator();
-  return { title: t("Plus") };
+  return sectionMetadata(await getLocale(), "/plus");
 }
 export default function Page() { return <PlusPage />; }

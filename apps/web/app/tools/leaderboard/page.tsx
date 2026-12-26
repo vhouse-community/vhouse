@@ -1,3 +1,4 @@
+import { sectionMetadata } from "../../../lib/seo";
 import type { Metadata } from "next";
 import { Board } from "../../../components/ai-directory/board";
 import { Chips, DirectoryPage, EmptyResults, SourceNote, Unavailable } from "../../../components/ai-directory/parts";
@@ -9,8 +10,7 @@ import { getLocale, getTranslator } from "../../../lib/locale-server";
 const path = "/tools/leaderboard";
 
 export async function generateMetadata(): Promise<Metadata> {
-  const t = await getTranslator();
-  return { title: t("AI tool ranking"), description: t("The leading AI tools each month, with every move since the month before.") };
+  return sectionMetadata(await getLocale(), "/tools/leaderboard");
 }
 
 export default async function LeaderboardPage({ searchParams }: { searchParams: SearchParams }) {

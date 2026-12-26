@@ -14,6 +14,7 @@ export function MenuDrawer({ onClose, ...navigation }: Omit<ComponentProps<typeo
   const address = `${navigation.path}?${useSearchParams()}`;
   const openedAt = useRef(address);
   const dialog = useRef<HTMLDialogElement>(null);
+  const closeTimer = useRef<number | undefined>(undefined);
   const closeButton = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
@@ -21,7 +22,10 @@ export function MenuDrawer({ onClose, ...navigation }: Omit<ComponentProps<typeo
     closeButton.current?.focus();
     const phone = window.matchMedia("(max-width: 850px)");
     phone.addEventListener("change", onClose);
-    return () => phone.removeEventListener("change", onClose);
+    return () => {
+      window.clearTimeout(closeTimer.current);
+      phone.removeEventListener("change", onClose);
+    };
   }, [onClose]);
   // The chosen row stays lit until its page is ready, then the drawer steps aside.
   useEffect(() => { if (address !== openedAt.current) dialog.current?.close(); }, [address]);
@@ -29,7 +33,7 @@ export function MenuDrawer({ onClose, ...navigation }: Omit<ComponentProps<typeo
   return (
     <dialog ref={dialog} className={styles.drawer} aria-label={t("Main menu")}
       // Leave the drawer mounted while it slides out.
-      onClose={event => { if (event.target === event.currentTarget) window.setTimeout(onClose, 220); }}
+      onClose={event => { if (event.target === event.currentTarget) closeTimer.current = window.setTimeout(onClose, 220); }}
       onClick={event => {
         const link = (event.target as Element).closest("a");
         if (event.target === event.currentTarget || link?.href === window.location.href) dialog.current?.close();

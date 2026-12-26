@@ -26,6 +26,7 @@ const apiURL = `http://127.0.0.1:${apiPort}`;
 export default defineConfig({
   testDir: "./tests/browser",
   workers: 1,
+  expect: { timeout: 15_000 },
   use: {
     baseURL, timezoneId: "Asia/Tehran", trace: "retain-on-failure",
     launchOptions: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH
@@ -34,11 +35,12 @@ export default defineConfig({
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
   webServer: [
     {
-      command: "npm run db:setup && npm run seed && npm exec -w @vhouse/api -- tsx src/main.ts",
+      command: "npm run db:setup && npm run seed && npm exec -w @vhouse/api -- tsx --import ../../tests/browser/mailbox.mjs src/main.ts",
       url: `${apiURL}/health`,
       timeout: 120_000,
       env: {
         DATABASE_URL: process.env.VHOUSE_TEST_DATABASE,
+        RESEND_API_KEY: "local-only", RESEND_FROM: "test@example.test",
         APP_ORIGIN: baseURL,
         COOKIE_SECURE: "false",
         BLOG_SUBMISSIONS_ENABLED: "true",

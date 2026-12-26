@@ -30,9 +30,10 @@ export function SiteHeader({ writing }: { writing: boolean }) {
   const [revision, setRevision] = useState(0);
   const [brokenAvatar, setBrokenAvatar] = useState("");
   const [search, setSearch] = useState(false);
-  const [menu, setMenu] = useState(false);
-  const openMenu = useCallback(() => setMenu(true), []);
-  const closeMenu = useCallback(() => setMenu(false), []);
+  // Reopening during the previous drawer's exit must mount a fresh dialog.
+  const [menu, setMenu] = useState(0);
+  const openMenu = useCallback(() => setMenu(previous => previous + 1), []);
+  const closeMenu = useCallback(() => setMenu(0), []);
   const searchTrigger = useRef<HTMLButtonElement>(null);
   const [firstPath] = useState(path);
   const [navigated, setNavigated] = useState(false);
@@ -122,7 +123,7 @@ export function SiteHeader({ writing }: { writing: boolean }) {
         {season && <HeaderLights />}
       </header>
       <Sidebar {...navigation} />
-      {menu && <MenuDrawer {...navigation} onClose={closeMenu} />}
+      {menu > 0 && <MenuDrawer key={menu} {...navigation} onClose={closeMenu} />}
       {search && <CommandSearch trigger={searchTrigger} onClose={() => setSearch(false)} />}
       {tabRoute && <MobileNavigation path={path} />}
     </>

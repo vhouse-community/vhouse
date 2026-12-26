@@ -1,12 +1,12 @@
-import { getTranslator } from "../../lib/locale-server";
+import { sectionMetadata } from "../../lib/seo";
+import { getLocale } from "../../lib/locale-server";
 import type { Metadata } from "next";
 import { Projects } from "../../components/feature/projects";
 
 import { categoryLabels, stageLabels } from "../../lib/types";
 
 export async function generateMetadata(): Promise<Metadata> {
-  const t = await getTranslator();
-  return { title: t("Products") };
+  return sectionMetadata(await getLocale(), "/projects");
 }
 
 export default async function ProjectsPage({ searchParams }: { searchParams: Promise<{ category?: string; q?: string | string[]; stage?: string | string[]; sort?: string | string[] }> }) {

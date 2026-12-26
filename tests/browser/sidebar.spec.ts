@@ -101,7 +101,9 @@ test("search opens from the sidebar and by shortcut, then returns focus", async 
 test("workspace links appear only after signing in", async ({ page }) => {
   let session: object | null = null;
   await page.route("**/api/auth/me", route => route.fulfill({ json: session }));
+  const loaded = page.waitForResponse("**/api/auth/me");
   await page.goto("/en");
+  await loaded;
   const nav = navigation(page);
   await expect(page.getByRole("banner").getByRole("link", { name: "Sign in", exact: true })).toBeVisible();
   await expect(nav.getByRole("link", { name: "Messages" })).toHaveCount(0);

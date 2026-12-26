@@ -1,5 +1,6 @@
+import { siteUrl } from "../../../lib/site";
 import { localePath } from "../../../lib/locale-path";
-import { openGraphLocale, type Locale } from "../../../lib/locale";
+import { pageMetadata } from "../../../lib/seo";
 import { CollectionPage, collectionMetadata } from "../../../components/feature/collection";
 import { isCollection } from "../../../lib/collections";
 import { getLocale, getTranslator } from "../../../lib/locale-server";
@@ -17,7 +18,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const path = "/tools/" + slug;
   if (!tool && isCollection(path)) return collectionMetadata(path);
   if (!tool) return { title: t("Tool") };
-  return { title: tool.name, description: tool.tagline, openGraph: { title: tool.name, description: tool.tagline, locale: openGraphLocale(locale), url: localePath(`/tools/${tool.slug}`, locale) }, twitter: { card: "summary_large_image", title: tool.name, description: tool.tagline } };
+  const canonical = `/tools/${encodeURIComponent(tool.slug)}`;
+  return pageMetadata(locale, canonical, tool.name, tool.tagline || tool.summary, siteUrl(localePath(canonical + "/opengraph-image", locale)));
 }
 
 export default async function ToolEntryPage({ params }: Props) {

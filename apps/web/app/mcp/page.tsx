@@ -1,10 +1,10 @@
+import { sectionMetadata } from "../../lib/seo";
 import type { Metadata } from 'next';
 import { McpSetup } from '../../components/feature/mcp-setup';
-import { getTranslator } from '../../lib/locale-server';
+import { getLocale } from '../../lib/locale-server';
 
 export async function generateMetadata(): Promise<Metadata> {
-  const t = await getTranslator();
-  return { title: t('MCP') };
+  return sectionMetadata(await getLocale(), "/mcp");
 }
 
 export default async function McpPage({ searchParams }: { searchParams: Promise<{ task?: string }> }) {

@@ -270,3 +270,9 @@ export interface ToolCompareResult {
 }
 
 export type ToolViewer = Maker | null;
+
+export function toolsPath(filters: Record<string, string>, sort: ToolSort, page: number) {
+  const params = new URLSearchParams({ sort, page: String(page), limit: "24" });
+  for (const [key, value] of Object.entries(filters)) if (value) params.set(key, value);
+  return `/tools?${params}`;
+}

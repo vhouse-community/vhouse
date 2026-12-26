@@ -1,3 +1,4 @@
+import { pageMetadata } from "../../../lib/seo";
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import { VhouseDocs } from '../../../components/feature/vhouse-docs';
@@ -7,7 +8,7 @@ import { readDocsLanguage, docsLabels, docsLocalePath } from '../../../lib/vhous
 type Props = {searchParams: Promise<{lang?:string}>};
 export async function generateMetadata({searchParams}:Props):Promise<Metadata> {
   const language=readDocsLanguage((await searchParams).lang,await getLocale());
-  return {title:'MCP · '+docsLabels.title[language],description:docsLabels.lead[language]};
+  return pageMetadata(language, "/mcp/docs", 'MCP · '+docsLabels.title[language], docsLabels.lead[language]);
 }
 export default async function McpDocsPage({searchParams}:Props) {
   const language=await getLocale();

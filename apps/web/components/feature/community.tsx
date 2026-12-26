@@ -160,6 +160,18 @@ export function Community({ kind: initialKind, projectSlug }: { kind: Kind; proj
     for (const post of items) total[kindOf(post)]++;
     return total;
   }, [items]);
+  // Shared links can select a chip outside the mobile strip. Scroll only the strip.
+  const activeChip = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    const chip = activeChip.current;
+    const strip = chip?.parentElement;
+    if (!chip || !strip || strip.scrollWidth <= strip.clientWidth) return;
+    const bounds = strip.getBoundingClientRect();
+    const item = chip.getBoundingClientRect();
+    if (item.left < bounds.left) strip.scrollLeft += item.left - bounds.left;
+    else if (item.right > bounds.right) strip.scrollLeft += item.right - bounds.right;
+  }, [kind, counts]);
+
   const visible = useMemo(() => {
     const needle = normalizeSearch(query);
     const start = periodStart(period);
@@ -200,7 +212,7 @@ export function Community({ kind: initialKind, projectSlug }: { kind: Kind; proj
       <div className={forum.toolbar}>
         <div className={forum.filters} role="group" aria-label={t("Filter posts")}>
           {filters.map(({ id, label, icon: Icon }) => (
-            <button key={id} type="button" className={forum.chip} data-kind={id} aria-pressed={kind === id} onClick={() => setKind(id)}>
+            <button key={id} ref={kind === id ? activeChip : undefined} type="button" className={forum.chip} data-kind={id} aria-pressed={kind === id} onClick={() => setKind(id)}>
               <Icon size={15} aria-hidden />
               <span>{t(label)}</span>
               {feed && <span className={forum.chipCount}>{formats.formatNumber(counts[id])}</span>}

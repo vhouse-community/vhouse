@@ -1,3 +1,4 @@
+import { sectionMetadata } from "../../../lib/seo";
 import type { Metadata } from "next";
 import { ArrowUpRight } from "lucide-react";
 import { DirectoryPage } from "../../../components/ai-directory/parts";
@@ -16,8 +17,7 @@ const path = "/tools/benchmarks";
 const description = "Compare coding agents on terminal tasks and feature work in small codebases.";
 
 export async function generateMetadata(): Promise<Metadata> {
-  const t = await getTranslator();
-  return { title: t("Coding benchmarks"), description: t(description) };
+  return sectionMetadata(await getLocale(), "/tools/benchmarks");
 }
 
 export default async function BenchmarksPage({ searchParams }: { searchParams: SearchParams }) {

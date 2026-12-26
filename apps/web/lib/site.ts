@@ -42,7 +42,7 @@ export function publicContent() {
 
 /** Reads the public tool directory page by page; the API caps each page at 100 items. */
 export async function publicTools(maxPages = 100, query = "sort=popular"): Promise<ToolSummary[]> {
-  const tools: ToolSummary[] = [];
+  const tools = new Map<string, ToolSummary>();
   for (let page = 1; page <= maxPages; page += 1) {
     try {
       const response = await fetch(new URL(`/tools?limit=100&page=${page}&${query}`, apiOrigin), {
@@ -52,20 +52,20 @@ export async function publicTools(maxPages = 100, query = "sort=popular"): Promi
       if (!response.ok) break;
       const data = await response.json() as { items?: ToolSummary[]; meta?: { hasMore?: boolean } };
       if (!Array.isArray(data.items) || !data.items.length) break;
-      tools.push(...data.items);
-      if (!data.meta?.hasMore) break;
+      const previous = tools.size;
+      for (const item of data.items) tools.set(item.slug, item);
+      if (!data.meta?.hasMore || previous === tools.size) break;
     } catch {
       break;
     }
   }
-  return tools;
+  return [...tools.values()];
 }
 
 /** Public pages that do not depend on a record. Private and account routes stay out. */
 export const staticRoutes: { path: string; priority: number; changeFrequency: "daily" | "weekly" | "monthly" }[] = [
   { path: "/", priority: 1, changeFrequency: "daily" },
   { path: "/projects", priority: 0.9, changeFrequency: "daily" },
-  { path: "/launches", priority: 0.8, changeFrequency: "daily" },
   { path: "/community", priority: 0.8, changeFrequency: "daily" },
   { path: "/builders", priority: 0.7, changeFrequency: "daily" },
   { path: "/setups", priority: 0.7, changeFrequency: "weekly" },
@@ -84,7 +84,6 @@ export const staticRoutes: { path: string; priority: number; changeFrequency: "d
   { path: "/build-board", priority: 0.5, changeFrequency: "weekly" },
   { path: "/starting-up", priority: 0.5, changeFrequency: "monthly" },
   { path: "/podcast", priority: 0.4, changeFrequency: "weekly" },
-  { path: "/help", priority: 0.4, changeFrequency: "monthly" },
   { path: "/mcp", priority: 0.4, changeFrequency: "monthly" },
   { path: "/docs", priority: 0.6, changeFrequency: "monthly" },
   { path: "/mcp/docs", priority: 0.5, changeFrequency: "monthly" },

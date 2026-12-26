@@ -76,7 +76,7 @@ test("makers publish, change and clear a project AI setup", async ({ page, conte
   await page.reload();
   await expect(setup).toContainText("Example CLI");
   await expect(setup).toContainText("بررسی دسترس‌پذیری");
-  const edit = page.locator('a[href^="/submit?edit="]').first();
+  const edit = page.locator('a[href^="/en/submit?edit="]').first();
   await edit.click();
   await expect(page.getByLabel("Skill name")).toHaveValue("UI review");
   await main.fill("Anthropic");

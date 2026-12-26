@@ -13,7 +13,7 @@ import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "rea
 import { api, ApiError } from "../../lib/api";
 import { textDirection } from "../../lib/text-direction";
 import {
-  iranAnswers, iranFields, toolCategories, toolFlags, toolPricing, toolSorts, toolTags,
+  iranAnswers, iranFields, toolCategories, toolFlags, toolPricing, toolSorts, toolTags, toolsPath,
   type IranAnswer, type Tool, type ToolCategory, type ToolCompareItem,
   type ToolCompareResult, type ToolDeal, type ToolFacet, type ToolFeatureRef, type ToolFlag,
   type ToolPricing, type ToolSaveResult, type ToolSort, type ToolSummary, type ToolTag,
@@ -306,10 +306,12 @@ interface ToolBoardInitial {
 const emptyFilters = { q: "", category: "", feature: "", pricing: "", flag: "" };
 type Filters = typeof emptyFilters;
 
-function toolsPath(filters: Filters, sort: ToolSort, page: number) {
-  const params = new URLSearchParams({ sort, page: String(page), limit: "24" });
+function directoryHref(filters: Filters, sort: ToolSort, page: number) {
+  const params = new URLSearchParams();
   for (const [key, value] of Object.entries(filters)) if (value) params.set(key, value);
-  return `/tools?${params}`;
+  if (sort !== "popular") params.set("sort", sort);
+  if (page > 1) params.set("page", String(page));
+  return params.size ? `/tools?${params}` : "/tools";
 }
 
 function RankChip({ tool }: { tool: ToolSummary }) {
@@ -390,8 +392,9 @@ function CategoryTree({ categories, total, value, onChange }: {
   );
 }
 
-export function ToolsBoard({ initial = {}, counts, highlights }: {
+export function ToolsBoard({ initial = {}, initialData, counts, highlights }: {
   initial?: ToolBoardInitial;
+  initialData?: ToolsPage;
   counts?: DirectoryOverview["counts"];
   highlights?: ReactNode;
 }) {
@@ -414,9 +417,9 @@ export function ToolsBoard({ initial = {}, counts, highlights }: {
   const searchField = useRef<HTMLInputElement>(null);
   const results = useRef<HTMLElement>(null);
 
-  const resource = useResource<ToolsPage>(toolsPath(filters, sort, page), attempt);
+  const resource = useResource<ToolsPage>(toolsPath(filters, sort, page), attempt, initialData);
   // Earlier results stay on screen, dimmed, while the next ones load.
-  const [shown, setShown] = useState<ToolsPage>();
+  const [shown, setShown] = useState<ToolsPage | undefined>(initialData);
   if (resource.data && resource.data !== shown) setShown(resource.data);
   const loading = !resource.data && !resource.error;
   const hasFilters = Object.values(filters).some(Boolean);
@@ -438,12 +441,7 @@ export function ToolsBoard({ initial = {}, counts, highlights }: {
   }, [draft, filters.q]);
 
   useEffect(() => {
-    const params = new URLSearchParams();
-    for (const [key, value] of Object.entries(filters)) if (value) params.set(key, value);
-    if (sort !== "popular") params.set("sort", sort);
-    if (page > 1) params.set("page", String(page));
-    const search = params.toString();
-    const next = `${window.location.pathname}${search ? `?${search}` : ""}`;
+    const next = window.location.pathname + directoryHref(filters, sort, page).slice("/tools".length);
     if (`${window.location.pathname}${window.location.search}` !== next) window.history.replaceState(null, "", next);
   }, [filters, sort, page]);
 
@@ -594,15 +592,25 @@ export function ToolsBoard({ initial = {}, counts, highlights }: {
                   </ul>
                   {shown.meta.pages > 1 && (
                     <nav className={styles.pagination} aria-label={t("Tool pagination")}>
-                      <button className="button" type="button" disabled={page <= 1 || loading} onClick={() => goTo(page - 1)}>
-                        <ChevronLeft size={16} aria-hidden className={styles.rtlFlip} />{t("Previous page")}
-                      </button>
+                      {page <= 1 || loading ? (
+                        <button className="button" type="button" disabled><ChevronLeft size={16} aria-hidden className={styles.rtlFlip} />{t("Previous page")}</button>
+                      ) : (
+                        <Link className="button" prefetch={false} href={directoryHref(filters, sort, page - 1)}
+                          onNavigate={(event) => { event.preventDefault(); goTo(page - 1); }}>
+                          <ChevronLeft size={16} aria-hidden className={styles.rtlFlip} />{t("Previous page")}
+                        </Link>
+                      )}
                       <span className={styles.pageStatus}>
                         {t("Page {page} of {pages}", { page: formatNumber(shown.meta.page), pages: formatNumber(shown.meta.pages) })}
                       </span>
-                      <button className="button" type="button" disabled={!shown.meta.hasMore || loading} onClick={() => goTo(page + 1)}>
-                        {t("Next page")}<ChevronRight size={16} aria-hidden className={styles.rtlFlip} />
-                      </button>
+                      {!shown.meta.hasMore || loading ? (
+                        <button className="button" type="button" disabled>{t("Next page")}<ChevronRight size={16} aria-hidden className={styles.rtlFlip} /></button>
+                      ) : (
+                        <Link className="button" prefetch={false} href={directoryHref(filters, sort, page + 1)}
+                          onNavigate={(event) => { event.preventDefault(); goTo(page + 1); }}>
+                          {t("Next page")}<ChevronRight size={16} aria-hidden className={styles.rtlFlip} />
+                        </Link>
+                      )}
                     </nav>
                   )}
                 </>

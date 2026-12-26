@@ -25,7 +25,7 @@ test("makers add store links to a project and remove them later", async ({ page,
     await expect(page.getByRole("link", { name, exact: true })).toBeVisible();
   }
   await expect(page.getByRole("link", { name: "Bazaar", exact: true })).toHaveAttribute("href", stores[1]);
-  await page.locator('a[href^="/submit?edit="]').first().click();
+  await page.locator('a[href^="/en/submit?edit="]').first().click();
   await expect(page.getByLabel("Link 2", { exact: true })).toHaveValue(stores[1]);
   await page.getByRole("button", { name: "Remove link 2" }).click();
   await page.getByRole("button", { name: "Save changes" }).click();

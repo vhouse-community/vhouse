@@ -21,8 +21,9 @@ test("weekly launch heading shares the homepage frame on large screens", async (
 test("active community tab stays inside the mobile navigation strip", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 900 });
   await page.goto("/community?tab=help");
-  const active = page.getByRole("navigation", { name: "Community sections", exact: true }).locator('[aria-current="page"]');
-  await expect(active).toHaveAttribute("href", "/community?tab=help");
+  const active = page.getByRole("group", { name: "Filter posts" }).getByRole("button", { name: /^Help requests/ });
+  await expect(active).toHaveAttribute("aria-pressed", "true");
+  await expect(page).toHaveURL(/\/en\/community\?tab=help$/);
   await expect.poll(() => active.evaluate(element => {
     const item = element.getBoundingClientRect();
     const strip = element.parentElement!.getBoundingClientRect();

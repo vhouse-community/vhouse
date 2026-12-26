@@ -1,18 +1,18 @@
+import { directoryMetadata } from "../../../lib/seo";
 import type { Metadata } from "next";
 import { NewsList } from "../../../components/ai-directory/news";
 import { Chips, DirectoryPage, EmptyResults, Pager, SearchForm, SourceNote, Unavailable } from "../../../components/ai-directory/parts";
 import { one, pageNumber, type SearchParams } from "../../../lib/ai-directory";
 import { getEntries } from "../../../lib/ai-directory-server";
-import { getTranslator } from "../../../lib/locale-server";
+import { getLocale, getTranslator } from "../../../lib/locale-server";
 
 const path = "/tools/news";
 const publishers: Record<string, string> = {
   openai: "OpenAI", "google-ai": "Google AI", deepmind: "Google DeepMind", huggingface: "Hugging Face", hackernews: "Hacker News",
 };
 
-export async function generateMetadata(): Promise<Metadata> {
-  const t = await getTranslator();
-  return { title: t("AI news"), description: t("Headlines from AI labs and Hacker News, refreshed every hour. Links open the original page.") };
+export async function generateMetadata({ searchParams }: { searchParams: SearchParams }): Promise<Metadata> {
+  return directoryMetadata(await getLocale(), path, await searchParams);
 }
 
 export default async function NewsPage({ searchParams }: { searchParams: SearchParams }) {
