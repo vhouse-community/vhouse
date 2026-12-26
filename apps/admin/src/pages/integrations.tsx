@@ -76,6 +76,7 @@ const eventLabels: Record<string, string> = {
   "post.help": "درخواست کمک",
   "post.update": "پیشرفت پروژه‌ها",
   "group.created": "گروه‌ها",
+  "release.deployed": "آپدیت‌های وی‌هاوس",
 };
 const allEvents = Object.keys(eventLabels);
 

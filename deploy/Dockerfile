@@ -26,6 +26,8 @@ RUN DATABASE_URL=postgresql://localhost:5432/vhouse bun run --cwd apps/api build
 
 FROM dependencies AS web-build
 COPY apps/web apps/web
+# The public docs import the canonical skill release manifest at build time.
+COPY skills/vhouse/manifest.json skills/vhouse/manifest.json
 # Releases require green CI for this exact commit, which includes the type check. Repeating it here
 # needs about 750 MB of extra memory on the production host.
 ENV API_ORIGIN=http://api:4000 NEXT_TELEMETRY_DISABLED=1 VHOUSE_SKIP_TYPECHECK=1

@@ -30,6 +30,7 @@ export async function SiteFooter() {
           <Link href="/blog">{t("Blog")}</Link>
           <Link href="/deployments">{t("Deployments")}</Link>
           <Link href="/mcp">MCP</Link>
+          <Link href="/docs">{t("Documentation")}</Link>
         </nav>
         <SocialLinks variant="compact" label={t("Social links")} />
       </div>

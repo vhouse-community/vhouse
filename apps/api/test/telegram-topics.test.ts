@@ -5,7 +5,8 @@ import https from "node:https";
 import { Readable } from "node:stream";
 import { test } from "node:test";
 import { Database } from "../src/database";
-import { IntegrationsService, queueContent, queueGroup, queuePost, queuePublishedArticle, queuePublishedTool, queueSetup } from "../src/integrations";
+import { IntegrationsService, queueContent, queueGroup, queuePost, queuePublishedArticle, queuePublishedTool, queueRelease, queueSetup } from "../src/integrations";
+import { parseReleaseLog } from "../src/release-notes";
 import { startTestApp } from "./test-app";
 
 test("Telegram group topics", { timeout: 120_000 }, async (t) => {
@@ -72,8 +73,8 @@ test("Telegram group topics", { timeout: 120_000 }, async (t) => {
     await service.updateTelegram(created.id, { enabled: true });
     const saved = await topics();
     assert.equal(saved["project.created"], 7);
-    assert.equal(new Set(Object.values(saved)).size, 9);
-    assert.equal(count("createForumTopic"), 9);
+    assert.equal(new Set(Object.values(saved)).size, 10);
+    assert.equal(count("createForumTopic"), 10);
     const closed = calls.filter(({ method }) => method === "closeForumTopic").map(({ body }) => JSON.parse(body).message_thread_id);
     assert.deepEqual(closed.sort(), Object.values(saved).sort());
     alreadyClosed = true;
@@ -158,6 +159,29 @@ test("Telegram group topics", { timeout: 120_000 }, async (t) => {
     await deliver();
     assert.equal(calls.length, 0);
     assert.equal((await db.integrationDelivery.findFirstOrThrow()).status, "sent");
+  });
+
+  await t.test("announces a release once with each change and its people", async () => {
+    await db.integrationDelivery.deleteMany();
+    const [previousId, id] = ["a".repeat(40), "b".repeat(40)];
+    const commit = (sha: string, author: string, message: string) => `${sha.repeat(40)}\x1f${author}\x1f${message}\n\x1e\n`;
+    const changes = parseReleaseLog([
+      commit("1", "Sara", "Sidebar (#14)\n\nTelegram: feature | منوی <جدید> | توضیح\nCo-authored-by: Reza <r@example.com>\nCo-authored-by: Claude <noreply@anthropic.com>"),
+      commit("2", "Nima", "fix(web): Broken link (#15)"),
+      commit("3", "Nima", "chore: bump"),
+      commit("4", "Nima", "Internal work\n\nTelegram: skip"),
+    ].join(""));
+    for (let i = 0; i < 2; i++) await queueRelease(db, { id, previousId, changes });
+    assert.equal(await db.integrationDelivery.count(), 1);
+    calls.length = 0;
+    await deliver();
+    const message = JSON.parse(calls[0].body);
+    assert.equal(message.message_thread_id, (await topics())["release.deployed"]);
+    assert.match(message.text, /وی‌هاوس آپدیت شد<\/b> · ۲ تغییر/);
+    assert.match(message.text, /✨ <b>منوی &lt;جدید&gt;<\/b>\nتوضیح\n👤 Sara، Reza\n/);
+    assert.match(message.text, /🐞 <b>Broken link<\/b>\n👤 Nima\n/);
+    assert.doesNotMatch(message.text, /Claude|bump|Internal/);
+    assert.ok(message.text.includes(`/compare/${previousId}...${id}`));
   });
 
   await t.test("a new group forgets old topics, deliveries and backfill", async () => {

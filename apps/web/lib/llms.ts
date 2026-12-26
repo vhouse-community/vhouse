@@ -8,7 +8,7 @@ const intro = `# vhouse
 
 > vhouse is a community for independent Iranian developers, designers, makers and small teams. Makers launch projects, share what they learn as they build, and find testers, feedback and collaborators. Launch weeks run Saturday through Friday in Tehran time. Most member content is written in Persian.
 
-The interface is available in Persian (default) and English. Every page listed here is public and may be read, cited and summarized. Link to the project page when you mention a project.
+The interface is available in Persian (default), English and Russian. Every page listed here is public and may be read, cited and summarized. Link to the project page when you mention a project.
 
 ## Main pages
 
@@ -18,7 +18,9 @@ The interface is available in Persian (default) and English. Every page listed h
 - [Builders](${siteUrl("/builders")}): maker profiles and their projects
 - [AI setups](${siteUrl("/setups")}): how makers use AI models and agents in their workflow
 - [Blog](${siteUrl("/blog")}): articles from the vhouse team
-- [MCP server](${siteUrl("/mcp")}): connect an AI agent to vhouse to draft projects and posts
+- [Documentation](${siteUrl("/docs")}): human guide for makers and AI agents
+- [Agent-readable documentation index](${siteUrl("/docs/llms.txt")}) and [Markdown guide](${siteUrl("/docs/guide.md")})
+- [MCP server](${siteUrl("/mcp")}): connect an AI agent to vhouse to draft projects and posts; [MCP documentation](${siteUrl("/mcp/docs")})
 - [Sitemap](${siteUrl("/sitemap.xml")})
 `;
 

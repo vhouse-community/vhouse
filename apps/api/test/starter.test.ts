@@ -1,3 +1,4 @@
+import sharp from 'sharp';
 import "reflect-metadata";
 import assert from "node:assert/strict";
 import { test } from "node:test";
@@ -82,7 +83,7 @@ test("maker collaboration profiles and ideas without product links", async (t) =
   assert.equal((await request("/auth/me", "PATCH", { handle: owner.handle }, ownerCookie)).status, 200);
   const notAnImage = Buffer.from("<svg/>").toString("base64");
   assert.equal((await request("/auth/me", "PATCH", { avatar: { data: notAnImage } }, ownerCookie)).status, 400);
-  const photo = Buffer.from([0xff, 0xd8, 0xff, 0x00, 0xff, 0xd9]).toString("base64");
+  const photo = (await sharp({ create: { width: 8, height: 8, channels: 3, background: '#286A84' } }).jpeg().toBuffer()).toString('base64');
   const withPhoto = await request("/auth/me", "PATCH", { avatar: { data: photo } }, ownerCookie);
   assert.equal(withPhoto.status, 200);
   assert.equal((await withPhoto.json()).avatarMimeType, "image/jpeg");

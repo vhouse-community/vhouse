@@ -1,0 +1,1 @@
+ALTER TABLE "User" ADD COLUMN "avatarImportDisabled" BOOLEAN NOT NULL DEFAULT false;

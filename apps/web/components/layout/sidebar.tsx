@@ -1,6 +1,6 @@
 "use client";
 
-import { Bell, ChevronDown, LayoutList, PanelLeftClose, PanelLeftOpen, Plus, Search, UserRound } from "lucide-react";
+import { ChevronDown, LayoutList, PanelLeftClose, PanelLeftOpen, Plus, Search, UserRound } from "lucide-react";
 import { useLinkStatus } from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
@@ -16,6 +16,7 @@ import { NavigationMore } from "./navigation-more";
 import { activeHref, blogsItem, currentState, mainItems, sidebarGroups, type NavigationItem } from "./navigation-sections";
 import styles from "./sidebar.module.css";
 import { ThemeSwitcher } from "./theme-switcher";
+import { NotificationBell } from "./notification-badge";
 
 // Pages with their own place in the sidebar: the button at the top and the account row at the bottom.
 const placedElsewhere = new Set(["/submit", "/profile", "/login"]);
@@ -39,11 +40,11 @@ function SidebarLink({ item: { href, label, icon: Icon }, current, main }: { ite
 }
 
 type NavigationProps = {
-  path: string; /** Undefined until the session is known. */ maker: Maker | null | undefined; avatar: ReactNode; writing: boolean; onSearch: () => void;
+  path: string; /** Undefined until the session is known. */ maker: Maker | null | undefined; avatar: ReactNode; writing: boolean; notificationCount: number; onSearch: () => void;
 };
 
 /** The menu itself, shared by the open desktop sidebar and the phone drawer. `action` sits beside the logo. */
-export function NavigationPanel({ path, maker, avatar, writing, onSearch, action }: NavigationProps & { action: ReactNode }) {
+export function NavigationPanel({ path, maker, avatar, writing, notificationCount, onSearch, action }: NavigationProps & { action: ReactNode }) {
   const t = useTranslator();
   const search = useSearchParams().toString();
   const prefix = useId();
@@ -115,7 +116,7 @@ export function NavigationPanel({ path, maker, avatar, writing, onSearch, action
             {maker ? <>{avatar}<span><strong dir="auto">{maker.name}</strong><small dir="ltr">@{maker.handle}</small></span></>
               : <><UserRound size={18} aria-hidden /><span>{t("Sign in")}</span></>}
           </Link>
-          {maker && <Link className="icon-button" href="/notifications" aria-label={t("Notifications")} title={t("Notifications")}><Bell size={18} aria-hidden /></Link>}
+          {maker && <NotificationBell count={notificationCount}/>}
         </div>
         <div className={styles.tools}>
           <ThemeSwitcher />
@@ -129,7 +130,7 @@ export function NavigationPanel({ path, maker, avatar, writing, onSearch, action
 
 /** Desktop navigation: open with the main routes first, or a short labelled rail when collapsed or narrow. */
 export function Sidebar(props: NavigationProps) {
-  const { path, maker, avatar, onSearch } = props;
+  const { path, maker, avatar, onSearch, notificationCount } = props;
   const t = useTranslator();
   const collapse = useRef<HTMLButtonElement>(null);
   const expand = useRef<HTMLButtonElement>(null);
@@ -162,6 +163,7 @@ export function Sidebar(props: NavigationProps) {
           <NavigationMore path={path} className={styles.railLink} selected={!railActive} onSearch={onSearch} />
         </nav>
         <button ref={expand} type="button" className={`${styles.railIcon} ${styles.expand}`} aria-label={t("Expand sidebar")} title={t("Expand sidebar")} onClick={() => setCollapsed(false)}><PanelLeftOpen size={19} aria-hidden /></button>
+        {maker && <NotificationBell count={notificationCount} className={styles.railIcon}/>}
         <Link className={styles.railIcon} href={accountHref} aria-label={t(maker ? "Profile" : "Sign in")} title={t(maker ? "Profile" : "Sign in")} aria-current={path === accountHref ? "page" : undefined}>
           {maker ? avatar : <UserRound size={20} aria-hidden />}
         </Link>

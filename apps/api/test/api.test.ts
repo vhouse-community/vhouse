@@ -1,3 +1,4 @@
+import sharp from 'sharp';
 import "reflect-metadata";
 import assert from "node:assert/strict";
 import { test } from "node:test";
@@ -77,7 +78,7 @@ test("vhouse API stores accounts, projects, votes, posts and browser-day totals"
   const repositoryUrl = "https://github.com/example/vhouse-test";
   assert.equal((await request("/projects", "POST", { ...project, repositoryUrl: "https://github.com.evil.test/example/vhouse" }, ownerCookie)).status, 400);
   const monthlyEstimates = [{ month: "2026-11", users: 450, revenue: 0, currency: "IRR" }];
-  const photo = Buffer.from([0xff, 0xd8, 0xff, 0xd9]).toString("base64");
+  const photo = (await sharp({ create: { width: 8, height: 8, channels: 3, background: '#286A84' } }).jpeg().toBuffer()).toString('base64');
   const published = await request("/projects", "POST", {
     ...project, repositoryUrl, monthlyRevenue: 150, revenueCurrency: "EUR", monthlyEstimates,
     images: [{ data: photo, kind: "mobile" }],

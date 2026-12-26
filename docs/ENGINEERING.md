@@ -8,6 +8,7 @@
 
 ## Behavior
 
+- The interface supports Persian (default, unprefixed), English (`/en`) and Russian (`/ru`). The server selects the default from the browser-supplied IANA time zone stored in `vhouse-timezone`; explicit choices persist in `vhouse-locale`, URL prefixes win, and member content keeps its original language and direction. Page metadata and the web app manifest follow the selected locale.
 - Launch weeks run Saturday through Friday in Tehran.
 - Sessions use opaque tokens in HTTP-only cookies. The database stores token hashes and expires sessions. Passwords use salted scrypt.
 - Manual sign-ups remain pending until a short-lived email code is verified; only the code hash is stored. Resend delivers the code. Google and GitHub use server-side OAuth with state, PKCE and verified email claims; verified addresses may link to an existing account.
@@ -16,6 +17,7 @@
 - Images can carry a mobile, web, tablet or cover-art label. Image order still determines the card cover. Projects can also publish optional monthly estimates for users and revenue. Each entry uses a unique Gregorian year-month and its own currency. The public page shows the latest reported month and lets readers open the history. The additive `20261209000000_project_media_and_estimates` migration preserves untyped images and the older single revenue field.
 - Makers can edit their public display name and bio. Public profiles and project detail pages render on the server, include page metadata, and return HTTP 404 for unknown IDs.
 - Signed-in makers can post project feedback or reply to a discussion, help request, or build update. Reply lists fetch 30 at a time and can load older replies.
+- The [notification lifecycle](NOTIFICATIONS.md) uses typed, localized inbox events committed with their underlying actions, a quiet follow re-notification window and an explicit account-level notification language.
 - The API limits authentication attempts and other writes by trusted client IP. Its in-memory limit applies to one API process, so multiple replicas need a shared limiter. The readiness endpoint checks connectivity to the database.
 - The dashboard counts approximate unique browser-day views and outbound clicks in the last 30 Tehran calendar days. Votes count all-time votes. Clearing cookies, using multiple devices and missing JavaScript affect these numbers.
 

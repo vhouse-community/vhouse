@@ -5,8 +5,8 @@ import { resolve } from "node:path";
 const apiPackage = createRequire(resolve("apps/api/package.json"));
 const { Client, StreamableHTTPClientTransport } = apiPackage("@modelcontextprotocol/client") as typeof import("@modelcontextprotocol/client");
 
-export async function connect(request: APIRequestContext, baseURL: string) {
-  const response = await request.post("/api/agent/api-keys", { data: { name: "review-test" } });
+export async function connect(request: APIRequestContext, baseURL: string, allowAdmin = false) {
+  const response = await request.post("/api/agent/api-keys", { data: { name: "review-test", allowAdmin } });
   await expect(response).toBeOK();
   const { token, id } = await response.json();
   const client = new Client({ name: "review-test", version: "1.0" });

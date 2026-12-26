@@ -1,0 +1,11 @@
+# V-House MCP illustrative walkthrough
+
+The scene is an original, offline Three.js visualization of the V-House MCP setup journey. It uses simple thin silver laptop geometry, physically lit materials, an original canvas-textured desktop workspace with recognizable desktop menu bar, dock, distinct floating browser and coding-agent app windows, a moving pointer, and clearly labelled illustrative browser authorization. The Claude Code-style coding-agent tab is illustrative; it does not use or connect to Claude or imply endorsement. The miniature browser incorporates V-House’s existing brand mark and official MCP symbol; the large, simplified prompt card follows the actual app layout. The coding-agent illustration borrows only general terminal conventions (monospaced prompt, command, warm accent), with reference to [Claude Code quickstart](https://code.claude.com/docs/en/quickstart) and [agent view documentation](https://code.claude.com/docs/en/agent-view). No third-party screenshots, cloned assets, audio, or account information are included.
+
+Render with the repository's existing Three.js version (0.187.0), Playwright, and FFmpeg:
+
+```sh
+PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/path/to/chromium MCP_PREVIEW_DIR=/tmp/vhouse-walkthrough node scripts/mcp-walkthrough/render.mjs
+```
+
+This renders deterministic 960×600 frames at 12 fps through Three.js WebGL, then produces a silent, alpha-capable VP9 WebM, transparent WebP/PNG posters, and finite animated WebP fallback in apps/web/public. The GIF in the preview directory is an optional review artifact. The external canvas is transparent; the illustrated desktop wallpaper inside the display is retained. The site reveals VP9 video only after a decoded corner-pixel alpha check; otherwise, it plays the once-only animated WebP or falls back to PNG where WebP is unsupported. See [Chrome video alpha](https://developer.chrome.com/blog/alpha-transparency-in-chrome-video) and [WebKit WebP support](https://webkit.org/blog/11340/new-webkit-features-in-safari-14/). No client Three.js or WebGL is needed for the walkthrough. Three.js is MIT-licensed and already installed in the project; no Three.js runtime code is embedded into these media assets. The font is the existing Atkinson Hyperlegible Next (SIL Open Font License).

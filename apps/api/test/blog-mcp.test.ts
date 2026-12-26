@@ -37,7 +37,7 @@ test('Blog review over authenticated MCP', { timeout: 120000 }, async t => {
     return response.json();
   }
 
-  const { token } = await app.get(AgentApiKeys).create(reviewer.id, { name: 'review-client' });
+  const { token } = await app.get(AgentApiKeys).create(reviewer.id, { name: 'review-client',allowAdmin:true });
   const client = new Client({ name: 'blog-review-test', version: '1.0.0' });
   await client.connect(new StreamableHTTPClientTransport(new URL(base + '/mcp'), {
     requestInit: { headers: { Authorization: 'Bearer ' + token } },

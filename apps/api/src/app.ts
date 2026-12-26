@@ -5,7 +5,7 @@ import { DeploymentsService } from "./deployments/service";
 import { DeploymentConnections } from "./deployments/connections";
 import { HostingHttp } from "./deployments/http";
 import { HostingAdapters, RailwayAdapter, CloudflareAdapter } from "./deployments/providers";
-import { Controller, Get, Inject, Module, ServiceUnavailableException } from "@nestjs/common";
+import { Controller, Get, Inject, Logger, Module, ServiceUnavailableException } from "@nestjs/common";
 import { NestFactory } from "@nestjs/core";
 import { json, type Application, type NextFunction, type Request, type Response } from "express";
 import cookieParser from "cookie-parser";
@@ -19,13 +19,16 @@ import { DashboardController, ProjectsController } from "./projects";
 import { SetupsController } from "./setups";
 import { ToolsController } from "./tools";
 import { HubController } from "./hub";
+import { WebPushController } from "./web-push-controller";
+import { WebPushWorker } from "./web-push-worker";
+import { WebPushTransport } from "./web-push-transport";
 import { BlogDraftsController } from "./blog-drafts";
 import { BlogImageReadController, BlogImageUploadController } from "./blog-images";
 import { McpController, mountMcp } from "./mcp";
 import { AgentOAuth } from "./agent-oauth";
 import { AgentActions } from "./agent-actions";
 import { AgentApiKeys } from "./agent-api-keys";
-import { limitWrites } from "./write-limits";
+import { createMcpRateLimits, limitWrites } from "./write-limits";
 import { AdminController, AdminService } from "./admin";
 import { RbacService } from "./rbac";
 import { IntegrationsController, IntegrationsService } from "./integrations";
@@ -50,9 +53,9 @@ class HealthController {
 @Module({
   controllers: [
     BlogDraftsController, BlogImageReadController, BlogImageUploadController,
-    DeploymentsController, AdminController, ContentCoverController, IntegrationsController, McpController, HubController, AuthController, SocialAuthController, DashboardController, ProjectsController, MakersController, PostsController, SetupsController, AiDirectoryController, ToolsController, CatalogController, HealthController,
+    DeploymentsController, AdminController, ContentCoverController, IntegrationsController, McpController, HubController, WebPushController, AuthController, SocialAuthController, DashboardController, ProjectsController, MakersController, PostsController, SetupsController, AiDirectoryController, ToolsController, CatalogController, HealthController,
   ],
-  providers: [DeploymentRequests, DeploymentsService, DeploymentConnections, HostingHttp, HostingAdapters, RailwayAdapter, CloudflareAdapter, Auth, Database, AiCatalog, AgentOAuth, AgentActions, AgentApiKeys, RbacService, AdminService, IntegrationsService, ToolsSyncScheduler],
+  providers: [DeploymentRequests, DeploymentsService, DeploymentConnections, HostingHttp, HostingAdapters, RailwayAdapter, CloudflareAdapter, Auth, Database, AiCatalog, AgentOAuth, AgentActions, AgentApiKeys, RbacService, AdminService, IntegrationsService, ToolsSyncScheduler, WebPushTransport, WebPushWorker],
 })
 class AppModule {}
 
@@ -103,9 +106,42 @@ export async function createApp(logger: boolean = true) {
     }
     next();
   });
-  app.use(limitWrites());
+  const normalWrites = limitWrites();
+  const mcpRateLimits = createMcpRateLimits();
+  app.use((request: Request, response: Response, next: NextFunction) =>
+    /^\/mcp\/?$/i.test(request.path)
+      ? mcpRateLimits.preAuth(request, response, next)
+      : normalWrites(request, response, next));
   const projectBody = json({ limit: "4mb" });
+  // Avatar bytes can be 256KiB, or about 350KiB after base64. Nest defaults to 100KiB.
+  const profileBody = json({ limit: "512kb" });
+  const conversionBody = json({ limit: 4 * 1024 * 1024 + 1024 });
+  const profileAuth = app.get(Auth);
   app.use((request: Request, response: Response, next: NextFunction) => {
+    const profileSave = request.method === "PATCH" && /^\/auth\/me\/?$/i.test(request.path);
+    const avatarConvert = request.method === "POST" && /^\/auth\/me\/avatar\/prepare\/?$/i.test(request.path);
+    if (profileSave || avatarConvert) {
+      // Minimal operational telemetry for future upload failures; no body, URL
+      // query, filename, user identifier, IP address, or photo bytes.
+      response.once("finish", () => {
+        if (response.statusCode >= 400) {
+          const length = Number(request.get("content-length"));
+          const size = !Number.isFinite(length) ? "unknown" : length <= 100 * 1024 ? "≤100KiB" : length <= 512 * 1024 ? "≤512KiB" : ">512KiB";
+          Logger.warn(`operation=${profileSave ? "profile-save" : "photo-convert"} status=${response.statusCode} bodySize=${size}`, "ProfileMedia");
+        }
+      });
+    }
+    if (profileSave) return profileBody(request, response, next);
+    if (avatarConvert) {
+      // The larger source parser is reachable only with a valid member
+      // session. The controller verifies the session again before decoding.
+      void profileAuth.current(request).then(user => {
+        if (response.destroyed) return;
+        if (!user) response.status(401).json({ statusCode: 401, message: "برای ادامه وارد حساب شوید." });
+        else conversionBody(request, response, next);
+      }).catch(next);
+      return;
+    }
     const uploads = (request.method === "POST" && /^\/(projects|mcp|admin\/(articles|projects|posts|setups))\/?$/i.test(request.path))
       || (request.method === "POST" && /^\/me\/blog-images\/?$/i.test(request.path))
       || (request.method === "PATCH" && /^\/(projects|agent\/drafts|admin\/(articles|projects|posts|setups))\/[^/]+\/?$/i.test(request.path));
@@ -115,6 +151,6 @@ export async function createApp(logger: boolean = true) {
   });
 
   await app.get(AgentOAuth).mount(express);
-  mountMcp(express, app.get(AgentOAuth), app.get(AgentActions), app.get(Database), app.get(AgentApiKeys), app.get(RbacService), app.get(AdminService), app.get(DeploymentsService), app.get(DeploymentConnections));
+  mountMcp(express, app.get(AgentOAuth), app.get(AgentActions), app.get(Database), app.get(AgentApiKeys), app.get(RbacService), app.get(AdminService), app.get(DeploymentsService), app.get(DeploymentConnections), mcpRateLimits.authenticated);
   return app;
 }

@@ -4,21 +4,24 @@ import { ArticlePage } from '../../../components/hub/hub';
 import { ArticleBody } from '../../../components/hub/article-body';
 import { Page } from '../../../components/feature/shared';
 import { getBlogArticle } from '../../../lib/public-pages';
-import { getTranslator } from '../../../lib/locale-server';
+import { getLocale, getTranslator } from '../../../lib/locale-server';
 import { siteUrl } from '../../../lib/site';
-import { textDirection } from '../../../lib/text-direction';
+import { textLanguage } from '../../../lib/text-direction';
 
 type Props = { params: Promise<{ slug: string }> };
-const articleUrl = (slug: string) => siteUrl(`/blog/${encodeURIComponent(slug)}`);
+import { openGraphLocale, type Locale } from "../../../lib/locale";
+import { localePath } from "../../../lib/locale-path";
+const articleUrl = (slug: string, locale: Locale) => siteUrl(localePath(`/blog/${encodeURIComponent(slug)}`, locale));
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const article = await getBlogArticle((await params).slug);
   if (!article?.published || article.kind !== 'blog') return { robots: { index: false } };
-  const url = articleUrl(article.slug);
+  const locale = await getLocale();
+  const url = articleUrl(article.slug, locale);
   return {
     title: article.title, description: article.summary,
     alternates: { canonical: url },
-    openGraph: { type: 'article', title: article.title, description: article.summary, url,
+    openGraph: { type: 'article', title: article.title, description: article.summary, url, locale: openGraphLocale(locale),
       publishedTime: article.publishedAt ?? article.createdAt, modifiedTime: article.updatedAt },
     twitter: { card: 'summary', title: article.title, description: article.summary },
   };
@@ -32,12 +35,14 @@ export default async function BlogPost({ params }: Props) {
     return <ArticlePage slug={slug} />;
   }
   const t = await getTranslator();
+  const locale = await getLocale();
+  const url = articleUrl(article.slug, locale);
   const schema = {
     '@context': 'https://schema.org', '@type': 'BlogPosting',
-    headline: article.title, description: article.summary, url: articleUrl(article.slug),
-    mainEntityOfPage: articleUrl(article.slug),
+    headline: article.title, description: article.summary, url,
+    mainEntityOfPage: url,
     datePublished: article.publishedAt ?? article.createdAt, dateModified: article.updatedAt,
-    inLanguage: textDirection(article.body) === 'rtl' ? 'fa' : 'en',
+    inLanguage: textLanguage(article.body) ?? 'en',
     ...(article.author ? { author: { '@type': 'Person', name: article.author.name } } : {}),
   };
   return <Page narrow title={article.title} description={<span dir="auto">{article.summary}</span>}>

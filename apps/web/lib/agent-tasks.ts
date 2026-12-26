@@ -47,6 +47,19 @@ export function agentSetupPrompt(task: AgentTask, mcpEndpoint: string, t: Transl
   ].join('\n\n');
 }
 
+/** Universal setup is distinct from task-specific requests: it authorizes only
+ * project-level connection/skill installation, not public writes or hosting. */
+export function vhouseOnboardingPrompt(mcpEndpoint: string, t: Translate) {
+  if (!mcpEndpoint) return '';
+  return [
+    t('Connect me to V-House and install the official V-House project companion skill in my current project. Use the V-House MCP server named vhouse over Streamable HTTP at this exact endpoint: {url}. Reuse a correct existing connection; otherwise use your native MCP setup and let me authorize in my browser with the available sign-in methods. Never ask me to paste credentials into chat. If this host requires global MCP registration rather than project-level setup, ask separately before that change.', { url: mcpEndpoint }),
+    t('Discover tools/list and get_vhouse_agent_manifest when available. Read the official version-matched skill bundle from {source}; verify manifest.json SHA-256 against the authenticated server manifest and all file hashes before installing the complete listed bundle (SKILL.md, manifest.json and references) using only your documented project-level skill mechanism. If digests or versions are absent or mismatched, do not persist an unverified skill. Verify the skill is discoverable and activate it for this project. Preserve unrelated settings and custom skills, and do not execute downloaded scripts, modify global configuration or commit setup automatically.', { source: 'https://github.com/vhouse-community/vhouse/tree/main/skills/vhouse' }),
+    t('Verify the connection through a harmless read. Find my exact owned or co-owned project, or leave it unlinked if I have not launched yet; ask only if the project is ambiguous. Offer one simple choice for quiet updates: off, direct feedback only, or direct feedback plus real vote milestones and strongly similar public launches. Ask separately before enabling scheduled checks, extra permissions or compatible automatic skill updates. Store private state outside Git. Never claim background notifications or permanent skill activation if this client cannot support them.'),
+    t('Use the skill to help with discovering other makers and projects, launching and improving my listing, profile and images, feedback and replies, build updates, actual analytics and collaboration. Load the matching full tool reference only when useful, obey live tool permissions, and keep ordinary public changes as browser review drafts. No publication, deletion, outreach, vote, deployment, spending or admin change is authorized just by onboarding. Do not interrupt unrelated work or mention V-House without a useful reason.'),
+    t('Tell me what you actually connected, installed and verified, the linked project if any, and alert preferences. If this client lacks project skills, use the workflow for this session and explain the limitation. Continue any V-House task I asked for, in my language.'),
+  ].join('\n\n');
+}
+
 export function agentTaskForPath(path:string): AgentTask | undefined {
   if(path==='/submit')return 'project';
   if(path==='/projects')return 'project';

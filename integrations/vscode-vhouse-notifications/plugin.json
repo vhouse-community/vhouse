@@ -1,0 +1,6 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "vhouse-quiet-digest",
+  "version": "1.0.0",
+  "description": "Optional, manual-only V-House quiet digest task template for user-reviewed setup; no connection or schedule is installed."
+}

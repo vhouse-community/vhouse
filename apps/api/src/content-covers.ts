@@ -6,6 +6,7 @@ import { z } from "zod";
 import { Database } from "./database";
 import { RbacService } from "./rbac";
 import { newProjectImage, read } from "./validation";
+import { sanitizeUploadedImage } from "./media-validation";
 
 const coverKind = z.enum(["tools", "articles"]);
 
@@ -32,7 +33,8 @@ export class ContentCoverController {
   async put(@Param("kind") rawKind: string, @Param("id") id: string, @Body() input: unknown, @Req() req: Request) {
     const kind = read(coverKind, rawKind);
     await this.rbac.requireAdmin(req, kind === "tools" ? "tools.moderate" : "articles.update");
-    const { data: { data, mimeType } } = read(newProjectImage, input);
+    const { data: image } = read(newProjectImage, input);
+    const { data, mimeType } = await sanitizeUploadedImage(image);
     const parent = kind === "tools"
       ? await this.db.tool.findUnique({ where: { id }, select: { id: true } })
       : await this.db.article.findUnique({ where: { id }, select: { id: true } });

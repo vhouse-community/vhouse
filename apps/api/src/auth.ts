@@ -9,6 +9,7 @@ import {
   cookieOptions, hashPassword, newToken, readToken, sessionCookie, sessionDuration, tokenHash, verifyPassword,
 } from "./identity";
 import { availability, avatarImage, publicContact, credentials, read, registration, aiStack } from "./validation";
+import { normalizeProfilePhoto, sanitizeUploadedImage } from "./media-validation";
 import { newVerificationCode, sendVerificationEmail, verificationCodeHash, verifyCodeHash } from "./verification-email";
 import { RbacService } from "./rbac";
 
@@ -282,22 +283,45 @@ export class AuthController {
     });
   }
 
+  // Private, authenticated, stateless conversion for raster formats a browser
+  // cannot decode locally. Only the normalized preview is returned.
+  @Post("me/avatar/prepare")
+  @HttpCode(200)
+  async prepareProfilePhoto(@Body() body: unknown, @Req() request: Request) {
+    await this.auth.require(request);
+    const { data } = read(z.object({ data: z.base64().max(4 * 1024 * 1024) }), body);
+    const photo = await normalizeProfilePhoto(Buffer.from(data, "base64"));
+    return { data: photo.toString("base64") };
+  }
+
   @Patch("me")
   async updateMe(@Body() body: unknown, @Req() request: Request) {
-    const { id } = await this.auth.require(request);
+    const { id, handle } = await this.auth.require(request);
+    // A form that was opened before the signed-in account changed must not
+    // overwrite the new member. Existing API/MCP callers can omit this hint.
+    const expectedHandle = request.method === "PATCH"
+      ? read(z.object({ expectedHandle: registration.shape.handle.optional() }), body).expectedHandle
+      : undefined;
+    if (expectedHandle !== undefined && expectedHandle !== handle) {
+      throw new ConflictException("Your signed-in account or username changed. Reload your profile before saving.");
+    }
     const { avatar, ...fields } = read(profileUpdate, body);
+    const safeAvatar = avatar ? await sanitizeUploadedImage(avatar, "avatar") : avatar;
     try {
       return await this.database.user.update({
-        where: { id },
+        where: { id, ...(expectedHandle !== undefined ? { handle: expectedHandle } : {}) },
         data: {
           ...fields,
-          ...(avatar === undefined ? {} : avatar === null
-            ? { avatarData: null, avatarMimeType: null }
-            : { avatarData: avatar.data, avatarMimeType: avatar.mimeType }),
+          ...(safeAvatar === undefined ? {} : safeAvatar === null
+            ? { avatarData: null, avatarMimeType: null, avatarImportDisabled: true }
+            : { avatarData: safeAvatar.data, avatarMimeType: safeAvatar.mimeType }),
         },
         select: makerSelect,
       });
     } catch (error) {
+      if (expectedHandle !== undefined && error instanceof Error && "code" in error && error.code === "P2025") {
+        throw new ConflictException("Your signed-in account or username changed. Reload your profile before saving.");
+      }
       if (!isConflict(error)) throw error;
       throw new ConflictException("این نام کاربری قبلاً استفاده شده است.");
     }

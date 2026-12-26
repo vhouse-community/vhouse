@@ -11,7 +11,7 @@ type InstallEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{
 
 const storageKey = "vhouse:install-shown";
 // Do not interrupt sign-in, publishing or the offline screen.
-const quietRoutes = ["/explore", "/login", "/register", "/submit", "/offline", "/mcp/"];
+const quietRoutes = ["/explore", "/login", "/register", "/submit", "/offline", "/notifications", "/mcp/"];
 
 function standalone() {
   return window.matchMedia("(display-mode: standalone)").matches || (navigator as Navigator & { standalone?: boolean }).standalone === true;

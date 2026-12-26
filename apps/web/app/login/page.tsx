@@ -1,7 +1,8 @@
-import { getTranslator } from "../../lib/locale-server";
+import { getLocale, getTranslator } from "../../lib/locale-server";
 import type { Metadata } from "next";
 import Image from "next/image";
 import { AuthForm } from "../../components/feature/auth-form";
+import { isMcpInteractionDestination, mcpAuthTranslator } from "../../lib/mcp-auth";
 import styles from "./login.module.css";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -10,14 +11,17 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function LoginPage({ searchParams }: { searchParams: Promise<{ next?: string | string[]; oauthError?: string | string[] }> }) {
-  const t = await getTranslator();
+  const baseTranslator = await getTranslator();
   const { next, oauthError } = await searchParams;
+  const mcp = isMcpInteractionDestination(next);
+  const language = await getLocale();
+  const t = mcp ? mcpAuthTranslator(language) : baseTranslator;
   return (
     <div className={styles.layout}>
-      <section className={styles.panel} aria-labelledby="login-title">
+      <section className={styles.panel} aria-labelledby="login-title" lang={mcp ? language : undefined} dir={mcp ? (language === "fa" ? "rtl" : "ltr") : undefined}>
         <div className={styles.content}>
-          <h1 id="login-title" className={styles.heading}>{t("Sign in or sign up")}</h1>
-          <p className={styles.lead}>{t("Choose how you want to continue to vhouse.")}</p>
+          <h1 id="login-title" className={styles.heading}>{t(mcp ? "Connect your AI to V-House" : "Sign in or sign up")}</h1>
+          <p className={styles.lead}>{t(mcp ? "Choose a sign-in method. If you are new to V-House, GitHub or Google can create your account. Next, review access and return to your AI." : "Choose how you want to continue to vhouse.")}</p>
           <AuthForm next={typeof next === "string" ? next : ""} oauthError={typeof oauthError === "string" ? oauthError : undefined} />
         </div>
       </section>

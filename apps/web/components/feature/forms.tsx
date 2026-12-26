@@ -209,14 +209,15 @@ export function Submit({ edit, shared }: { edit: string; shared?: SharedProject 
   const destination = edit ? `/submit?edit=${encodeURIComponent(edit)}` : "/submit";
   const loginHref = `/login?next=${encodeURIComponent(destination)}`;
 
+  // New visitors see why they are asked to sign in instead of being sent away silently. Edits still redirect.
   useEffect(() => {
-    if (session.data === null) router.replace(loginHref);
-  }, [session.data, loginHref, router]);
+    if (session.data === null && edit) router.replace(loginHref);
+  }, [session.data, loginHref, router, edit]);
 
   return (
     <Page wide agentTask={edit ? "project_update" : "project"} title={edit ? t("Edit product") : t("List a product")} description={edit ? undefined : t("Share an idea, show what you are building, or launch a product.")}>
       {edit && <Back href="/profile">{t("Back to profile")}</Back>}
-      {session.error ? <Status error>{t("Could not load your account. Refresh the page.")}</Status> : session.data === undefined || session.data === null ? <Status>{t("Checking your account…")}</Status> : edit ? <EditProject slug={edit} maker={session.data} /> : <ProjectFields shared={shared} currentHandle={session.data.handle} />}
+      {session.error ? <Status error>{t("Could not load your account. Refresh the page.")}</Status> : session.data === null && !edit ? <section><p>{t("Sign in to list a product. You will come back to this page.")}</p><Link className="button primary" href={loginHref}>{t("Sign in to continue")}</Link></section> : session.data === undefined || session.data === null ? <Status>{t("Checking your account…")}</Status> : edit ? <EditProject slug={edit} maker={session.data} /> : <ProjectFields shared={shared} currentHandle={session.data.handle} />}
     </Page>
   );
 }

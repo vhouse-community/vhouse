@@ -105,14 +105,14 @@ export const numeric = (value: unknown) => (typeof value === "number" && Number.
 export const strings = (value: unknown) => (Array.isArray(value) ? value.filter((item): item is string => typeof item === "string" && item !== "") : []);
 
 export function directoryFormats(locale: Locale) {
-  const tag = locale === "fa" ? "fa-IR" : "en-US";
+  const tag = locale === "fa" ? "fa-IR" : locale === "ru" ? "ru-RU" : "en-US";
   const number = new Intl.NumberFormat(tag, { maximumFractionDigits: 2 });
   // Token counts and prices are technical values, so they stay in Latin digits in both languages.
   const compact = new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 });
   const dollars = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", minimumFractionDigits: 0, maximumFractionDigits: 3 });
   const day = new Intl.DateTimeFormat(tag, { year: "numeric", month: "short", day: "numeric", timeZone: "Asia/Tehran" });
   // Rankings follow Gregorian months, so the calendar is fixed even in Persian.
-  const month = new Intl.DateTimeFormat(locale === "fa" ? "fa-IR-u-ca-gregory" : "en-US", { year: "numeric", month: "long", timeZone: "UTC" });
+  const month = new Intl.DateTimeFormat(locale === "fa" ? "fa-IR-u-ca-gregory" : locale === "ru" ? "ru-RU" : "en-US", { year: "numeric", month: "long", timeZone: "UTC" });
   const relative = new Intl.RelativeTimeFormat(tag, { numeric: "auto" });
   return {
     number: (value: number) => number.format(value),

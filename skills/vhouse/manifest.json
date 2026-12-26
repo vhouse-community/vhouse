@@ -1,0 +1,75 @@
+{
+  "name": "vhouse",
+  "version": "5",
+  "skill": "SKILL.md",
+  "server": {
+    "url": "https://vhouse.org/api/mcp",
+    "transport": "streamable-http",
+    "capabilitiesTool": "get_vhouse_agent_manifest",
+    "discovery": "tools/list"
+  },
+  "signals": {
+    "mode": "pull",
+    "requiresExplicitOptInForProactiveChecks": true,
+    "optionalInboxScope": "vhouse:inbox",
+    "requiresExplicitOptInForInbox": true,
+    "hostSchedulingRequiredForBackground": true,
+    "state": "Private host cursor scoped by account/project/selected options",
+    "automaticallySendsMessages": false,
+    "hostNotificationSetup": {
+      "version": "1",
+      "mode": "host-managed-opt-in-pull",
+      "defaultEnabled": false,
+      "createsSchedule": false,
+      "reference": "references/host-notifications.md",
+      "allowedReadTools": [
+        "get_vhouse_agent_manifest",
+        "read_my_profile",
+        "read_my_project",
+        "read_project_signals",
+        "read_discussion"
+      ],
+      "requiresPrivatePersistentState": true,
+      "requiresEnforcedReadOnlyToolSelection": true,
+      "requiresPrivateDelivery": true,
+      "requiresExplicitUsageBudget": true,
+      "requiresExplicitScheduleConsent": true,
+      "supportsServerPush": false,
+      "maxPagesPerRun": 3,
+      "pageLimit": 10,
+      "maxDigestsPerRun": 1,
+      "fallback": "on-demand-or-consented-active-project-checkpoints"
+    }
+  },
+  "installation": "User-authorized project-native installation, verify discovery/activation, private project binding. No scripts, hooks, secrets, automatic scopes or global settings.",
+  "updates": {
+    "server": "remote stable endpoint; discover actual tools on version change",
+    "skill": "compare manifest version; host-native compatible updates require user opt-in; no silent permission expansion"
+  },
+  "requires": {
+    "mcpServer": "2.3.0",
+    "fallback": "Discover legacy tools if server manifest unavailable; no unsupported capabilities."
+  },
+  "bundle": [
+    "SKILL.md",
+    "manifest.json",
+    "references/installation.md",
+    "references/workflows.md",
+    "references/signals.md",
+    "references/host-notifications.md",
+    "references/tools-member.md",
+    "references/tools-deployment.md",
+    "references/tools-admin.md"
+  ],
+  "source": "https://github.com/vhouse-community/vhouse/tree/main/skills/vhouse",
+  "filesSha256": {
+    "SKILL.md": "9a24f2e29f93acd2267b12e0ea32ee4eab264e04aa30080c739927c2e3f1ff92",
+    "references/installation.md": "47e8d627ba767bafe91185d9b11b94efa65ff49041e78b30ca2fe47260724b57",
+    "references/workflows.md": "4641cff1f4599fd00785caec6e97f9a7b218bb081f73b500d9ab578e7f41a1f4",
+    "references/signals.md": "e6ccff468a82fe52b3d217abcb216dbe97ca46697c8b3453531b4dd290ca5789",
+    "references/host-notifications.md": "1ef4fe1e6332c0d00af31ad39cf71b1350f943f76f5fa0a4edad8ec1f81fa15a",
+    "references/tools-member.md": "0203abae791c1b050a2a6ce5651723d547ead62615175da787d63398b49050ff",
+    "references/tools-deployment.md": "2c091eccb056d4f0565326f7cf7349279e4617f297e3bcef22dfebc607f1ea31",
+    "references/tools-admin.md": "956aa3b4caa0fdf41bff3fd0fc61839796a200d77c7717b73c8e01c3f290e9d4"
+  }
+}

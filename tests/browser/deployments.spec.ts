@@ -168,7 +168,7 @@ test('a project without a website can continue to its own deployment after savin
 
 test('MCP preview and deployment handoff use the same authorized endpoint', async ({ page, context }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
-  const resource = 'https://maker.example.test/api/mcp';
+  const resource = 'https://vhouse.org/api/mcp';
   await page.route('**/.well-known/oauth-protected-resource/api/mcp', route => route.fulfill({ json: { resource } }));
   await page.goto('/en/mcp?task=deployment');
   const card = page.locator('article[data-task="deployment"]');

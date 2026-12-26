@@ -1,4 +1,5 @@
 import { entries, paths } from "../lib/collections";
+import { localePath } from "../lib/locale-path";
 import type { MetadataRoute } from "next";
 import { setupExamples } from "../lib/setup-examples";
 import { articlePath, publicContent, publicTools, siteUrl, staticRoutes } from "../lib/site";
@@ -12,7 +13,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const tools = await publicTools();
   const now = new Date();
   const existing = new Set([...projects.map(p => "/projects/" + p.slug), ...makers.map(m => "/builders/" + m.handle), ...tools.map(t => "/tools/" + t.slug)]);
-  return [
+  const records: MetadataRoute.Sitemap = [
     ...paths.filter(path => !existing.has(path) && entries(path, projects, tools, makers).length)
       .map(path => ({ url: siteUrl(path), changeFrequency: "daily" as const, priority: 0.75 })),
     ...staticRoutes.map(({ path, priority, changeFrequency }) => ({ url: siteUrl(path), lastModified: now, changeFrequency, priority })),
@@ -38,4 +39,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       url: siteUrl(`/tools/${encodeURIComponent(tool.slug)}`), lastModified: date(tool.createdAt), changeFrequency: "weekly" as const, priority: 0.5,
     })),
   ];
+  return records.map(record => {
+    const path = new URL(record.url).pathname;
+    return { ...record, alternates: { languages: { fa: record.url, en: siteUrl(localePath(path, "en")), ru: siteUrl(localePath(path, "ru")), "x-default": record.url } } };
+  });
 }

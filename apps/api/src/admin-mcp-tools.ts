@@ -770,7 +770,7 @@ export function registerAdminMcpTools(
       {
         description: `[Admin · ${spec.domain}] ${spec.description}`,
         inputSchema: spec.inputSchema,
-        scopeChallenge: requireScopes("vhouse:manage"),
+        scopeChallenge: requireScopes("vhouse:manage","vhouse:admin"),
         annotations: spec.annotations,
       },
       async (rawArgs) =>

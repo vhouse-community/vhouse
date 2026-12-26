@@ -1,12 +1,14 @@
 "use client";
 
 import { track } from "../../lib/product-events";
+import { clearLocalNoticeVisuals } from "../../lib/device-notifications";
 
 import { useEffect, useState, type FormEvent } from "react";
 import { PlugsConnectedIcon } from "@phosphor-icons/react";
 import { ArrowLeft, Eye, EyeOff, LogIn, Mail, MailCheck, UserRoundPlus } from "lucide-react";
 import Link from "../ui/locale-link";
 import { useLocale, useTranslator } from "../ui/locale-provider";
+import { isMcpInteractionDestination, mcpAuthTranslator } from "../../lib/mcp-auth";
 import { localePath } from "../../lib/locale-path";
 import { useRouter } from "../../lib/locale-navigation";
 import { api, ApiError } from "../../lib/api";
@@ -52,9 +54,11 @@ const oauthErrors: Record<string, string> = {
 };
 
 export function AuthForm({ next, oauthError }: { next: string; oauthError?: string }) {
-  const t = useTranslator();
-  const router = useRouter();
+  const baseTranslator = useTranslator();
+  const mcp = isMcpInteractionDestination(next);
   const locale = useLocale();
+  const t = mcp ? mcpAuthTranslator(locale) : baseTranslator;
+  const router = useRouter();
   const [stage, setStage] = useState<AuthStage>({ step: "methods" });
   const [pending, setPending] = useState(false);
   const [failure, setFailure] = useState("");
@@ -63,7 +67,8 @@ export function AuthForm({ next, oauthError }: { next: string; oauthError?: stri
   const [showPassword, setShowPassword] = useState(false);
   const [resendSeconds, setResendSeconds] = useState(0);
   const [lastMethod, setLastMethod] = useState<AuthMethod>();
-  const providers = useResource<{ google: boolean; github: boolean }>("/auth/providers");
+  const [providerAttempt, setProviderAttempt] = useState(0);
+  const providers = useResource<{ google: boolean; github: boolean }>("/auth/providers", providerAttempt);
 
   useEffect(() => {
     if (resendSeconds <= 0) return;
@@ -90,9 +95,10 @@ export function AuthForm({ next, oauthError }: { next: string; oauthError?: stri
   function finishSignIn(method: AuthMethod) {
     track(stage.step === "verify" ? "sign_up" : "login", { method });
     rememberAuthMethod(method);
+    void clearLocalNoticeVisuals();
     window.dispatchEvent(new CustomEvent("vhouse:session"));
     const destination = safeDestination(next);
-    if (destination.startsWith("/api/oauth/interaction/")) {
+    if (isMcpInteractionDestination(destination)) {
       window.location.replace(destination);
       return;
     }
@@ -165,6 +171,7 @@ export function AuthForm({ next, oauthError }: { next: string; oauthError?: stri
   function startOAuth(provider: "google" | "github") {
     rememberAuthMethod(provider);
     const query = new URLSearchParams({ next: localePath(safeDestination(next), locale) });
+    if (mcp) query.set("mcpLang", locale);
     window.location.assign(`/api/auth/oauth/${provider}?${query.toString()}`);
   }
 
@@ -180,11 +187,11 @@ export function AuthForm({ next, oauthError }: { next: string; oauthError?: stri
     return (
       <div className={authStyles.methods}>
         <div className={authStyles.methodButtons}>
-          <Link className={`${authStyles.methodButton} ${authStyles.aiButton}`} href="/mcp">
+          {!mcp && <Link className={`${authStyles.methodButton} ${authStyles.aiButton}`} href="/mcp">
             <PlugsConnectedIcon size={20} aria-hidden />
             <span>{t("Continue with AI")}</span>
             <span className={authStyles.methodTag}>MCP</span>
-          </Link>
+          </Link>}
           <button className={authStyles.methodButton} type="button" onClick={() => go({ step: "emailChoice" })}>
             <Mail size={19} aria-hidden />
             <span>{t("Continue with email")}</span>
@@ -213,6 +220,9 @@ export function AuthForm({ next, oauthError }: { next: string; oauthError?: stri
             {lastUsed("google")}
           </button>
         </div>
+        {mcp && <p className={authStyles.stepCopy}>{t("Sign in securely here, not in your AI chat.")}</p>}
+        {mcp && !providers.data && !providers.error && <p role="status">{t("Checking available sign-in methods…")}</p>}
+        {mcp && Boolean(providers.error) && <Status error>{t("Could not check social sign-in. You can continue with email or try again.")} <button className={authStyles.textButton} type="button" onClick={() => setProviderAttempt(v => v + 1)}>{t("Try again")}</button></Status>}
         {oauthFailure && <Status error>{oauthFailure}</Status>}
       </div>
     );
