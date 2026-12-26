@@ -1,4 +1,5 @@
 "use client";
+import { clearLocalNoticeVisuals } from "../../lib/device-notifications";
 
 import { useTranslator } from "../ui/locale-provider";
 import { ArrowUpRight, Bookmark, ChevronRight, CircleHelp, LayoutDashboard, MessageSquare, Pencil, Plus, Rocket, UserRound } from "lucide-react";
@@ -24,6 +25,7 @@ export function ProfileHub({ writing }: { writing: boolean }) {
     setLogoutFailed(false);
     try {
       await api("/auth/logout", { method: "POST" });
+      void clearLocalNoticeVisuals();
       window.dispatchEvent(new CustomEvent("vhouse:session"));
       router.replace("/");
     } catch {

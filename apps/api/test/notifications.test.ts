@@ -194,6 +194,7 @@ test('notification parity, stable event keys, privacy, and explicit account loca
   assert.equal((await request('/hub/notifications/page?before=!invalid','GET',undefined,maker)).status,400);
   assert.equal((await request('/hub/notifications/page?accountId='+makerId,'GET',undefined,stranger)).status,409);
   assert.equal((await request('/hub/notifications/unread-count?handle=notification-maker','GET',undefined,stranger)).status,409);
+  assert.equal((await request('/hub/notifications/unread-count?accountId='+makerId,'GET',undefined,stranger)).status,409);
   const {unreadCount}=await (await request('/hub/notifications/unread-count','GET',undefined,maker)).json();
   assert.equal(unreadCount,refreshedPage.unreadCount);
   const oneRead=await (await request('/hub/notifications/'+newArrival.id,'PATCH',{accountId:makerId},maker)).json();

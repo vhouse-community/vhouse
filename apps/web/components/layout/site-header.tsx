@@ -1,5 +1,6 @@
 "use client";
 
+import { clearLocalNoticeVisuals } from "../../lib/device-notifications";
 import { useTranslator } from "../ui/locale-provider";
 import { Menu, Plus, Search, UserRound } from "lucide-react";
 import Image from "next/image";
@@ -55,6 +56,7 @@ export function SiteHeader({ writing }: { writing: boolean }) {
     if (authEvent) {
       document.cookie = "vh_auth_event=; Path=/; Max-Age=0; SameSite=Lax";
       track(authEvent[1] === "sign_up" ? "sign_up" : "login", { method: authEvent[2] });
+      void clearLocalNoticeVisuals();
     }
     let request = 0;
     async function refresh() {

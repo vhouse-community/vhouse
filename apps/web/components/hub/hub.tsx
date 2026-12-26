@@ -1,5 +1,6 @@
 "use client";
 import { ArticleBody, PlainArticle } from './article-reader';
+import { DeviceNotifications } from './device-notifications';
 import Link from "../ui/locale-link";
 import { usePathname } from "../../lib/locale-navigation";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
@@ -154,7 +155,37 @@ function NotificationInbox({accountId}:{accountId:string}) {
  const rows=[...(state.data?.items??[]),...(prior?.items??[])];
  const items=[...new Map(rows.map(n=>[n.id,{...n,read:n.read||readIds.has(n.id)}] as const)).values()];
  const cursor=prior?prior.nextCursor:state.data?.nextCursor;
+ const focused=useRef<string|null>(null);
+ useEffect(()=>{
+  function focusNotice(){
+   const target=window.location.hash.slice(1);
+   if(!/^notification-[A-Za-z0-9_-]{1,120}$/.test(target)||focused.current===target)return;
+   const notice=document.getElementById(target);
+   if(notice){focused.current=target;notice.scrollIntoView({block:'center'});}
+  }
+  focusNotice();
+  window.addEventListener('hashchange',focusNotice);
+  return ()=>window.removeEventListener('hashchange',focusNotice);
+ },[state.data,older]);
+
  const unread=count??state.data?.unreadCount??0;
+ useEffect(()=>{
+  const controller=new AbortController();
+  let request=0;
+  function incoming(){
+   if(document.hidden||pending.current)return;
+   if(!prior){refresh();return;}
+   // Preserve the loaded older page but update its authoritative unread
+   // count when new activity arrives. Account/generation guards still apply.
+   const requested=generation.current, latest=++request;
+   void api<{unreadCount:number}>('/hub/notifications/unread-count?accountId='+enc(accountId),{signal:controller.signal})
+    .then(result=>{if(!controller.signal.aborted&&latest===request&&requested===generation.current&&!pending.current)setCount(result.unreadCount);})
+    .catch(()=>undefined);
+  }
+  window.addEventListener('vhouse:notification-incoming',incoming);
+  return ()=>{controller.abort();window.removeEventListener('vhouse:notification-incoming',incoming);};
+ },[prior,accountId]);
+
  function refresh(){generation.current++;setOlder(null);setReadIds(new Set());setCount(null);setV(x=>x+1);}
  async function loadOlder(){
   if(!cursor)return;
@@ -174,7 +205,10 @@ function NotificationInbox({accountId}:{accountId:string}) {
   } finally {pending.current=false;setBusy(false);}
  }
  return <>
-  <NotificationLanguage accountId={accountId} refresh={v} onSaved={refresh}/>
+  <div className={s.stack}>
+   <NotificationLanguage accountId={accountId} refresh={v} onSaved={refresh}/>
+   <DeviceNotifications accountId={accountId} refresh={v}/>
+  </div>
   {state.data&&<div className={s.actions}><strong>{t('Unread notifications: {count}',{count:formats.formatNumber(unread)})}</strong>
    {unread>0&&<Action label="Mark all as read" disabled={busy} run={()=>markRead('all')}/>}
    <Action label="Refresh notifications" disabled={busy} run={async()=>refresh()}/>
