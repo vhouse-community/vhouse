@@ -9,13 +9,18 @@ scenario=success
 docker() {
   printf '%s\n' "$*" >> "$tmp/commands"
   case "$1 $2" in
-    "info --format") printf '/tmp\n';;
+    "info --format")
+      if [[ $3 == *OSType* ]]; then
+        [[ $scenario == wrong-host ]] && printf 'linux/aarch64\n' || printf 'linux/x86_64\n'
+      else printf '/tmp\n'; fi;;
     "pull $release_registry:"*)
       [[ $scenario != pull-fails || $2 != *:api-* ]];;
     "image inspect")
       if [[ $3 == postgres:16-alpine ]]; then return 0; fi
       service=${5#*:}; service=${service%%-*}
-      if [[ $4 == *RepoDigests* ]]; then
+      if [[ $4 == *Architecture* ]]; then
+        [[ $scenario == wrong-image ]] && printf 'linux/arm64\n' || printf 'linux/amd64\n'
+      elif [[ $4 == *RepoDigests* ]]; then
         printf '%s@sha256:%s\n' "$release_registry" "$hash"
       elif [[ $scenario == wrong-label && $service == api ]]; then
         printf 'wrong vhouse-api\n'
@@ -39,7 +44,7 @@ for service in migrate api web admin; do
   grep -Fx "pull $release_registry:$service-$revision" "$tmp/commands"
 done
 [[ $(grep -Fc "image: $release_registry@sha256:$hash" "$tmp/override.yml") == 4 ]]
-for scenario in low-disk pull-fails wrong-label; do
+for scenario in low-disk pull-fails wrong-label wrong-host wrong-image; do
   if prepare_release_images "$revision" "$tmp/$scenario.yml"; then
     echo "Expected failure: $scenario" >&2
     exit 1
@@ -47,7 +52,9 @@ for scenario in low-disk pull-fails wrong-label; do
   [[ ! -s "$tmp/$scenario.yml" ]]
 done
 # Regression: release only uses the prepared digests, never builds on the host.
-grep -Fq 'up -d --no-build --pull never' deploy/release.sh
+grep -Fq 'up -d --no-deps --no-build --pull never' deploy/release.sh
+grep -Fq 'up --no-deps --no-build --pull never --exit-code-from migrate migrate' deploy/release.sh
+grep -Fq 'Production PostgreSQL is not ready; refusing an unbacked release.' deploy/release.sh
 if grep -Fq 'build migrate api web admin' deploy/release.sh; then
   echo 'Production must not build locally.' >&2
   exit 1

@@ -58,6 +58,7 @@ jobs:
         with:
           persist-credentials: false
       - run: bash deploy/build-release-images.sh check
+      - run: bash tests/deploy-compose-smoke.sh
 
   publish-release-images:
     needs: verify
