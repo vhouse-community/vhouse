@@ -10,6 +10,8 @@ import { Database, makerSelect } from './database';
 import { RbacService } from './rbac';
 import { read } from './validation';
 import { tehranDay } from './time';
+import { sessionCookie } from './identity';
+import { deviceBadgeEnabled } from './web-push-config';
 import { changeFollow, notificationInboxSelect, notificationLanguage, notificationLocale, notifyReply, recordNotification, notificationBefore, nextNotificationCursor, presentNotification } from './notifications';
 
 const short = z.string().trim().min(2).max(160);
@@ -220,10 +222,15 @@ export class HubController {
       nextCursor: rows.length > limit ? nextNotificationCursor(items[items.length - 1]) : null, unreadCount };
   }
   @Get('notifications/unread-count')
-  async notificationUnreadCount(@Req() req: Request, @Query('handle') expected?: string) {
+  async notificationUnreadCount(@Req() req: Request, @Query('handle') expected?: string, @Query('accountId') accountId?: string) {
     const u = await this.auth.require(req);
     this.checkNotificationAccount(u.handle, expected);
-    return { unreadCount: await this.db.notification.count({ where: { userId: u.id, read: false } }) };
+    this.checkNotificationAccount(u.id, accountId);
+    const [unreadCount, badgeEnabled] = await Promise.all([
+      this.db.notification.count({ where: { userId: u.id, read: false } }),
+      deviceBadgeEnabled(this.db, req.cookies?.[sessionCookie], u.id),
+    ]);
+    return { unreadCount, badgeEnabled };
   }
   @Patch('notifications/:id')
   async markRead(@Param('id') id: string, @Req() req: Request, @Body() input: unknown) { const u = await this.auth.require(req); const { accountId } = read(z.object({ accountId: z.string().max(120).optional() }), input ?? {}); this.checkNotificationAccount(u.id, accountId); await this.db.notification.updateMany({ where: { userId: u.id, ...(id === 'all' ? {} : { id }) }, data: { read: true } }); return { ok: true, unreadCount: await this.db.notification.count({ where: { userId: u.id, read: false } }) }; }

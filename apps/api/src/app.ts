@@ -19,6 +19,9 @@ import { DashboardController, ProjectsController } from "./projects";
 import { SetupsController } from "./setups";
 import { ToolsController } from "./tools";
 import { HubController } from "./hub";
+import { WebPushController } from "./web-push-controller";
+import { WebPushWorker } from "./web-push-worker";
+import { WebPushTransport } from "./web-push-transport";
 import { BlogDraftsController } from "./blog-drafts";
 import { BlogImageReadController, BlogImageUploadController } from "./blog-images";
 import { McpController, mountMcp } from "./mcp";
@@ -50,9 +53,9 @@ class HealthController {
 @Module({
   controllers: [
     BlogDraftsController, BlogImageReadController, BlogImageUploadController,
-    DeploymentsController, AdminController, ContentCoverController, IntegrationsController, McpController, HubController, AuthController, SocialAuthController, DashboardController, ProjectsController, MakersController, PostsController, SetupsController, AiDirectoryController, ToolsController, CatalogController, HealthController,
+    DeploymentsController, AdminController, ContentCoverController, IntegrationsController, McpController, HubController, WebPushController, AuthController, SocialAuthController, DashboardController, ProjectsController, MakersController, PostsController, SetupsController, AiDirectoryController, ToolsController, CatalogController, HealthController,
   ],
-  providers: [DeploymentRequests, DeploymentsService, DeploymentConnections, HostingHttp, HostingAdapters, RailwayAdapter, CloudflareAdapter, Auth, Database, AiCatalog, AgentOAuth, AgentActions, AgentApiKeys, RbacService, AdminService, IntegrationsService, ToolsSyncScheduler],
+  providers: [DeploymentRequests, DeploymentsService, DeploymentConnections, HostingHttp, HostingAdapters, RailwayAdapter, CloudflareAdapter, Auth, Database, AiCatalog, AgentOAuth, AgentActions, AgentApiKeys, RbacService, AdminService, IntegrationsService, ToolsSyncScheduler, WebPushTransport, WebPushWorker],
 })
 class AppModule {}
 

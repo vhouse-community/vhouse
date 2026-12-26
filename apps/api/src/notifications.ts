@@ -1,12 +1,13 @@
 import { BadRequestException } from '@nestjs/common';
 import type { Prisma } from './generated/prisma/client';
 import { z } from 'zod';
+import { webPushConfiguration } from './web-push-config';
 
 export const notificationLocale = z.enum(['en', 'fa', 'ru']);
 export type NotificationLocale = z.infer<typeof notificationLocale>;
 export type NotificationKind = 'post_published' | 'project_feedback' | 'discussion_reply' | 'maker_followed' | 'direct_message';
 type Event = { kind: NotificationKind; key: string; actor: { id: string; name: string }; href: string; title?: string };
-type NotificationDb = Pick<Prisma.TransactionClient, 'notification' | 'follow'>;
+type NotificationDb = Pick<Prisma.TransactionClient, 'notification' | 'follow' | 'user'>;
 type DisplayRow = { text: string; href: string; kind: string | null; actorName: string | null; resourceTitle: string | null };
 
 export const notificationDisplaySelect = { text: true, href: true, kind: true, actorName: true, resourceTitle: true } as const;
@@ -81,18 +82,30 @@ export function safeNotificationHref(href: string): string | null {
   } catch { return null; }
 }
 
-function isKind(kind: string | null): kind is NotificationKind {
+export function isNotificationKind(kind: string | null): kind is NotificationKind {
   return kind !== null && Object.hasOwn(templates.en, kind);
 }
 
 export function formatNotification(row: DisplayRow, locale: NotificationLocale) {
   const href = safeNotificationHref(row.href);
   // Never guess the actor/title by parsing historical or malformed free text.
-  if (!isKind(row.kind) || !row.actorName || ((row.kind === 'post_published' || row.kind === 'project_feedback') && !row.resourceTitle)) {
+  if (!isNotificationKind(row.kind) || !row.actorName || ((row.kind === 'post_published' || row.kind === 'project_feedback') && !row.resourceTitle)) {
     return { kind: null, title: null, text: row.text, locale: null, href };
   }
   const [title, body] = templates[locale][row.kind];
   return { kind: row.kind, title, text: body(row.actorName, row.resourceTitle ?? ''), locale, href };
+}
+
+// Lock-screen payloads are intentionally generic. No sender, project title,
+// message body, account identity or external destination leaves the inbox.
+export function formatPushPayload(locale: NotificationLocale, kind: NotificationKind, id: string) {
+  const body = {
+    en: 'Open V-House to see your new notification.',
+    fa: 'برای دیدن اعلان جدید، V-House را باز کنید.',
+    ru: 'Откройте V-House, чтобы посмотреть новое уведомление.',
+  }[locale];
+  return { v: 1, title: templates[locale][kind][0], body, locale,
+    href: '/' + locale + '/notifications#notification-' + id, tag: 'vhouse-notice-' + id };
 }
 
 export function projectInboxText(locale: NotificationLocale) {
@@ -109,7 +122,16 @@ export async function recordNotification(db: NotificationDb, recipients: string[
   const row = { kind: event.kind, eventKey: event.key, actorName, resourceTitle, href,
     text: templates.en[event.kind][1](actorName, resourceTitle ?? '') };
   const targets = [...new Set(recipients)].filter(id => id !== event.actor.id);
-  if (targets.length) await db.notification.createMany({ data: targets.map(userId => ({ userId, ...row })) });
+  if (!targets.length) return;
+  // The notice itself is the durable outbox marker. No device lookup or
+  // transport failure can roll back this community action. Publication
+  // eligibility is captured at event time; dispatch rechecks consent.
+  const configured = !!webPushConfiguration();
+  const eligible = configured && event.kind === 'post_published'
+    ? new Set((await db.user.findMany({ where: { id: { in: targets }, notificationPushPublications: true }, select: { id: true } })).map(user => user.id))
+    : null;
+  await db.notification.createMany({ data: targets.map(userId => ({ userId, ...row,
+    pushPending: configured && (eligible === null || eligible.has(userId)) })) });
 }
 
 export async function notifyReply(db: NotificationDb, recipient: string, actor: Event['actor'], replyId: string, postId: string) {

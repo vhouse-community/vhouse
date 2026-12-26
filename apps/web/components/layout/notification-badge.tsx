@@ -2,6 +2,7 @@
 import { Bell } from "lucide-react";
 import { useEffect, useId, useState } from "react";
 import { api } from "../../lib/api";
+import { setDeviceBadge } from "../../lib/device-notifications";
 import Link from "../ui/locale-link";
 import { useFormats, useTranslator } from "../ui/locale-provider";
 import styles from "./notification-badge.module.css";
@@ -9,25 +10,26 @@ import styles from "./notification-badge.module.css";
 export function useNotificationCount(handle?: string) {
   const [state,setState]=useState<{handle:string;count:number}>();
   useEffect(()=>{
-    if(!handle)return;
+    if(!handle){void setDeviceBadge(0);return;}
     let request:AbortController|undefined;
     function refresh(){
       if(document.hidden||navigator.onLine===false)return;
       request?.abort();
       const controller=new AbortController();request=controller;
-      api<{unreadCount:number}>('/hub/notifications/unread-count?handle='+encodeURIComponent(handle!),{signal:controller.signal}).then(value=>{
-        if(!controller.signal.aborted)setState({handle:handle!,count:value.unreadCount});
-      }).catch(()=>{if(!controller.signal.aborted)setState(undefined);});
+      api<{unreadCount:number;badgeEnabled?:boolean}>('/hub/notifications/unread-count?handle='+encodeURIComponent(handle!),{signal:controller.signal}).then(value=>{
+        if(!controller.signal.aborted){setState({handle:handle!,count:value.unreadCount});void setDeviceBadge(value.badgeEnabled===true?value.unreadCount:0);}
+      }).catch(()=>{if(!controller.signal.aborted){setState(undefined);void setDeviceBadge(0);}});
     }
-    function sessionChanged(){request?.abort();setState(undefined);refresh();}
+    function sessionChanged(){request?.abort();setState(undefined);void setDeviceBadge(0);refresh();}
+    function visibilityChanged(){if(document.hidden){request?.abort();setState(undefined);}else sessionChanged();}
     refresh();
     const timer=window.setInterval(refresh,60000);
     window.addEventListener('focus',sessionChanged);
     window.addEventListener('online',refresh);
     window.addEventListener('vhouse:notifications-changed',refresh);
     window.addEventListener('vhouse:session',sessionChanged);
-    document.addEventListener('visibilitychange',sessionChanged);
-    return ()=>{request?.abort();window.clearInterval(timer);window.removeEventListener('focus',sessionChanged);window.removeEventListener('online',refresh);window.removeEventListener('vhouse:notifications-changed',refresh);window.removeEventListener('vhouse:session',sessionChanged);document.removeEventListener('visibilitychange',sessionChanged);};
+    document.addEventListener('visibilitychange',visibilityChanged);
+    return ()=>{request?.abort();window.clearInterval(timer);window.removeEventListener('focus',sessionChanged);window.removeEventListener('online',refresh);window.removeEventListener('vhouse:notifications-changed',refresh);window.removeEventListener('vhouse:session',sessionChanged);document.removeEventListener('visibilitychange',visibilityChanged);};
   },[handle]);
   return handle&&state?.handle===handle?state.count:0;
 }
