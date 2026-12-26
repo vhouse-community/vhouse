@@ -2,7 +2,7 @@
 import { ArticleBody, PlainArticle } from './article-reader';
 import Link from "../ui/locale-link";
 import { usePathname } from "../../lib/locale-navigation";
-import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { api } from '../../lib/api';
 import { textDirection } from '../../lib/text-direction';
 import { useFormats, useLocale, useTranslator } from '../ui/locale-provider';
@@ -40,7 +40,7 @@ function Form({children,onSubmit,label='Save'}:{children:ReactNode;onSubmit:(dat
 function Field({name,label,type='text',required=true,value,max=160}:{name:string;label:string;type?:string;required?:boolean;value?:string|number;max?:number}) {const t=useTranslator();return <label>{t(label)}{type==='textarea'?<textarea name={name} defaultValue={value} required={required} minLength={2} maxLength={max} dir="auto"/>:<input name={name} type={type} defaultValue={value} required={required} maxLength={max} min={type==='number'?0:undefined} dir="auto"/>}</label>;}
 function Gate({children,returnTo}:{children:ReactNode;returnTo?:string}) {const t=useTranslator();const path=usePathname();const [v,setV]=useState(0);const u=useResource<Member|null>('/hub/me',v);return u.error?<LoadError onRetry={()=>setV(x=>x+1)}>{fail(u.error)}</LoadError>:u.data===undefined?<Status>{t('Loading…')}</Status>:u.data===null?<Link href={`/login?next=${enc(returnTo??path)}`} className="button">{t('Sign in to continue')}</Link>:<>{children}</>;}
 
-function Action({label,run,pressed}:{label:string;run:()=>Promise<unknown>;pressed?:boolean}) {const t=useTranslator();const [busy,setBusy]=useState(false),[error,setError]=useState('');return <><button type="button" className="button" aria-pressed={pressed} disabled={busy} onClick={async()=>{if(busy)return;setBusy(true);setError('');try{await run();}catch(e){setError(fail(e));}finally{setBusy(false);}}}>{t(label)}</button>{error&&<Status error>{error}</Status>}</>;}
+function Action({label,run,pressed,disabled}:{label:string;run:()=>Promise<unknown>;pressed?:boolean;disabled?:boolean}) {const t=useTranslator();const [busy,setBusy]=useState(false),[error,setError]=useState('');return <><button type="button" className="button" aria-pressed={pressed} disabled={busy||disabled} onClick={async()=>{if(busy||disabled)return;setBusy(true);setError('');try{await run();}catch(e){setError(fail(e));}finally{setBusy(false);}}}>{t(label)}</button>{error&&<Status error>{error}</Status>}</>;}
 
 export function PostActions({id}:{id:string}) {
  const t=useTranslator(); const [version,setVersion]=useState(0);const state=useResource<{votes:number;voted:boolean;saved:boolean}>(`/hub/posts/${enc(id)}/state`,version);const [report,setReport]=useState(false);
@@ -139,19 +139,51 @@ function NotificationLanguage({accountId,refresh,onSaved}:{accountId:string;refr
   </div>
  </section>;
 }
+type InboxNotice = {id:string;text:string;href:string|null;read:boolean;createdAt:string;locale:Locale|null;title:string|null};
+type InboxPage = {items:InboxNotice[];nextCursor:string|null;unreadCount:number};
 function NotificationInbox({accountId}:{accountId:string}) {
- const t=useTranslator(),locale=useLocale();const [v,setV]=useState(0);
- type N={id:string;text:string;href:string|null;read:boolean;createdAt:string;locale:Locale|null;title:string|null};
- const state=useResource<N[]>('/hub/notifications?locale='+locale+'&accountId='+enc(accountId),v);
- function refresh(){setV(x=>x+1);}
- async function markRead(id:string){await api('/hub/notifications/'+enc(id),{method:'PATCH',body:JSON.stringify({accountId})});refresh();}
+ const t=useTranslator(),locale=useLocale(),formats=useFormats();
+ const [v,setV]=useState(0),[older,setOlder]=useState<InboxPage|null>(null);
+ const generation=useRef(0);
+ const [readIds,setReadIds]=useState<Set<string>>(()=>new Set());
+ const [count,setCount]=useState<number|null>(null);
+ const [busy,setBusy]=useState(false),pending=useRef(false);
+ const endpoint='/hub/notifications/page?locale='+locale+'&accountId='+enc(accountId);
+ const state=useResource<InboxPage>(endpoint,v);
+ const prior=older;
+ const rows=[...(state.data?.items??[]),...(prior?.items??[])];
+ const items=[...new Map(rows.map(n=>[n.id,{...n,read:n.read||readIds.has(n.id)}] as const)).values()];
+ const cursor=prior?prior.nextCursor:state.data?.nextCursor;
+ const unread=count??state.data?.unreadCount??0;
+ function refresh(){generation.current++;setOlder(null);setReadIds(new Set());setCount(null);setV(x=>x+1);}
+ async function loadOlder(){
+  if(!cursor)return;
+  const requested=generation.current;
+  const page=await api<InboxPage>(endpoint+'&before='+enc(cursor));
+  if(requested!==generation.current)return;
+  setOlder(previous=>({...page,items:[...(previous?.items??[]),...page.items]}));setCount(page.unreadCount);
+ }
+ async function markRead(id:string){
+  if(pending.current)return;
+  pending.current=true;setBusy(true);
+  try {
+   const result=await api<{unreadCount:number}>('/hub/notifications/'+enc(id),{method:'PATCH',body:JSON.stringify({accountId})});
+   if(id==='all')refresh();
+   else {generation.current++;setReadIds(previous=>new Set([...previous,id]));setCount(result.unreadCount);}
+   window.dispatchEvent(new Event('vhouse:notifications-changed'));
+  } finally {pending.current=false;setBusy(false);}
+ }
  return <>
   <NotificationLanguage accountId={accountId} refresh={v} onSaved={refresh}/>
-  <Action label="Mark all as read" run={()=>markRead('all')}/>
-  <div className={s.stack}>{state.error?<LoadError onRetry={refresh}>{fail(state.error)}</LoadError>:!state.data?<Status>{t('Loading…')}</Status>:state.data.map(n=><article className={`${s.card} ${n.read?'':s.unread}`} key={n.id}>
+  {state.data&&<div className={s.actions}><strong>{t('Unread notifications: {count}',{count:formats.formatNumber(unread)})}</strong>
+   {unread>0&&<Action label="Mark all as read" disabled={busy} run={()=>markRead('all')}/>}
+   <Action label="Refresh notifications" disabled={busy} run={async()=>refresh()}/>
+  </div>}
+  <div className={s.stack}>{state.error?<LoadError onRetry={refresh}>{fail(state.error)}</LoadError>:!state.data?<Status>{t('Loading…')}</Status>:items.map(n=><article id={'notification-'+n.id} className={s.card+(n.read?'':' '+s.unread)} key={n.id}>
    <div lang={n.locale??undefined} dir={n.locale==='fa'?'rtl':n.locale?'ltr':'auto'}>{n.title&&<strong>{n.title}</strong>}<p>{n.href?<Link href={n.href}>{n.text}</Link>:n.text}</p></div>
-   <div className={s.actions}><DateText value={n.createdAt} time/>{!n.read&&<Action label="Mark as read" run={()=>markRead(n.id)}/>}</div>
-  </article>)}</div>{state.data?.length===0&&<Status>{t('No notifications yet.')}</Status>}
+   <div className={s.actions}><DateText value={n.createdAt} time/>{!n.read&&<Action label="Mark as read" disabled={busy} run={()=>markRead(n.id)}/>}</div>
+  </article>)}</div>{state.data&&items.length===0&&<Status>{t('No notifications yet.')}</Status>}
+  {cursor&&<Action label="Load older notifications" disabled={busy} run={loadOlder}/>}
  </>;
 }
 export function NotificationsPage() {

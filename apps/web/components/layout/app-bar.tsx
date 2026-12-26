@@ -2,9 +2,10 @@
 
 import { CaretLeftIcon, MagnifyingGlassIcon } from "@phosphor-icons/react";
 import { useRouter } from "../../lib/locale-navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { Menu } from "lucide-react";
 import { useTranslator } from "../ui/locale-provider";
+import { NotificationBadge, badgeAnchor } from "./notification-badge";
 
 const sections: [prefix: string, parent: string][] = [
   ["/projects/", "/projects"],
@@ -20,8 +21,8 @@ export function parentPath(path: string) {
 }
 
 /** The sticky top bar of a mobile route that is not a bottom-navigation tab. */
-export function AppBar({ path, canGoBack, onSearch, onMenu }: { path: string; canGoBack: boolean; onSearch: () => void; onMenu: () => void }) {
-  const t = useTranslator();
+export function AppBar({ path, canGoBack, notificationCount=0, onSearch, onMenu }: { path: string; canGoBack: boolean; notificationCount?:number; onSearch: () => void; onMenu: () => void }) {
+  const t = useTranslator(),description=useId();
   const router = useRouter();
   const [title, setTitle] = useState("");
 
@@ -46,7 +47,7 @@ export function AppBar({ path, canGoBack, onSearch, onMenu }: { path: string; ca
 
   return (
     <div className="app-bar">
-      <button type="button" className="app-bar-button" aria-label={t("Open menu")} aria-haspopup="dialog" onClick={onMenu}><Menu size={22} aria-hidden /></button>
+      <button type="button" className={"app-bar-button "+badgeAnchor} aria-label={t("Open menu")} aria-describedby={notificationCount>0?description:undefined} aria-haspopup="dialog" onClick={onMenu}><Menu size={22} aria-hidden /><NotificationBadge count={notificationCount} descriptionId={description}/></button>
       <button type="button" className="app-bar-button" aria-label={t("Back")}
         onClick={() => (canGoBack ? router.back() : router.push(parentPath(path)))}>
         <CaretLeftIcon size={22} weight="bold" aria-hidden className="app-bar-back" />

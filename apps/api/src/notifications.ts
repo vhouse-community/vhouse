@@ -1,14 +1,37 @@
+import { BadRequestException } from '@nestjs/common';
 import type { Prisma } from './generated/prisma/client';
 import { z } from 'zod';
 
 export const notificationLocale = z.enum(['en', 'fa', 'ru']);
 export type NotificationLocale = z.infer<typeof notificationLocale>;
-export type NotificationKind = 'post_published' | 'discussion_reply' | 'maker_followed' | 'direct_message';
+export type NotificationKind = 'post_published' | 'project_feedback' | 'discussion_reply' | 'maker_followed' | 'direct_message';
 type Event = { kind: NotificationKind; key: string; actor: { id: string; name: string }; href: string; title?: string };
 type NotificationDb = Pick<Prisma.TransactionClient, 'notification' | 'follow'>;
 type DisplayRow = { text: string; href: string; kind: string | null; actorName: string | null; resourceTitle: string | null };
 
 export const notificationDisplaySelect = { text: true, href: true, kind: true, actorName: true, resourceTitle: true } as const;
+export const notificationInboxSelect = { id: true, userId: true, read: true, createdAt: true, ...notificationDisplaySelect } as const;
+type InboxRow = Prisma.NotificationGetPayload<{ select: typeof notificationInboxSelect }>;
+const inboxCursor = z.object({ id: z.string().min(1).max(120), createdAt: z.iso.datetime() });
+
+export function notificationBefore(cursor?: string): Prisma.NotificationWhereInput {
+  if (!cursor) return {};
+  try {
+    if (!/^[A-Za-z0-9_-]+$/.test(cursor)) throw new Error('Invalid cursor encoding');
+    const { id, createdAt } = inboxCursor.parse(JSON.parse(Buffer.from(cursor, 'base64url').toString('utf8')));
+    const date = new Date(createdAt);
+    return { OR: [{ createdAt: { lt: date } }, { createdAt: date, id: { lt: id } }] };
+  } catch { throw new BadRequestException('Invalid notification cursor.'); }
+}
+
+export function nextNotificationCursor(row: Pick<InboxRow, 'id' | 'createdAt'>) {
+  return Buffer.from(JSON.stringify({ id: row.id, createdAt: row.createdAt.toISOString() })).toString('base64url');
+}
+
+export function presentNotification(row: InboxRow, locale: NotificationLocale) {
+  return { id: row.id, userId: row.userId, read: row.read, createdAt: row.createdAt, ...formatNotification(row, locale) };
+}
+
 
 export function resolveNotificationLocale(preferred?: string | null, fallback?: string | null): NotificationLocale {
   return notificationLocale.safeParse(preferred).data ?? notificationLocale.safeParse(fallback).data ?? 'en';
@@ -28,18 +51,21 @@ function clean(value: string, limit: number) {
 const templates = {
   en: {
     post_published: ['New publication', (name: string, title: string) => `${name} published ${title}`],
+    project_feedback: ['Project discussion', (name: string, title: string) => name + ' posted about your project "' + title + '"'],
     discussion_reply: ['New reply', (name: string) => `${name} replied to your discussion`],
     maker_followed: ['New follower', (name: string) => `${name} followed you`],
     direct_message: ['New message', (name: string) => `New message from ${name}`],
   },
   fa: {
     post_published: ['نوشتهٔ جدید', (name: string, title: string) => `${name} نوشتهٔ «${title}» را منتشر کرد.`],
+    project_feedback: ['گفت‌وگوی جدید دربارهٔ پروژه', (name: string, title: string) => name + ' دربارهٔ پروژهٔ «' + title + '» شما مطلبی منتشر کرد.'],
     discussion_reply: ['پاسخ جدید', (name: string) => `${name} به گفت‌وگوی شما پاسخ داد.`],
     maker_followed: ['دنبال‌کنندهٔ جدید', (name: string) => `${name} شما را دنبال کرد.`],
     direct_message: ['پیام جدید', (name: string) => `پیام جدید از ${name}`],
   },
   ru: {
     post_published: ['Новая публикация', (name: string, title: string) => `Новая публикация от ${name}: «${title}»`],
+    project_feedback: ['Обсуждение проекта', (name: string, title: string) => 'Новое обсуждение вашего проекта «' + title + '» от ' + name],
     discussion_reply: ['Новый ответ', (name: string) => `Новый ответ в вашем обсуждении от ${name}`],
     maker_followed: ['Новый подписчик', (name: string) => `У вас новый подписчик: ${name}`],
     direct_message: ['Новое сообщение', (name: string) => `Новое сообщение от ${name}`],
@@ -62,7 +88,7 @@ function isKind(kind: string | null): kind is NotificationKind {
 export function formatNotification(row: DisplayRow, locale: NotificationLocale) {
   const href = safeNotificationHref(row.href);
   // Never guess the actor/title by parsing historical or malformed free text.
-  if (!isKind(row.kind) || !row.actorName || (row.kind === 'post_published' && !row.resourceTitle)) {
+  if (!isKind(row.kind) || !row.actorName || ((row.kind === 'post_published' || row.kind === 'project_feedback') && !row.resourceTitle)) {
     return { kind: null, title: null, text: row.text, locale: null, href };
   }
   const [title, body] = templates[locale][row.kind];

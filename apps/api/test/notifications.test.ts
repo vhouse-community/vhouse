@@ -114,17 +114,52 @@ test('notification parity, stable event keys, privacy, and explicit account loca
   const badHref = await db.notification.create({data:{userId:makerId,text:'Unsafe legacy link',href:'//example.test'}});
   assert.equal((await inbox(maker)).find((row:{id:string})=>row.id===badHref.id).href,null);
 
+  const peerId=(await db.user.findUniqueOrThrow({where:{handle:'notification-peer'}})).id;
+  const coOwnerId=(await db.user.findUniqueOrThrow({where:{handle:'notification-stranger'}})).id;
+  const ordinaryFollower=await db.user.create({data:{handle:'notice-follower',email:'notice-follower@example.test',name:'Fictional ordinary follower'}});
+  const project=await db.project.create({data:{slug:'notification-project',name:'Fixture project',tagline:'Fictional fixture',description:'Project owner notification fixture',category:'dev',stage:'building',website:'',art:'code',tags:[],makerId,coOwners:{connect:{id:coOwnerId}}}});
+  await db.follow.createMany({data:[makerId,coOwnerId,ordinaryFollower.id].map(followerId=>({followerId,followedId:peerId}))});
+  const postAboutProject=await request('/posts','POST',{kind:'discussion',topic:'feedback',projectSlug:project.slug,title:'Public feedback',body:'A fictional outside member comment about a project.'},peer);
+  assert.equal(postAboutProject.status,201);
+  const feedbackId=(await postAboutProject.json()).id;
+  const projectNotices=await db.notification.findMany({where:{eventKey:'post:'+feedbackId},select:{userId:true,kind:true,resourceTitle:true,href:true}});
+  assert.equal(projectNotices.length,3);
+  for(const ownerId of [makerId,coOwnerId]) {
+    const notice=projectNotices.find(row=>row.userId===ownerId);
+    assert.equal(notice?.kind,'project_feedback');assert.equal(notice?.resourceTitle,project.name);assert.equal(notice?.href,'/community/posts/'+feedbackId);
+  }
+  assert.equal(projectNotices.find(row=>row.userId===ordinaryFollower.id)?.kind,'post_published');
+  assert.ok(!projectNotices.some(row=>row.userId===peerId));
+  const previousFeedback=await db.notification.count({where:{kind:'project_feedback'}});
+  const ownDiscussion=await request('/posts','POST',{kind:'discussion',projectSlug:project.slug,title:'Owner discussion',body:'A co-owner started a discussion about their own project.'},stranger);
+  assert.equal(ownDiscussion.status,201);
+  assert.equal(await db.notification.count({where:{kind:'project_feedback'}}),previousFeedback,'A co-owner post must not fan out project notices');
+  assert.equal((await request('/posts','POST',{kind:'update',projectSlug:project.slug,title:'Unauthorized owner update',body:'An outside user may not publish a build update.'},peer)).status,403);
+  assert.equal(await db.notification.count({where:{kind:'project_feedback'}}),previousFeedback);
+  await db.project.update({where:{id:project.id},data:{coOwners:{disconnect:{id:coOwnerId}}}});
+  const helpPost=await request('/posts','POST',{kind:'help',projectSlug:project.slug,title:'Project question',body:'A public fictional help request connected to the project.'},peer);
+  assert.equal(helpPost.status,201);
+  const helpId=(await helpPost.json()).id;
+  const helpNotices=await db.notification.findMany({where:{eventKey:'post:'+helpId},select:{userId:true,kind:true}});
+  assert.equal(helpNotices.find(row=>row.userId===makerId)?.kind,'project_feedback');
+  assert.equal(helpNotices.find(row=>row.userId===coOwnerId)?.kind,'post_published','Former co-owner gets only the ordinary publication because they still follow the author');
+
   // A forced local insert failure must not leave a committed reply without an
   // event. This synthetic trigger never exists outside the disposable fixture.
   const postgres = Boolean(process.env.VHOUSE_NOTIFICATION_TEST_POSTGRES);
   if (postgres) {
     await db.$executeRawUnsafe(`CREATE FUNCTION notification_fixture_failure() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'fixture rollback'; END; $$`);
-    await db.$executeRawUnsafe(`CREATE TRIGGER notification_fixture_failure BEFORE INSERT ON "Notification" FOR EACH ROW WHEN (NEW.kind='discussion_reply') EXECUTE FUNCTION notification_fixture_failure()`);
-  } else await db.$executeRawUnsafe(`CREATE TRIGGER notification_fixture_failure BEFORE INSERT ON "Notification" WHEN NEW.kind='discussion_reply' BEGIN SELECT RAISE(ABORT, 'fixture rollback'); END`);
+    await db.$executeRawUnsafe(`CREATE TRIGGER notification_fixture_failure BEFORE INSERT ON "Notification" FOR EACH ROW WHEN (NEW.kind IN ('discussion_reply','project_feedback')) EXECUTE FUNCTION notification_fixture_failure()`);
+  } else await db.$executeRawUnsafe(`CREATE TRIGGER notification_fixture_failure BEFORE INSERT ON "Notification" WHEN NEW.kind IN ('discussion_reply','project_feedback') BEGIN SELECT RAISE(ABORT, 'fixture rollback'); END`);
   const originalReplies = await db.reply.count({where:{postId}});
+  const originalProjectPosts = await db.post.count({where:{projectId:project.id}});
+  const originalNotifications = await db.notification.count();
   try {
     assert.equal((await request('/posts/'+postId+'/replies','POST',{body:'Should roll back'},peer)).status,500);
     assert.equal(await db.reply.count({where:{postId}}),originalReplies);
+    assert.equal((await request('/posts','POST',{kind:'discussion',projectSlug:project.slug,title:'Should roll back',body:'A fake project feedback for rollback testing.'},peer)).status,500);
+    assert.equal(await db.post.count({where:{projectId:project.id}}),originalProjectPosts);
+    assert.equal(await db.notification.count(),originalNotifications);
   } finally {
     await db.$executeRawUnsafe(postgres ? 'DROP TRIGGER notification_fixture_failure ON "Notification"' : 'DROP TRIGGER notification_fixture_failure');
     if (postgres) await db.$executeRawUnsafe('DROP FUNCTION notification_fixture_failure()');
@@ -133,10 +168,46 @@ test('notification parity, stable event keys, privacy, and explicit account loca
   assert.ok(keys.every(row=>row.eventKey));
   assert.equal(new Set(keys.map(row=>JSON.stringify([row.userId,row.eventKey]))).size,keys.length);
 
+  // Exercise stable cursor ties, a new arrival between pages, and read count
+  // ownership independently of the latest-100 compatibility route.
+  const stamp=new Date(Date.now()+60000);
+  await db.notification.createMany({data:Array.from({length:31},(_,i)=>({id:'page-fixture-'+String(i).padStart(2,'0'),userId:makerId,text:'Older fixture '+i,href:'/dashboard',createdAt:stamp}))});
+  const firstPage=await (await request('/hub/notifications/page?limit=7','GET',undefined,maker)).json();
+  assert.equal(firstPage.items.length,7);assert.ok(firstPage.nextCursor);
+  // Cursors specify ordering, not authority: a foreign position must never
+  // allow an account to enumerate another member's notices.
+  const foreignPage=await (await request('/hub/notifications/page?limit=7&before='+encodeURIComponent(firstPage.nextCursor),'GET',undefined,stranger)).json();
+  assert.ok(foreignPage.items.every((item:{userId:string})=>item.userId===coOwnerId));
+  assert.ok(!foreignPage.items.some((item:{id:string})=>firstPage.items.some((row:{id:string})=>row.id===item.id)));
+  const newArrival=await db.notification.create({data:{userId:makerId,text:'Arrived between pages',href:'/dashboard',createdAt:new Date(stamp.getTime()+60000)}});
+  const traversed=new Set<string>();
+  let current=firstPage;
+  while(true){
+    for(const item of current.items){assert.ok(!traversed.has(item.id),'No repeat across tied timestamp pages');assert.equal(item.userId,makerId);traversed.add(item.id);}
+    if(!current.nextCursor)break;
+    current=await (await request('/hub/notifications/page?limit=7&before='+encodeURIComponent(current.nextCursor),'GET',undefined,maker)).json();
+  }
+  assert.equal(traversed.size,await db.notification.count({where:{userId:makerId}})-1);
+  assert.ok(!traversed.has(newArrival.id),'Newer activity belongs on refreshed first page');
+  const refreshedPage=await (await request('/hub/notifications/page','GET',undefined,maker)).json();
+  assert.equal(refreshedPage.items[0].id,newArrival.id);
+  assert.equal((await request('/hub/notifications/page?before=!invalid','GET',undefined,maker)).status,400);
+  assert.equal((await request('/hub/notifications/page?accountId='+makerId,'GET',undefined,stranger)).status,409);
+  assert.equal((await request('/hub/notifications/unread-count?handle=notification-maker','GET',undefined,stranger)).status,409);
+  const {unreadCount}=await (await request('/hub/notifications/unread-count','GET',undefined,maker)).json();
+  assert.equal(unreadCount,refreshedPage.unreadCount);
+  const oneRead=await (await request('/hub/notifications/'+newArrival.id,'PATCH',{accountId:makerId},maker)).json();
+  assert.equal(oneRead.unreadCount,unreadCount-1);
+  const otherUnread=await db.notification.count({where:{userId:coOwnerId,read:false}});
+  const allRead=await (await request('/hub/notifications/all','PATCH',{accountId:makerId},maker)).json();
+  assert.equal(allRead.unreadCount,0);
+  assert.equal(await db.notification.count({where:{userId:coOwnerId,read:false}}),otherUnread);
+
+
 });
 
 test('every notification event has explicit localized content and safe local links', () => {
-  const kinds: NotificationKind[] = ['post_published','discussion_reply','maker_followed','direct_message'];
+  const kinds: NotificationKind[] = ['post_published','project_feedback','discussion_reply','maker_followed','direct_message'];
   const locales: NotificationLocale[] = ['en','fa','ru'];
   for(const kind of kinds) {
     const row={kind,actorName:'آزمایش Maker',resourceTitle:'Fixture title',text:'Historical text',href:'/community/posts/abc#replies'};
@@ -145,7 +216,7 @@ test('every notification event has explicit localized content and safe local lin
     assert.equal(new Set(rendered.map(item=>item.text)).size,3);
     for(const item of rendered) {
       assert.ok(item.text.includes(row.actorName));assert.equal(item.href,row.href);assert.equal(item.kind,kind);
-      assert.equal(item.text.includes(row.resourceTitle),kind==='post_published');
+      assert.equal(item.text.includes(row.resourceTitle),kind==='post_published'||kind==='project_feedback');
     }
   }
   for(const href of ['https://example.test','//example.test','/\\example.test','/a/../..//example.test','/%2f%2fexample.test','/example%5Ctest','/\n/evil','/%0aevil']) assert.equal(safeNotificationHref(href),null,href);

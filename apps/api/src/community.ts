@@ -130,28 +130,28 @@ export class PostsController {
   async create(@Body() body: unknown, @Req() request: Request) {
     const user = await this.auth.require(request);
     const { projectSlug, ...content } = read(postInput, body);
-    let projectId: string | undefined;
-    if (projectSlug) {
-      const project = await this.database.project.findUnique({
-        where: { slug: projectSlug },
-        select: {
-          id: true, makerId: true,
-          coOwners: { where: { id: user.id }, select: { id: true } },
-        },
-      });
-      if (!project) throw new NotFoundException("این پروژه پیدا نشد.");
-      if (content.kind === "update" && project.makerId !== user.id && !project.coOwners.length) {
-        throw new ForbiddenException("فقط مالکان پروژه می‌توانند پیشرفت آن را ثبت کنند.");
-      }
-      projectId = project.id;
-    }
-
-    const post = await this.database.$transaction(async (tx) => {
-      const saved = await tx.post.create({ data: { ...content, makerId: user.id, projectId }, include: postInclude });
+    const post = await this.database.$transaction(async tx => {
+      // Resolve the exact current public project and its ownership inside the
+      // same transaction as the post. The lock also serializes co-owner edits
+      // made by the project controller on PostgreSQL.
+      if (projectSlug && /^postgres/.test(process.env.DATABASE_URL ?? '')) await tx.$queryRaw`SELECT id FROM "Project" WHERE slug = ${projectSlug} FOR UPDATE`;
+      const project = projectSlug ? await tx.project.findUnique({ where: { slug: projectSlug },
+        select: { id: true, name: true, makerId: true, coOwners: { select: { id: true } } } }) : null;
+      if (projectSlug && !project) throw new NotFoundException("این پروژه پیدا نشد.");
+      const owners = new Set(project ? [project.makerId, ...project.coOwners.map(owner => owner.id)] : []);
+      if (content.kind === 'update' && !owners.has(user.id)) throw new ForbiddenException("فقط مالکان پروژه می‌توانند پیشرفت آن را ثبت کنند.");
+      const saved = await tx.post.create({ data: { ...content, makerId: user.id, projectId: project?.id }, include: postInclude });
       await queuePost(tx, saved);
+      const href = '/community/posts/' + encodeURIComponent(saved.id), key = 'post:' + saved.id;
+      // External public discussions/help about a maker's project merit a
+      // direct notice to its current owners. This replaces, never duplicates,
+      // the ordinary publication notice if they also follow the author.
+      const projectRecipients = project && !owners.has(user.id) ? owners : new Set<string>();
+      if (project && projectRecipients.size) {
+        await recordNotification(tx, [...projectRecipients], { kind: 'project_feedback', key, actor: user, title: project.name, href });
+      }
       const followers = await tx.follow.findMany({ where: { followedId: user.id }, select: { followerId: true } });
-      await recordNotification(tx, followers.map(f => f.followerId), { kind: 'post_published', key: 'post:' + saved.id,
-        actor: user, title: saved.title, href: '/community/posts/' + encodeURIComponent(saved.id) });
+      await recordNotification(tx, followers.map(f => f.followerId).filter(id => !projectRecipients.has(id)), { kind: 'post_published', key, actor: user, title: saved.title, href });
       return saved;
     });
     return formatPost(post);

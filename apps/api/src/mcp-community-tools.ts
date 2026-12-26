@@ -194,7 +194,7 @@ export async function readProjectSignals(db: Database, userId: string, args: Sig
   const limit = args.limit;
   const [postRows, replyRows, notificationRows, similarRows] = await Promise.all([
     db.post.findMany({
-      where: { ...positionAfter(cursor.posts), createdAt: { lte: now }, projectId: project.id, hidden: false, makerId: { not: userId }, kind: 'discussion' },
+      where: { ...positionAfter(cursor.posts), createdAt: { lte: now }, projectId: project.id, hidden: false, makerId: { not: userId }, kind: { in: ['discussion', 'help'] } },
       orderBy: [...order], take: limit + 1,
       select: { id: true, createdAt: true, title: true, body: true, topic: true, maker: { select: { handle: true } } },
     }),

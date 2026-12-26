@@ -10,7 +10,7 @@ import { Database, makerSelect } from './database';
 import { RbacService } from './rbac';
 import { read } from './validation';
 import { tehranDay } from './time';
-import { changeFollow, formatNotification, notificationDisplaySelect, notificationLanguage, notificationLocale, notifyReply, recordNotification } from './notifications';
+import { changeFollow, notificationInboxSelect, notificationLanguage, notificationLocale, notifyReply, recordNotification, notificationBefore, nextNotificationCursor, presentNotification } from './notifications';
 
 const short = z.string().trim().min(2).max(160);
 const bodyText = z.string().trim().min(2).max(12000);
@@ -198,11 +198,35 @@ export class HubController {
     this.checkNotificationAccount(u.id, expected);
     const locale = await notificationLanguage(this.db, u.id, fallback);
     const rows = await this.db.notification.findMany({ where: { userId: u.id }, orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], take: 100,
-      select: { id: true, userId: true, read: true, createdAt: true, ...notificationDisplaySelect } });
-    return rows.map(row => ({ id: row.id, userId: row.userId, read: row.read, createdAt: row.createdAt, ...formatNotification(row, locale) }));
+      select: notificationInboxSelect });
+    return rows.map(row => presentNotification(row, locale));
+  }
+  @Get('notifications/page')
+  async notificationPage(@Req() req: Request, @Query() input: unknown) {
+    const u = await this.auth.require(req);
+    const { accountId, locale: fallback, before, limit } = read(z.object({
+      accountId: z.string().max(120).optional(), locale: notificationLocale.optional(),
+      before: z.string().max(384).optional(), limit: z.coerce.number().int().min(1).max(50).default(25),
+    }), input);
+    this.checkNotificationAccount(u.id, accountId);
+    const locale = await notificationLanguage(this.db, u.id, fallback);
+    const [rows, unreadCount] = await Promise.all([
+      this.db.notification.findMany({ where: { userId: u.id, ...notificationBefore(before) },
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], take: limit + 1, select: notificationInboxSelect }),
+      this.db.notification.count({ where: { userId: u.id, read: false } }),
+    ]);
+    const items = rows.slice(0, limit);
+    return { items: items.map(row => presentNotification(row, locale)),
+      nextCursor: rows.length > limit ? nextNotificationCursor(items[items.length - 1]) : null, unreadCount };
+  }
+  @Get('notifications/unread-count')
+  async notificationUnreadCount(@Req() req: Request, @Query('handle') expected?: string) {
+    const u = await this.auth.require(req);
+    this.checkNotificationAccount(u.handle, expected);
+    return { unreadCount: await this.db.notification.count({ where: { userId: u.id, read: false } }) };
   }
   @Patch('notifications/:id')
-  async markRead(@Param('id') id: string, @Req() req: Request, @Body() input: unknown) { const u = await this.auth.require(req); const { accountId } = read(z.object({ accountId: z.string().max(120).optional() }), input ?? {}); this.checkNotificationAccount(u.id, accountId); await this.db.notification.updateMany({ where: { userId: u.id, ...(id === 'all' ? {} : { id }) }, data: { read: true } }); return { ok: true }; }
+  async markRead(@Param('id') id: string, @Req() req: Request, @Body() input: unknown) { const u = await this.auth.require(req); const { accountId } = read(z.object({ accountId: z.string().max(120).optional() }), input ?? {}); this.checkNotificationAccount(u.id, accountId); await this.db.notification.updateMany({ where: { userId: u.id, ...(id === 'all' ? {} : { id }) }, data: { read: true } }); return { ok: true, unreadCount: await this.db.notification.count({ where: { userId: u.id, read: false } }) }; }
   @Get('messages')
   async messages(@Req() req: Request) { const u = await this.auth.require(req); return this.db.message.findMany({ where: { OR: [{ senderId: u.id }, { recipientId: u.id }] }, include: { sender: { select: makerSelect }, recipient: { select: makerSelect } }, orderBy: { createdAt: 'desc' }, take: 200 }); }
   @Post('messages')
