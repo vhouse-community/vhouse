@@ -8,7 +8,7 @@ if ! read -r -t 10 web_sha extra || [[ ! $web_sha =~ ^[0-9a-f]{40}$ || -n $extra
 fi
 
 if ! read -r -t 10 registry_user registry_token extra ||
-   [[ ! $registry_user =~ ^[a-zA-Z0-9_-]+(\[bot\])?$ || ! $registry_token =~ ^[a-zA-Z0-9_-]+$ || -n $extra ]]; then
+   [[ ! $registry_user =~ ^[a-zA-Z0-9_-]+(\[bot\])?$ || -z $registry_token || -n $extra ]]; then
   echo "Expected a GitHub Actions credential for GHCR." >&2
   exit 2
 fi

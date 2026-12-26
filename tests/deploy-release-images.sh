@@ -69,4 +69,13 @@ if grep -Fq 'build migrate api web admin' deploy/release.sh; then
   echo 'Production must not build locally.' >&2
   exit 1
 fi
+# Stop at the first Git operation to test gateway parsing without touching a host.
+(
+  git() { return 42; }
+  export -f git
+  status=0
+  printf '%s\n%s\n' "$revision" 'vhouse-actions[bot] ghs_header.payload.signature' |
+    bash deploy/authorized-release.sh || status=$?
+  [[ $status == 42 ]]
+)
 printf 'Production release image preflight and failure paths passed.\n'
