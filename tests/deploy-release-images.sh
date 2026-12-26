@@ -8,6 +8,10 @@ hash=0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
 scenario=success
 docker() {
   printf '%s\n' "$*" >> "$tmp/commands"
+  if [[ $1 == --config ]]; then
+    [[ $2 == "$tmp/registry" && $3 == pull ]] || return 1
+    shift 2
+  fi
   case "$1 $2" in
     "info --format")
       if [[ $3 == *OSType* ]]; then
@@ -44,6 +48,12 @@ for service in migrate api web admin; do
   grep -Fx "pull $release_registry:$service-$revision" "$tmp/commands"
 done
 [[ $(grep -Fc "image: $release_registry@sha256:$hash" "$tmp/override.yml") == 4 ]]
+VHOUSE_RELEASE_DOCKER_CONFIG="$tmp/registry" prepare_release_images "$revision" "$tmp/authenticated.yml"
+for service in migrate api web admin; do
+  grep -Fqx -- "--config $tmp/registry pull $release_registry:$service-$revision" "$tmp/commands"
+done
+cmp "$tmp/override.yml" "$tmp/authenticated.yml"
+
 for scenario in low-disk pull-fails wrong-label wrong-host wrong-image; do
   if prepare_release_images "$revision" "$tmp/$scenario.yml"; then
     echo "Expected failure: $scenario" >&2

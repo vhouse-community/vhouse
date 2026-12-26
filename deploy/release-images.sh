@@ -5,7 +5,10 @@ release_services=(migrate api web admin)
 
 prepare_release_images() {
   local revision=$1 override=$2 service tag digest labels docker_root free_kb host_platform image_platform
-  local -a pinned=()
+  local -a pinned=() pull=(docker)
+  if [[ -n ${VHOUSE_RELEASE_DOCKER_CONFIG:-} ]]; then
+    pull+=(--config "$VHOUSE_RELEASE_DOCKER_CONFIG")
+  fi
   [[ $revision =~ ^[0-9a-f]{40}$ ]] || return 1
   host_platform=$(docker info --format '{{.OSType}}/{{.Architecture}}') || return 1
   if [[ $host_platform != linux/x86_64 && $host_platform != linux/amd64 ]]; then
@@ -28,7 +31,10 @@ prepare_release_images() {
       return 1
     fi
     tag="$release_registry:$service-$revision"
-    docker pull "$tag" || return 1
+    if ! "${pull[@]}" pull "$tag"; then
+      echo "Could not pull $tag from GHCR." >&2
+      return 1
+    fi
     image_platform=$(docker image inspect --format '{{.Os}}/{{.Architecture}}' "$tag") || return 1
     [[ $image_platform == linux/amd64 ]] || { echo "Image architecture mismatch for $service." >&2; return 1; }
     labels=$(docker image inspect --format '{{index .Config.Labels "org.opencontainers.image.revision"}} {{index .Config.Labels "org.opencontainers.image.title"}}' "$tag") || return 1
