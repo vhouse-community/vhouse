@@ -71,6 +71,7 @@ export const staticRoutes: { path: string; priority: number; changeFrequency: "d
   { path: "/setups", priority: 0.7, changeFrequency: "weekly" },
   { path: "/tools/advisor", priority: 0.7, changeFrequency: "weekly" },
   { path: "/tools", priority: 0.9, changeFrequency: "daily" },
+  { path: "/tools/benchmarks", priority: 0.7, changeFrequency: "monthly" },
   { path: "/tools/leaderboard", priority: 0.7, changeFrequency: "monthly" },
   { path: "/tools/models", priority: 0.7, changeFrequency: "daily" },
   { path: "/tools/companies", priority: 0.6, changeFrequency: "weekly" },

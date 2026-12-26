@@ -10,6 +10,7 @@ import { read, voteInput } from "./validation";
 import {
   normalizeSearchText,
   popularityScore,
+  reservedToolSlugs,
   taaftSourceAttribution,
   toolCategoryLabel,
   toolCategorySlugs,
@@ -119,7 +120,7 @@ function slugBase(name: string) {
 
 async function uniqueSlug(database: Database, base: string) {
   let slug = base;
-  for (let suffix = 2; await database.tool.findUnique({ where: { slug }, select: { id: true } }); suffix += 1) {
+  for (let suffix = 2; reservedToolSlugs.has(slug) || await database.tool.findUnique({ where: { slug }, select: { id: true } }); suffix += 1) {
     slug = `${base}-${suffix}`;
   }
   return slug;

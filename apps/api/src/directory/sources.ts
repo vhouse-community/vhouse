@@ -4,6 +4,7 @@ import type { ReadableStream } from "node:stream/web";
 import { normalizeSearchText, slugifyTool } from "../tools-directory";
 import { directoryCategory } from "./categories";
 import { parseFrontMatter, parseMapList, type FrontMatter, type FrontMatterValue } from "./front-matter";
+import { parseCCBench, parseTerminalBench } from "./benchmarks";
 import { readTarball } from "./tarball";
 
 export type Fetcher = (url: string, init?: RequestInit) => Promise<Response>;
@@ -31,7 +32,7 @@ export interface CatalogTool {
   sourceUrl: string;
 }
 
-export const entryKinds = ["model", "api-model", "open-model", "company", "hardware", "skill", "news", "leaderboard"] as const;
+export const entryKinds = ["model", "api-model", "open-model", "company", "hardware", "skill", "news", "leaderboard", "benchmark"] as const;
 export type EntryKind = (typeof entryKinds)[number];
 
 export interface CatalogEntry {
@@ -173,7 +174,7 @@ function catalogEntry(kind: EntryKind, slug: string, data: FrontMatter, body: st
     publishedAt: dateValue(str(data.release_date)),
     sourceUrl: `${catalogSite}/models/${slug}/`,
     data: {
-      price: str(data.price), params: str(data.param_count), modality: list(data.modality), openWeight: data.open_weight === true,
+      price: str(data.price), params: str(data.param_count), modality: list(data.modality), openWeight: typeof data.open_weight === "boolean" ? data.open_weight : null,
       license: str(data.license), api: data.api_available === true, access: list(data.access_methods),
       runsAtHome: data.runs_at_home === true, platforms: list(data.platforms), context: num(data.context_window_tokens),
       inputPrice: num(data.input_price_usd_per_m), outputPrice: num(data.output_price_usd_per_m),
@@ -352,7 +353,7 @@ const openRouter: DirectorySource = {
         data: {
           modelId: model.id, context: model.context_length ?? null, maxOutput: model.top_provider?.max_completion_tokens ?? null,
           inputPrice, outputPrice, input: model.architecture?.input_modalities ?? [], output: model.architecture?.output_modalities ?? [],
-          openWeight: model.is_open_weight === true, tools: model.supported_parameters?.includes("tools") ?? false,
+          openWeight: model.is_open_weight ?? null, tools: model.supported_parameters?.includes("tools") ?? false,
           reasoning: model.supported_parameters?.includes("reasoning") ?? false, expires: model.expiration_date ?? null,
         },
       }];
@@ -492,7 +493,38 @@ const news: DirectorySource = {
   },
 };
 
-export const directorySources: readonly DirectorySource[] = [bestOfAi, openRouter, huggingFace, news];
+function benchmark(id: string, name: string, homepage: string, parse: (html: string) => {
+  agent: string; model: string; effort?: string; score: number;
+}[]): DirectorySource {
+  return {
+    id, name, homepage, license: "Public results", provides: "Coding benchmarks", intervalMinutes: 24 * 60,
+    async fetch(fetcher) {
+      const response = await request(fetcher, homepage);
+      if (!response.body) throw new Error("Missing benchmark response.");
+      const chunks: Uint8Array[] = [];
+      let bytes = 0;
+      for await (const chunk of response.body) {
+        bytes += chunk.length;
+        if (bytes > 5_000_000) throw new Error("Benchmark response exceeds 5 MB.");
+        chunks.push(chunk);
+      }
+      const items = parse(Buffer.concat(chunks).toString("utf8")).sort((a, b) => b.score - a.score);
+      const ids = new Set(items.map(row => JSON.stringify([row.agent, row.model, row.effort])));
+      if (!items.length || ids.size !== items.length) throw new Error("Empty or duplicate benchmark results.");
+      // One atomic row per leaderboard. A failed parse cannot replace any of yesterday's scores.
+      return {
+        entries: [{ kind: "benchmark", slug: id, name, sourceUrl: homepage, data: { items },
+          publishedAt: new Date(new Date().toISOString().slice(0, 10)) }],
+        warnings: [],
+      };
+    },
+  };
+}
+
+const terminalBench = benchmark("terminal-bench", "Terminal-Bench 4.1", "https://www.tbench.ai/?version=4.1&efforts=all", parseTerminalBench);
+const ccBench = benchmark("ccbench", "CCBench", "https://ccbench.org/", html => parseCCBench(html, decodeXml));
+
+export const directorySources: readonly DirectorySource[] = [bestOfAi, openRouter, huggingFace, news, terminalBench, ccBench];
 
 export function findSource(id: string) {
   return directorySources.find((source) => source.id === id);
@@ -502,6 +534,7 @@ export function entrySearchText(entry: CatalogEntry) {
   const data = entry.data ?? {};
   return normalizeSearchText([
     entry.name, entry.tagline, entry.category, entry.company, data.companyName, data.modelId, data.headquarters, data.architecture,
+    entry.kind === "model" || entry.kind === "open-model" ? data.license : "",
     ...(Array.isArray(data.founders) ? data.founders : []), ...(Array.isArray(data.worksWith) ? data.worksWith : []),
   ].filter((part): part is string => typeof part === "string").join(" "));
 }

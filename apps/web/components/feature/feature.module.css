@@ -76,6 +76,12 @@
   gap: clamp(18px, 2.4vw, 28px);
 }
 
+/* Keep the catalog at four columns even with the navigation rail collapsed. */
+.cards[data-catalog] {
+  gap: 16px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, max(210px, 25% - 12px)), 1fr));
+}
+.cards[data-catalog] .card { container: catalog-card / inline-size; }
 .pagination {
   display: flex;
   flex-wrap: wrap;
@@ -1212,3 +1218,16 @@
 .deployOffer small { display:block; line-height:1.75; margin-block-start:6px; color:var(--muted); }
 
 .previewNote { color: var(--muted); font-size: .9rem; margin-block: 0 16px; }
+
+@container catalog-card (max-width: 290px) {
+  .cardContent { padding-inline: 12px; }
+  .cardHeading { column-gap: 8px; }
+  .cardHeading [data-size="md"] { --icon-size: 36px; }
+  .cardHeading .vote[data-variant="compact"] { min-inline-size: 44px; }
+  .cardFooter { gap: 5px; flex-wrap: wrap; }
+  .cardFooter > .projectMaker { min-inline-size: min(100%, 4.5rem); }
+  .cardDetails { white-space: normal; overflow-wrap: anywhere; }
+}
+@container catalog-card (max-width: 248px) {
+  .cardDetails { max-inline-size: 4em; text-align: center; line-height: 1.25; }
+}

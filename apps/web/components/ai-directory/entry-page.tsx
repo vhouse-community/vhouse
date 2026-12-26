@@ -3,7 +3,7 @@ import { ArrowUpRight } from "lucide-react";
 import Link from "../ui/locale-link";
 import { Back } from "../feature/shared";
 import { getLocale, getTranslator } from "../../lib/locale-server";
-import { directoryFormats, numeric, strings, technicalLabel, text, tokenPrice, type DirectoryEntry } from "../../lib/ai-directory";
+import { directoryFormats, numeric, strings, technicalLabel, text, tokenPrice, weightLabel, type DirectoryEntry } from "../../lib/ai-directory";
 import { getEntry } from "../../lib/ai-directory-server";
 import { Logo } from "./logo";
 import { DirectoryNav } from "./nav";
@@ -71,7 +71,7 @@ export async function EntryPage({ kind, slug }: { kind: Kind; slug: string }) {
           [t("Maker"), maker], [t("Type"), t(entry.category)], [t("Released"), date],
           [t("Context"), context ? ltr(`${format.compact(context)} tokens`) : ""], [t("Parameters"), ltr(text(data.params))],
           [t("Input / output, per 1M tokens"), ltr(tokenPrice(data, t, format.dollars))],
-          [t("Weights"), data.openWeight === true ? t("Open") : t("Closed")], [t("License"), ltr(text(data.license))],
+          [t("Weights"), t(weightLabel(data))], [t("License"), ltr(text(data.license))],
           [t("Works with"), join(strings(data.modality).map((item) => t(technicalLabel(item))))], [t("Runs on a home computer"), data.runsAtHome === true ? t("Yes") : t("No")],
           [t("Available through"), ltr(strings(data.platforms).join(", "))],
         ]} />}

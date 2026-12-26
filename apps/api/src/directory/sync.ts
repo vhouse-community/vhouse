@@ -1,16 +1,14 @@
 import type { Database } from "../database";
 import { Prisma } from "../generated/prisma/client";
-import { popularityScore, slugifyTool, toolCategoryLabel, toolSearchText } from "../tools-directory";
+import { popularityScore, reservedToolSlugs, slugifyTool, toolCategoryLabel, toolSearchText } from "../tools-directory";
 import {
   contentHash, directorySources, entrySearchText, findSource,
   type CatalogEntry, type CatalogTool, type DirectorySource, type EntryKind, type Fetcher,
 } from "./sources";
 
 /** Raise this when parsing changes, so an unchanged upstream archive is read again. */
-const parserVersion = 2;
+const parserVersion = 3;
 const activeWindowMs = 15 * 60_000;
-/** Paths under /tools that belong to pages, not to tools. */
-const reservedSlugs = new Set(["advisor", "ai", "companies", "compare", "hardware", "leaderboard", "meta", "models", "new", "news", "skills"]);
 
 export interface DirectorySyncResult {
   source: string;
@@ -53,7 +51,8 @@ async function writeEntries(database: Database, source: DirectorySource, incomin
     for (const entry of entries) {
       if (seen.has(entry.slug)) continue;
       seen.add(entry.slug);
-      const hash = contentHash(entry);
+      const searchText = entrySearchText(entry);
+      const hash = contentHash(kind === "model" || kind === "open-model" ? { ...entry, searchText } : entry);
       const row = known.get(entry.slug);
       if (row?.contentHash === hash) {
         counts.unchanged += 1;
@@ -62,7 +61,7 @@ async function writeEntries(database: Database, source: DirectorySource, incomin
       const data = {
         name: entry.name, tagline: entry.tagline ?? "", description: entry.description ?? "", url: entry.url ?? "",
         category: entry.category ?? "", company: entry.company ?? "", rank: entry.rank ?? 0, data: json(entry.data ?? {}),
-        searchText: entrySearchText(entry), contentHash: hash, publishedAt: entry.publishedAt ?? null, sourceUrl: entry.sourceUrl ?? null,
+        searchText, contentHash: hash, publishedAt: entry.publishedAt ?? null, sourceUrl: entry.sourceUrl ?? null,
       };
       if (row) update.push(database.aiEntry.update({ where: { id: row.id }, data }));
       else create.push({ kind, slug: entry.slug, source: source.id, ...data });
@@ -133,7 +132,7 @@ async function writeTools(database: Database, incoming: CatalogTool[]): Promise<
   const rows = await database.tool.findMany({
     select: { id: true, slug: true, name: true, source: true, sourceId: true, status: true, voteCount: true, saveCount: true, sourcePayload: true },
   });
-  const slugs = new Set([...rows.map((row) => row.slug), ...reservedSlugs]);
+  const slugs = new Set([...rows.map((row) => row.slug), ...reservedToolSlugs]);
   const bySourceId = new Map(rows.filter((row) => row.source === "bestofai").map((row) => [row.sourceId, row]));
   const others = new Map(rows.filter((row) => row.source !== "bestofai").map((row) => [nameKey(row.name), row]));
   const payloadOf = (row: { sourcePayload: unknown }) => (row.sourcePayload ?? {}) as { hash?: string; removedUpstream?: boolean };
@@ -229,12 +228,17 @@ export async function syncDirectorySource(
       orderBy: { startedAt: "desc" },
       select: { cursor: true },
     });
-    const cursor = (last?.cursor ?? {}) as { etag?: string; parser?: number };
+    const cursor = (last?.cursor ?? {}) as { etag?: string; parser?: number; benchmarkRows?: number };
     const etag = !options.force && cursor.parser === parserVersion ? cursor.etag : undefined;
     runId = (await database.toolSyncRun.create({ data: { source: source.id, status: "running", trigger: options.trigger ?? "cli" } })).id;
 
     const result = await source.fetch(options.fetcher ?? fetch, etag);
-    const nextCursor = json({ etag: result.etag ?? null, parser: parserVersion, warnings: result.warnings.slice(0, 20) });
+    const scores = result.entries.find(entry => entry.kind === "benchmark")?.data?.items;
+    const benchmarkRows = Array.isArray(scores) ? scores.length : undefined;
+    if (benchmarkRows !== undefined && cursor.benchmarkRows && benchmarkRows < cursor.benchmarkRows * 0.6) {
+      throw new Error("Benchmark lost over 40% of its results. Keeping the previous snapshot.");
+    }
+    const nextCursor = json({ etag: result.etag ?? null, parser: parserVersion, warnings: result.warnings.slice(0, 20), benchmarkRows });
     if (result.notModified) {
       const message = `${source.name}: nothing changed since the last sync.`;
       await database.toolSyncRun.update({ where: { id: runId }, data: { status: "unchanged", finishedAt: new Date(), requests: 1, cursor: nextCursor, message } });

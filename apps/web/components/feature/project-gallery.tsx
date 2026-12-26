@@ -96,6 +96,7 @@ export function ProjectGallery({ project, coverLabel }: { project: Project; cove
   const last = visible.length - 1;
   const current = Math.min(selected, last);
 
+  const [manual, setManual] = useState(false);
   const [hovered, setHovered] = useState(false);
   const [inView, setInView] = useState(false);
   const [leaving, setLeaving] = useState<{ index: number; dir: 1 | -1 } | null>(null);
@@ -103,7 +104,7 @@ export function ProjectGallery({ project, coverLabel }: { project: Project; cove
   const leaveTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   // Touch screens have no hover, so a card plays while it is on screen instead.
   const touch = typeof matchMedia === "function" && matchMedia("(hover: none)").matches;
-  const playing = hovered || (touch && inView);
+  const playing = !manual && (hovered || (touch && inView));
   useEffect(() => {
     const element = root.current;
     if (!card || !element || last < 1 || typeof IntersectionObserver === "undefined") return;
@@ -125,7 +126,10 @@ export function ProjectGallery({ project, coverLabel }: { project: Project; cove
     }
     setSelected(to);
   };
-  const cardStep = (by: number) => cardGo(by);
+  const cardStep = (by: number) => {
+    setManual(true);
+    cardGo(by);
+  };
   // While a card plays, move on to its next image after a short pause.
   useEffect(() => {
     if (!card || !playing || last < 1 || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
@@ -171,7 +175,7 @@ export function ProjectGallery({ project, coverLabel }: { project: Project; cove
   if (card) {
     const next = (current + 1) % visible.length;
     return (
-      <div ref={root} className={styles.gallery} data-card="" data-playing={playing || undefined}
+      <div ref={root} className={styles.gallery} data-card="" role="group" aria-label={coverLabel} data-playing={playing || undefined}
         style={{ "--slide-ms": `${CARD_SLIDE_MS}ms` } as CSSProperties}
         onPointerEnter={() => setHovered(true)} onPointerLeave={() => setHovered(false)}>
         <Link className={styles.cardMedia} href={`/projects/${project.slug}`} aria-label={coverLabel} tabIndex={-1}>
@@ -187,6 +191,7 @@ export function ProjectGallery({ project, coverLabel }: { project: Project; cove
           <button type="button" className={styles.cardStep} data-side="next" aria-label={t("Next image")} onClick={() => cardStep(1)}>
             <CaretRightIcon size={14} weight="bold" aria-hidden />
           </button>
+          {manual && <span className={styles.srOnly} role="status">{t("{index} of {total}", { index: formatNumber(current + 1), total: formatNumber(visible.length) })}</span>}
           <span className={styles.cardDots} aria-hidden="true">
             {visible.map((slide, index) => <i key={slide.key} data-active={index === current || undefined}>
               {index === current && <b key={`${current}-${playing}`} />}

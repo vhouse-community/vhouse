@@ -28,3 +28,8 @@ export function getEntries(kind: EntryKind, query: Record<string, string | numbe
 
 export const getEntry = cache((kind: EntryKind, slug: string) =>
   directory<DirectoryEntryPage>(`entries/${kind}/${encodeURIComponent(slug)}`));
+
+export async function getBenchmark<T>(source: "terminal-bench" | "ccbench", fallback: T[]) {
+  const entry = await directory<{ data: { items: T[] }; publishedAt: string }>(`entries/benchmark/${source}`, true);
+  return entry?.data.items.length ? { items: entry.data.items, checkedAt: entry.publishedAt } : { items: fallback, checkedAt: null };
+}

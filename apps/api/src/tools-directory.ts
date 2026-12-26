@@ -160,6 +160,9 @@ export function normalizeSearchText(value: string): string {
     .trim();
 }
 
+/** Paths under /tools that belong to pages, not to tools. */
+export const reservedToolSlugs = new Set(["advisor", "ai", "benchmarks", "companies", "compare", "hardware", "leaderboard", "meta", "models", "new", "news", "skills"]);
+
 export function slugifyTool(value: string, maxLength = 80): string {
   const slug = value
     .normalize("NFKD")

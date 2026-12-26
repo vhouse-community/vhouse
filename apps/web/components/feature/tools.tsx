@@ -66,10 +66,10 @@ function categoryIcon(category: string): LucideIcon {
 }
 
 function ToolMark({ tool, large = false }: {
-  tool: Pick<ToolSummary, "name" | "slug">;
+  tool: Pick<ToolSummary, "name" | "slug" | "companySlug" | "company">;
   large?: boolean;
 }) {
-  return <Logo slug={tool.slug} name={tool.name} size={large ? "large" : "medium"} />;
+  return <Logo company={tool.companySlug ?? tool.company} slug={tool.slug} name={tool.name} size={large ? "large" : "medium"} />;
 }
 
 function CategoryLabel({ tool, linked = false }: {

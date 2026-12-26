@@ -139,7 +139,7 @@ export async function ToolRows({ tools }: { tools: DirectoryTool[] }) {
       {tools.map((tool) => (
         <li key={tool.slug}>
           <Link href={`/tools/${encodeURIComponent(tool.slug)}`}>
-            <Logo slug={tool.slug} name={tool.name} size="small" />
+            <Logo company={tool.companySlug ?? tool.company} slug={tool.slug} name={tool.name} size="small" />
             <span>
               <strong dir="auto">{tool.name}</strong>
               <small>{t(tool.categoryLabel)}</small>

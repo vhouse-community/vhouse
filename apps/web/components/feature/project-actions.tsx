@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
-import { Bookmark, Copy, Eye, MessageCircle, Share2, UserPlus, X } from "lucide-react";
+import { Bookmark, Check, Copy, Eye, MessageCircle, Share2, UserPlus, X } from "lucide-react";
 import { FaTelegram, FaXTwitter } from "react-icons/fa6";
 import { api, ApiError } from "../../lib/api";
 import { readSlugs, savedKey, shareUrl } from "../../lib/discovery";
@@ -155,8 +155,9 @@ export function ProjectActions({ project, surface }: { project: Project; surface
       <button type="button" aria-label={t("Save project")} title={t("Save project")} aria-pressed={saved} onClick={save}><Bookmark size={18} fill={saved ? "currentColor" : "none"} /></button>
       {action("Share", <Share2 size={17} />)}
       {login ? <Link href={"/login?next=" + encodeURIComponent(detail)}>{t("Sign in")}</Link> :
-        <button type="button" disabled={pending || followed} title={t("Follow {name}", { name: maker.name })} aria-label={t("Follow {name}", { name: maker.name })} onClick={follow}>
-          <UserPlus size={18} />{followed ? t("Following") : surface !== "explore" || saved || project.voted ? t("Follow") : null}
+        <button type="button" disabled={pending || followed} title={t("Follow {name}", { name: maker.name })} aria-label={followed ? t("Following") : t("Follow {name}", { name: maker.name })} onClick={follow}>
+          {followed ? <Check size={18} /> : <UserPlus size={18} />}
+          {(followed || surface !== "explore" || saved || project.voted) && <span className={styles.followLabel}>{t(followed ? "Following" : "Follow")}</span>}
         </button>}
     </div>
     {notice && <small role="status">{notice}</small>}

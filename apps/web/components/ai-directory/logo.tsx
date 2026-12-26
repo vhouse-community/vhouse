@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { providerFor } from "./providers";
 import styles from "./directory.module.css";
 
 const tones = ["lime", "cyan", "violet", "orange", "rose"] as const;
@@ -11,15 +12,33 @@ function tone(name: string) {
   return tones[hash % tones.length];
 }
 
-/** The product's own site icon, served from our API, over a lettered tile that stays when there is no icon. */
-export function Logo({ kind = "tool", slug, name, size = "medium" }: {
-  /** "none" shows the lettered tile only. */
+/** Prefer a local provider mark, then a cached site icon, then a monogram. */
+export function Logo({ kind = "tool", slug, name, company, size = "medium" }: {
+  /** "none" skips the site icon request. */
+  company?: string | null;
   kind?: "tool" | "company" | "none";
   slug: string;
   name: string;
   size?: "small" | "medium" | "large";
 }) {
   const [state, setState] = useState<"loading" | "ready" | "missing">("loading");
+  // Official mark from https://mini-swe-agent.com/latest/assets/mini_square.svg
+  if (name.toLowerCase() === "mini-swe-agent") {
+    return (
+      <span className={styles.logo} data-size={size} data-provider="SWE-agent" data-ready aria-hidden>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/mini-swe-agent.svg" width={48} height={48} alt="" />
+      </span>
+    );
+  }
+  const provider = providerFor(name, company);
+  if (provider) {
+    return (
+      <span className={styles.logo} data-size={size} data-provider={provider.name} aria-hidden>
+        <provider.icon size="58%" />
+      </span>
+    );
+  }
   const letter = /[\p{L}\p{N}]/u.exec(name)?.[0]?.toUpperCase() ?? "?";
   return (
     <span className={styles.logo} data-size={size} data-tone={tone(name)} data-ready={state === "ready" || undefined} aria-hidden>

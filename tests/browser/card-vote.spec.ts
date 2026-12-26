@@ -1,7 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-test("project card preserves a failed vote, retries and removes the vote", async ({ page, context, baseURL }, testInfo) => {
-  await context.addCookies([{ name: "vhouse-locale", value: "en", url: baseURL! }]);
+test("project card preserves a failed vote, retries and removes the vote", async ({ page }, testInfo) => {
   const account = await page.request.post("/api/auth/login", {
     data: { email: "maker@vhouse.local", password: "VHouse-demo-2026" },
   });
@@ -9,7 +8,7 @@ test("project card preserves a failed vote, retries and removes the vote", async
   await page.addInitScript(() => {
     if (!localStorage.getItem("vhouse:theme")) localStorage.setItem("vhouse:theme", "light");
   });
-  await page.goto("/projects");
+  await page.goto("/en/projects");
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
   const cards = page.locator("article[data-level]");
   const title = await cards.first().getByRole("heading").innerText();
@@ -51,7 +50,6 @@ test("project card preserves a failed vote, retries and removes the vote", async
   await expect(vote).toHaveAttribute("aria-pressed", "false");
   await expect(vote).toHaveText(count);
 
-  await context.addCookies([{ name: "vhouse-locale", value: "fa", url: baseURL! }]);
   await page.setViewportSize({ width: 320, height: 800 });
   await page.evaluate(() => localStorage.setItem("vhouse:theme", "dark"));
   await page.emulateMedia({ reducedMotion: "reduce" });
@@ -61,7 +59,7 @@ test("project card preserves a failed vote, retries and removes the vote", async
     tags: ["React", "TypeScript", "Node.js", "Python", "Go"], createdAt: "2026-10-01T12:00:00Z",
     images: [{ url: "/demo/studio.webp", kind: "web" }, { url: "/demo/workspace.webp", kind: "web" }],
   }] }));
-  await page.reload();
+  await page.goto("/projects");
   await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
   card = cards.filter({ has: page.getByRole("heading", { name: "Rang" }) });
   const mobileVote = card.locator("button[aria-pressed][aria-busy]");

@@ -1,5 +1,5 @@
 import {
-  Bell, BookOpen, Bookmark, Boxes, Building2, CalendarDays, Clapperboard, Cpu, Hammer, Handshake, House, LayoutGrid, LifeBuoy, Lightbulb,
+  Bell, BookOpen, Bookmark, Boxes, Building2, ChartColumn, CalendarDays, Clapperboard, Cpu, Hammer, Handshake, House, LayoutGrid, LifeBuoy, Lightbulb,
   Mail, MessagesSquare, Newspaper, PenLine, Plug, Plus, Podcast, Puzzle, Rocket, SlidersHorizontal, Sparkles, Trophy, UserCheck,
   UserRound, Users, Wrench, type LucideIcon,
 } from "lucide-react";
@@ -31,6 +31,7 @@ export const navigationGroups: { id: string; title: string; items: NavigationIte
   { id: "ai", title: "AI directory", items: [
     { href: "/tools", label: "Tools", icon: Wrench },
     { href: "/tools/advisor", label: "AI tool advisor", icon: Sparkles },
+    { href: "/tools/benchmarks", label: "Benchmarks", icon: ChartColumn },
     { href: "/tools/leaderboard", label: "Ranking", icon: Trophy },
     { href: "/tools/models", label: "Models", icon: Boxes },
     { href: "/tools/companies", label: "Companies", icon: Building2 },
@@ -64,7 +65,7 @@ const pick = (...hrefs: string[]) => hrefs.map(href => sections.get(href)!);
 /** Quieter sidebar groups. A section left out here is still in the directory under "All sections". */
 export const sidebarGroups: { id: string; title: string; items: NavigationItem[] }[] = [
   { id: "discover", title: "More to explore", items: pick("/launches/weekly", "/builders", "/blog", "/community?tab=help", "/mcp") },
-  { id: "ai", title: "AI directory", items: pick("/tools/advisor", "/tools/leaderboard", "/tools/models", "/tools/skills", "/tools/news") },
+  { id: "ai", title: "AI directory", items: pick("/tools/advisor", "/tools/benchmarks", "/tools/leaderboard", "/tools/models", "/tools/skills", "/tools/news") },
   { id: "workspace", title: "Your workspace", items: pick("/notifications", "/messages", "/saved", "/following") },
 ];
 

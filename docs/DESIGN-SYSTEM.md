@@ -76,3 +76,23 @@ The sidebar and drawer sit at the inline start, so they are on the right in Pers
 Top-level section pages keep the phone dock. Detail pages show a bar with the menu, Back and Search. Explore has no header on phones, so its menu button opens the drawer with the `vhouse:open-menu` event.
 
 The drawer and the directory are native dialogs. They trap keyboard focus, close with Escape, the backdrop or a selection, restore focus, and close when the layout changes. Below 380px the directory uses one column.
+
+## Coding benchmarks and project gallery audit
+
+**Pass, 90/100.** No blocking failure in the sampled Chromium flows. Makers can compare tested coding setups, inspect the source, and browse project images without a pointer hover. The reference was the three-chart comparison on [Artificial Analysis](https://artificialanalysis.ai/). The numbers come from the [two benchmark publishers](TOOLS-DIRECTORY.md#coding-benchmarks).
+
+| Check | Score | Evidence and deductions |
+| --- | ---: | --- |
+| Task completion and feedback | 24/25 | Sorting, clearing empty searches and downloading all 76 terminal setups worked. Feature results stayed separate. Voting recovered from a simulated 503. Publisher results can take a day to appear. |
+| Accessibility and input | 22/25 | Tab, Enter, Space, Escape and focus return worked in the sampled flows. Touch gallery buttons measured 44px. The lowest sampled contrast for benchmark text was 5.92∶1 in light mode and 7.45∶1 in dark mode. Screen reader announcements remain unverified. |
+| Layout and responsiveness | 13/15 | No page overflow at sampled widths or doubled text at 320px. At that extreme, long headings can break mid-word and the directory strip needs horizontal scrolling. |
+| Hierarchy and readability | 13/15 | The winning value appears first in each chart. The overview still uses angled labels. Some scatter points overlap, so use the setup selector to inspect them. Long project titles use ellipses in narrow cards. |
+| Visual coherence and craft | 14/15 | Cards retain a 16∶10 frame, aligned actions and a consistent provider mark across charts. The movable buddy can still overlap a project card when scrolling. |
+| Copy and interaction details | 4/5 | Each test names the source, check or fallback date and units. The compact project Follow control relies on an icon and accessible label. |
+
+### Reproduction and fixes
+
+- Open AI tools, then Benchmarks at 1440px. The floating buddy originally hid the first chart label. It stays off the benchmark page. The active benchmark now uses a filled background without a bottom stripe. Sort by cost and time with the keyboard and check the leading agent and model. Open Feature work to verify that only published scores appear.
+- Follow Explore all models. Filter to GPT-6 Astra, choose a reasoning effort, switch the horizontal axis and inspect the five pass rates. Try a query with no matches and clear the filters. At 375px and 1440px, the plot originally wrapped tick labels one character per line. Axis labels now stay on one line. At 320px with doubled text, the chart drops alternate value labels and the full numbers remain in the expandable rows.
+- Open Projects at 1200, 1280 and 1440px with the sidebar open. The catalog now fits four cards. Check 1024, 851, 768, 390 and 320px for reflow. Narrow cards compact the action row and give the maker more room. With a multi-image project, switch both ways before hovering and check that manual navigation stops autoplay. Single-image cards have no arrows.
+- At 320px, double the root font size on the English pages. The directory heading and search bar previously widened the document to 348px and 535px respectively. Both now fit 320px. Check Persian direction, light and dark themes, reduced motion, empty directory, failed vote, long titles and pagination with the directory, project-grid, project-gallery and card-vote browser specs.

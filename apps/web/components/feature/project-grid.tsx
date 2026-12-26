@@ -6,10 +6,11 @@ import type { Project } from "../../lib/types";
 import { useFormats, useTranslator } from "../ui/locale-provider";
 import styles from "./feature.module.css";
 
-export function ProjectGrid({ projects, renderCard, pageSize = 12 }: {
+export function ProjectGrid({ projects, renderCard, catalog, pageSize = 12 }: {
   projects: Project[];
   renderCard: (project: Project) => ReactNode;
   pageSize?: number;
+  catalog?: boolean;
 }) {
   const t = useTranslator();
   const { formatNumber } = useFormats();
@@ -27,7 +28,7 @@ export function ProjectGrid({ projects, renderCard, pageSize = 12 }: {
 
   return (
     <>
-      <div className={styles.cards} ref={results} tabIndex={-1} role="group" aria-label={t("Project results")}>
+      <div className={styles.cards} data-catalog={catalog} ref={results} tabIndex={-1} role="group" aria-label={t("Project results")}>
         {projects.slice(start, start + pageSize).map((project) => (
           <Fragment key={project.slug}>{renderCard(project)}</Fragment>
         ))}

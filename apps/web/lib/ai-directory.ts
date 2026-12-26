@@ -35,6 +35,7 @@ export interface DirectoryEntryPage extends DirectoryEntry {
 }
 
 export interface DirectoryList {
+  groups?: Record<string, number>;
   items: DirectoryEntry[];
   meta: { page: number; limit: number; total: number; pages: number; hasMore: boolean };
   categories: Array<{ value: string; count: number }>;
@@ -128,6 +129,10 @@ export function directoryFormats(locale: Locale) {
       return Math.abs(hours) < 24 ? relative.format(hours, "hour") : relative.format(Math.round(hours / 24), "day");
     },
   };
+}
+
+export function weightLabel(data: Record<string, unknown>) {
+  return data.openWeight === true ? "Open weights" : data.openWeight === false ? "Closed weights" : "Unspecified";
 }
 
 export function tokenPrice(data: Record<string, unknown>, t: Translate, dollars: (value: number) => string) {

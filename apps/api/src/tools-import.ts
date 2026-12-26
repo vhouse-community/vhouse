@@ -3,6 +3,7 @@ import { Prisma } from "./generated/prisma/client";
 import {
   normalizeToolPricing,
   popularityScore,
+  reservedToolSlugs,
   ratingScore,
   resolvePrimaryCategory,
   slugifyTool,
@@ -262,7 +263,7 @@ async function uniqueToolSlug(database: Database, input: ToolsSnapshotTool): Pro
   const base = slugifyTool(input.slug || input.name, 64);
   let slug = base;
   let suffix = 2;
-  while (await database.tool.findUnique({ where: { slug }, select: { id: true } })) {
+  while (reservedToolSlugs.has(slug) || await database.tool.findUnique({ where: { slug }, select: { id: true } })) {
     const tail = `-${suffix}`;
     slug = `${base.slice(0, 64 - tail.length)}${tail}`;
     suffix += 1;
