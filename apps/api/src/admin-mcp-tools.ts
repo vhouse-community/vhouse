@@ -3,6 +3,7 @@ import { requireScopes, type McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import type { AdminService } from "./admin";
 import type { Database } from "./database";
+import { directorySources } from "./directory/sources";
 import type { RbacService, UserAccess } from "./rbac";
 
 export interface AdminMcpToolMeta {
@@ -560,7 +561,7 @@ export function registerAdminMcpTools(
       permission: "tools.sync",
       description: "Start a background sync of one open AI directory source, or of all of them when source is omitted.",
       inputSchema: z.object({
-        source: z.enum(["bestofai", "openrouter", "huggingface", "news"]).optional(),
+        source: z.enum(directorySources.map(source => source.id)).optional(),
         force: z.boolean().default(false),
       }),
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: true },

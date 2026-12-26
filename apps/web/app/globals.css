@@ -661,6 +661,7 @@ body { line-height: 1.6; font-size: 1rem; text-rendering: optimizeLegibility; fo
   .site-header[data-home] .search-bar { display: none; }
   .search-bar {
     display: flex;
+    min-inline-size: 0;
     flex: 1 0 100%;
     order: 3;
     align-items: center;

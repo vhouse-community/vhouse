@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { AnimatePresence, motion, useMotionValue } from "motion/react";
 import { Coffee, Flame, Minus, X } from "lucide-react";
+import { usePathname } from "../../lib/locale-navigation";
 import { useTranslator } from "../ui/locale-provider";
 import { Mug, Lighter, CigaretteStick, Orbit } from "./reading-buddy/gear";
 import { Smoke } from "./reading-buddy/smoke";
@@ -25,6 +26,12 @@ function area() {
 }
 
 export function ReadingBuddy() {
+  // The floating launcher would obscure the benchmark axes and values.
+  const path = usePathname();
+  return path === "/tools/benchmarks" ? null : <Buddy />;
+}
+
+function Buddy() {
   const t = useTranslator();
   const [reduced, setReduced] = useState(true);
   const [ready, setReady] = useState(false);

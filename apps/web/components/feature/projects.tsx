@@ -71,7 +71,7 @@ export function Projects({ initialQuery, initialStage, initialCategory = "", ini
   return (
     <Page wide compact artwork="/sections/projects-v2.webp" title={t("Products")} description={t("Discover projects by Iranian builders and share your feedback.")} action={<Link href="/submit" className="button primary">{t("List a product")}</Link>}>
       <div className={styles.toolbar}>
-        <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t("Product name, builder, or technology")} aria-label={t("Search products")} />
+        <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t("Search projects, makers or tags")} aria-label={t("Search products")} />
         <FilterSelect label={t("Development stage")} value={stage} onChange={setStage}
           options={[["", t("All stages")], ...Object.entries(stageLabels).map(([key, text]) => [key, t(text)] as const)]} />
         <FilterSelect label={t("Category")} value={category} onChange={setCategory}
@@ -82,7 +82,7 @@ export function Projects({ initialQuery, initialStage, initialCategory = "", ini
       {projects.error ? <LoadError onRetry={() => setAttempt((value) => value + 1)}>{t("Could not load projects.")}</LoadError> : !projects.data ? <LoadingIndicator label={t("Loading projects…")} /> : filtered.length ? (
         <>
           <p className={styles.resultCount} aria-live="polite">{formatNumber(filtered.length)} {t(filtered.length === 1 ? "product" : "products")}</p>
-          <ProjectGrid key={JSON.stringify([query, stage, sort, category])} projects={filtered} renderCard={(project) => (
+          <ProjectGrid catalog key={JSON.stringify([query, stage, sort, category])} projects={filtered} renderCard={(project) => (
             <ProjectCard project={project} rank={ranks.get(project.slug)} hot={hotSlugs.has(project.slug)} monthlyWinner={winner?.slug === project.slug}
               onVote={(result) => setVotes((last) => ({ ...last, [project.slug]: result }))} />
           )} />

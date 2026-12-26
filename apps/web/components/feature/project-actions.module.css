@@ -5,6 +5,11 @@
 .bar { justify-content:space-between; gap:2px; flex-wrap:wrap; }
 .bar button,.bar a { justify-content:center; min-width:44px; min-height:44px; border:0; background:transparent; color:var(--muted); border-radius:12px; padding:0 6px; font-size:.8rem; font-weight:650; }
 .bar button:hover,.bar button[aria-pressed=true],.bar button:disabled { color:var(--lime); background:var(--control-hover); }
+@container catalog-card (max-width: 266px) {
+  .bar .followLabel { display: none; }
+  .stats { gap: 4px 10px; }
+  .stats time { flex-basis: 100%; }
+}
 .wrap[data-surface=detail] .bar { gap:6px; }
 .wrap[data-surface=detail] button { border:1px solid var(--line); padding-inline:11px; }
 .wrap[data-surface=explore] .bar { background:rgb(10 13 19 / .8); border-radius:24px; flex-wrap:nowrap; }

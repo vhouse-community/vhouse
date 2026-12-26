@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { Boxes, Building2, Cpu, Newspaper, Puzzle, Trophy, Wrench } from "lucide-react";
+import { Boxes, Building2, ChartColumn, Cpu, Newspaper, Puzzle, Trophy, Wrench } from "lucide-react";
 import Link from "../ui/locale-link";
 import { useFormats, useTranslator } from "../ui/locale-provider";
 import type { DirectoryOverview } from "../../lib/ai-directory";
@@ -9,6 +9,7 @@ import styles from "./directory.module.css";
 
 const sections = [
   { id: "tools", href: "/tools", label: "Tools", icon: Wrench, count: "tool" },
+  { id: "benchmarks", href: "/tools/benchmarks", label: "Benchmarks", icon: ChartColumn, count: null },
   { id: "leaderboard", href: "/tools/leaderboard", label: "Ranking", icon: Trophy, count: null },
   { id: "models", href: "/tools/models", label: "Models", icon: Boxes, count: "model" },
   { id: "companies", href: "/tools/companies", label: "Companies", icon: Building2, count: "company" },

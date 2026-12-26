@@ -49,7 +49,7 @@ const catalog: Record<string, string> = {
   "content/tools/alpha.md": toolFile("Alpha", "company: 'acme'\nalternatives:\n  - gamma\n  - beta\ntags: [ide, open_source]"),
   "content/tools/beta.md": toolFile("Beta", "", "Beta is open source.").replace("price: 'Freemium'", "price: 'Free'\ntags: [open_source]"),
   "content/tools/gamma.md": toolFile("Gamma"),
-  "content/tools/news.md": toolFile("News"),
+  "content/tools/benchmarks.md": toolFile("Benchmarks"),
   "content/tools/gone.md": toolFile("Gone", "dead: true\ndead_reason: 'It closed.'\ndead_date: '2026-10-01'"),
   "content/tools/broken.md": "---\nname: 'Broken'\nwebsite: 'javascript:alert(1)'\n---\n",
   "content/companies/acme.md": "---\nname: 'Acme'\ndescription: 'Makes Alpha.'\nwebsite: 'https://acme.example.com'\nfounders:\n  - 'Ada O''Neil'\nai_native: true\nrank: 9\n---\nAcme text.",
@@ -123,9 +123,9 @@ test("the open catalog syncs, updates, recovers and serves the directory", async
   // Before the first sync every page has something to show.
   const blank = (await get("/ai/overview")).body;
   assert.equal(blank.leaderboard, null);
-  assert.equal(blank.sources.length, 4);
+  assert.equal(blank.sources.length, 6);
   assert.deepEqual((await get("/ai/leaderboard")).body.items, []);
-  assert.deepEqual(await dueSources(database), ["bestofai", "openrouter", "huggingface", "news"]);
+  assert.deepEqual(await dueSources(database), ["bestofai", "openrouter", "huggingface", "news", "terminal-bench", "ccbench"]);
 
   const post = (path: string, body: object) => fetch(base + path, { method: "POST", headers: { "content-type": "application/json", origin: "http://localhost:3000" }, body: JSON.stringify(body) });
   const cookie = await registerAccount(mail, post, { email: "dir@example.com", password: "example-passphrase", name: "Dir", handle: "dir-member" });
@@ -138,12 +138,12 @@ test("the open catalog syncs, updates, recovers and serves the directory", async
   const first = await syncDirectorySource(database, "bestofai", { fetcher: catalogFetcher(catalog, '"one"') });
   assert.equal(first.status, "completed", first.message);
   assert.equal(first.warnings.length, 1, "the unsafe website is skipped with a warning");
-  assert.deepEqual((await dueSources(database)), ["openrouter", "huggingface", "news"]);
+  assert.deepEqual((await dueSources(database)), ["openrouter", "huggingface", "news", "terminal-bench", "ccbench"]);
 
   const alpha = await database.tool.findUniqueOrThrow({ where: { id: old.id } });
   assert.deepEqual([alpha.source, alpha.slug, alpha.rating, alpha.hasApi, alpha.saveCount, alpha.openSource], ["bestofai", "alpha-old", null, false, 1, false]);
   assert.equal(await database.tool.count({ where: { name: { in: ["Gamma", "gamma"] } } }), 1, "a member's entry is not duplicated");
-  assert.equal((await database.tool.findUniqueOrThrow({ where: { slug: "news-2" } })).name, "News", "page paths are never used as tool addresses");
+  assert.equal((await database.tool.findUniqueOrThrow({ where: { slug: "benchmarks-2" } })).name, "Benchmarks", "page paths are never used as tool addresses");
   assert.equal((await database.tool.findUniqueOrThrow({ where: { slug: "beta" } })).pricing, "open_source");
 
   const list = (await get("/tools?sort=popular")).body;
@@ -236,4 +236,84 @@ test("the directory serves more tools than SQLite can bind in one query", async 
   assert.equal((await (await fetch(`${base}/tools?limit=5`)).json()).meta.total, 2500);
   assert.equal((await (await fetch(`${base}/tools/bulk-1`)).json()).alternatives.length, 6);
   assert.equal((await fetch(`${base}/tools/meta`)).status, 200);
+});
+
+test("daily benchmark imports pick up new models and preserve complete scores on failure", async (t) => {
+  const { app, base } = await startTestApp(t);
+  const db = app.get(Database);
+  const read = async (id: string) => (await (await fetch(base + "/ai/entries/benchmark/" + id)).json()).data.items;
+  const row = (model: string, score: number) => ({
+    metadata: {
+      date: "2026-12-25", agent_display: { label: "New CLI" }, model_display: { label: model },
+      model_org: { label: "Acme" }, reasoning_effort: "adaptive",
+    },
+    metrics: {
+      n_trials: 100, accuracy: score, successes: score, accuracy_ci95_half_width: 1.4,
+      pass_at_2: 0.95, pass_at_3: 0.96, pass_at_4: 0.98, pass_at_5: 1,
+      avg_trial_duration_sec: 12500, total_cost_usd: 7250, total_tokens: 14_000_000_000,
+      cached_input_tokens: 10, uncached_input_tokens: 100, output_tokens: 20,
+    },
+  });
+  const sync = (rows: unknown[]) => syncDirectorySource(db, "terminal-bench", {
+    trigger: "schedule", fetcher: async () => {
+      const board = { leaderboard: { title: "Terminal-Bench 4.1" }, rows };
+      return new Response(`<script>self.__next_f.push(${JSON.stringify([1, "27:" + JSON.stringify(board) + "\n"])})</script>`);
+    },
+  });
+  const old = row("First", 70);
+  assert.equal((await sync([old])).status, "completed");
+  const now = Date.now();
+  assert.ok(!(await dueSources(db, now + 23 * 3600_000)).includes("terminal-bench"));
+  assert.ok((await dueSources(db, now + 24 * 3600_000)).includes("terminal-bench"));
+  assert.equal((await sync([old, row("Just released", 91)])).updated, 1);
+  const latest = await read("terminal-bench");
+  assert.equal(latest.length, 2);
+  assert.deepEqual([latest[0].model, latest[0].pass5, latest[0].score, latest[0].effort], ["Just released", 100, 91, "adaptive"]);
+  for (const bad of [[], [old], [old, old], [old, row("Bad", 101)], [old, {}]]) {
+    assert.equal((await sync(bad)).status, "failed");
+    assert.deepEqual(await read("terminal-bench"), latest);
+  }
+  assert.ok((await dueSources(db, Date.now() + 31 * 60_000)).includes("terminal-bench"));
+  const cc = await syncDirectorySource(db, "ccbench", { fetcher: async () => new Response(
+    '<table><thead><tr><th>Agent</th><th>Success Rate</th></tr></thead><tbody>' +
+    '<tr><td>New CLI w/ Beta &amp; Co</td><td>83.2<!-- -->%</td></tr></tbody></table>',
+  ) });
+  assert.equal(cc.status, "completed", cc.message);
+  assert.deepEqual(await read("ccbench"), [{ agent: "New CLI", model: "Beta & Co", score: 83.2 }]);
+  assert.ok(!(await dueSources(db)).includes("ccbench"));
+  assert.ok((await dueSources(db, Date.now() + 24 * 3600_000)).includes("ccbench"));
+});
+
+test("model categories separate open licenses from open weights and combine with search and type", async (t) => {
+  const { app, base } = await startTestApp(t);
+  const db = app.get(Database);
+  const model = (slug: string, category: string, data: Record<string, string | boolean | null>) => ({
+    kind: "model", slug, name: slug, company: "Acme", category, source: "test", searchText: slug, data,
+  });
+  await db.aiEntry.createMany({ data: [
+    model("mit-one", "Language", { openWeight: true, license: "MIT", runsAtHome: true }),
+    model("modified", "Language", { openWeight: true, license: "Modified MIT", api: true }),
+    model("shut", "Image", { openWeight: false, license: "Apache 2.0", api: true }),
+    model("silent", "Image", { openWeight: null, license: "" }),
+  ] });
+  const list = async (query = "") => (await fetch(`${base}/ai/entries/model${query}`)).json();
+  const slugs = async (query: string) => (await list(query)).items.map((item: { slug: string }) => item.slug).sort();
+
+  assert.deepEqual((await list()).groups, { all: 4, "open-weights": 2, "open-source": 1, local: 1, api: 2, closed: 1, unknown: 1 });
+  assert.deepEqual(await slugs("?group=open-source"), ["mit-one"]);
+  assert.deepEqual(await slugs("?group=open-weights"), ["mit-one", "modified"]);
+  assert.deepEqual(await slugs("?group=api&category=Image"), ["shut"]);
+  assert.deepEqual(await slugs("?group=open-weights&q=modified"), ["modified"]);
+  // Counts cover every match, not only the current page.
+  const paged = await list("?group=open-weights&limit=1&page=2");
+  assert.deepEqual([paged.items.length, paged.meta.total, paged.meta.pages, paged.groups.all], [1, 2, 2, 4]);
+  assert.deepEqual(paged.categories, [{ value: "Language", count: 2 }]);
+
+  // Benchmark rows take their license from the same maker and complete model name only.
+  await db.aiEntry.create({ data: {
+    kind: "benchmark", slug: "terminal-bench", name: "Terminal-Bench", source: "test",
+    data: { items: [{ provider: "Acme", model: "MIT One" }, { provider: "Other", model: "MIT One" }, { provider: "Acme", model: "MIT" }] },
+  } });
+  const rows = (await (await fetch(`${base}/ai/entries/benchmark/terminal-bench`)).json()).data.items;
+  assert.deepEqual(rows.map((row: { groups: string[] }) => row.groups), [["open-weights", "open-source", "local"], ["unknown"], ["unknown"]]);
 });

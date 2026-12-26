@@ -30,7 +30,7 @@ export async function Board({ items, compact = false }: { items: LeaderboardItem
       {items.map((item) => {
         const row = <>
           <b className={styles.place} data-top={item.rank <= 3 || undefined}>{format.number(item.rank)}</b>
-          <Logo kind={item.tool ? "tool" : "none"} slug={item.tool?.slug ?? ""} name={item.name} size={compact ? "small" : "medium"} />
+          <Logo company={item.tool?.companySlug ?? item.tool?.company} kind={item.tool ? "tool" : "none"} slug={item.tool?.slug ?? ""} name={item.name} size={compact ? "small" : "medium"} />
           <span className={styles.boardName}>
             <strong dir="auto">{item.name}</strong>
             <small dir="auto">{compact ? (item.tool ? t(item.tool.categoryLabel) : item.badge) : item.tool?.tagline}</small>

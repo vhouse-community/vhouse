@@ -149,15 +149,13 @@
   background: rgb(9 10 12 / 72%);
   color: #fff;
   cursor: pointer;
-  opacity: 0;
-  transition: opacity 150ms ease;
 }
 .step[data-side="previous"] { inset-inline-start: 10px; }
 .step[data-side="next"] { inset-inline-end: 10px; }
 .step:dir(rtl) svg { scale: -1 1; }
-.step[aria-disabled="true"] { visibility: hidden; }
-.gallery:is(:hover, :focus-within) .step, .step:focus-visible { opacity: 1; }
-@media (hover: none) { .step { display: none; } }
+.step[aria-disabled="true"] { cursor: default; color: #ffffffa6; }
+.step:not([aria-disabled="true"]):hover, .cardStep:hover { background: rgb(9 10 12 / 90%); }
+.step:focus-visible, .cardStep:focus-visible { outline: 2px solid white; outline-offset: 1px; box-shadow: 0 0 0 5px #090a0c; }
 
 .thumbnails { display: flex; gap: 6px; margin-block-start: 8px; overflow-x: auto; scrollbar-width: none; }
 .thumbnails button {
@@ -200,29 +198,30 @@
 .cardSlide[data-active] { opacity: 1; }
 .cardStep {
   position: absolute;
-  inset-block-start: calc(50% - 14px);
+  inset-block-start: 50%;
+  translate: 0 -50%;
   z-index: 2;
   display: grid;
   place-items: center;
-  inline-size: 28px;
-  block-size: 28px;
+  inline-size: 32px;
+  block-size: 32px;
   padding: 0;
   border: 1px solid #ffffff30;
   border-radius: 50%;
-  background: rgb(9 10 12 / 45%);
+  background: rgb(9 10 12 / 68%);
   color: #fff;
   cursor: pointer;
-  opacity: 0;
   -webkit-backdrop-filter: blur(10px) saturate(1.4);
   backdrop-filter: blur(10px) saturate(1.4);
-  transition: opacity 150ms ease, background-color 150ms ease;
+  transition: background-color 150ms ease;
 }
-.cardStep:hover { background: rgb(9 10 12 / 70%); }
 .cardStep[data-side="previous"] { inset-inline-start: 8px; }
 .cardStep[data-side="next"] { inset-inline-end: 8px; }
 .cardStep:dir(rtl) svg { scale: -1 1; }
-.gallery[data-card]:is(:hover, :focus-within) .cardStep, .cardStep:focus-visible { opacity: 1; }
-@media (hover: none) { .cardStep { opacity: .9; } }
+@media (any-pointer: coarse) {
+  .step, .cardStep { inline-size: 44px; block-size: 44px; }
+}
+.srOnly { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); }
 .cardDots {
   position: absolute;
   inset-block-end: 9px;

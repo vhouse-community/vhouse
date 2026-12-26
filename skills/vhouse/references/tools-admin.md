@@ -464,7 +464,7 @@ Admin mutations may take effect immediately; only use for explicitly requested a
 [Admin · content] Start a background sync of one open AI directory source, or of all of them when source is omitted.
 
 ```json
-{"type":"object","properties":{"source":{"type":"string","enum":["bestofai","openrouter","huggingface","news"]},"force":{"default":false,"type":"boolean"}},"$schema":"https://json-schema.org/draft/2020-12/schema"}
+{"type":"object","properties":{"source":{"type":"string","enum":["bestofai","openrouter","huggingface","news","terminal-bench","ccbench"]},"force":{"default":false,"type":"boolean"}},"$schema":"https://json-schema.org/draft/2020-12/schema"}
 ```
 
 ## `admin_tools_sync_status`

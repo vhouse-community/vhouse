@@ -6,6 +6,7 @@ import { Prisma } from "../generated/prisma/client";
 import { normalizeSearchText, toolCategoryLabel } from "../tools-directory";
 import { read } from "../validation";
 import { logoHost, siteLogo } from "./logos";
+import { benchmarkModels, modelGroups } from "./model-groups";
 import { entryKinds } from "./sources";
 import { directorySourceStatus } from "./sync";
 
@@ -13,6 +14,7 @@ const slugInput = /^[\p{L}\p{N}][\p{L}\p{N}-]{0,119}$/u;
 const listKind = z.enum(entryKinds).exclude(["leaderboard"]);
 const listQuery = z.object({
   q: z.string().trim().max(80).default(""),
+  group: z.string().trim().max(32).default(""),
   category: z.string().trim().max(80).default(""),
   company: z.string().trim().max(80).default(""),
   sort: z.enum(["top", "new", "name"]).default("top"),
@@ -110,6 +112,31 @@ export class AiDirectoryController {
     const orderBy = query.sort === "name" ? [{ name: "asc" as const }, { slug: "asc" as const }]
       : query.sort === "new" || kind === "news" || kind === "api-model" ? newest
         : [{ rank: "desc" as const }, ...newest];
+    if (kind === "model" || kind === "api-model" || kind === "open-model") {
+      // Facets overlap. Count each against the other active filters before slicing the page.
+      const rows = await this.database.aiEntry.findMany({ where: search, orderBy: [...orderBy, { id: "asc" }], select: cardSelect });
+      const groups: Record<string, number> = { all: 0 };
+      const types = new Map<string, number>();
+      const matches = rows.filter(row => {
+        const flags = modelGroups(kind, row.data);
+        const typeMatches = !query.category || row.category === query.category;
+        const groupMatches = !query.group || flags.includes(query.group);
+        if (typeMatches) {
+          groups.all++;
+          for (const flag of flags) groups[flag] = (groups[flag] ?? 0) + 1;
+        }
+        if (groupMatches && row.category) types.set(row.category, (types.get(row.category) ?? 0) + 1);
+        return typeMatches && groupMatches;
+      });
+      const total = matches.length;
+      const pages = Math.max(1, Math.ceil(total / query.limit));
+      return {
+        items: matches.slice((query.page - 1) * query.limit, query.page * query.limit),
+        meta: { page: query.page, limit: query.limit, total, pages, hasMore: query.page < pages },
+        groups,
+        categories: Array.from(types, ([value, count]) => ({ value, count })).sort((a, b) => b.count - a.count || a.value.localeCompare(b.value)),
+      };
+    }
     const [total, items, categories] = await Promise.all([
       this.database.aiEntry.count({ where }),
       this.database.aiEntry.findMany({ where, orderBy, skip: (query.page - 1) * query.limit, take: query.limit, select: cardSelect }),
@@ -133,6 +160,10 @@ export class AiDirectoryController {
       ? await this.database.aiEntry.findUnique({ where: { kind_slug: { kind, slug } }, select: { ...cardSelect, description: true } })
       : null;
     if (!entry) throw new NotFoundException("Entry not found.");
+    if (kind === "benchmark" && entry.slug === "terminal-bench") {
+      const models = await this.database.aiEntry.findMany({ where: { kind: "model" }, select: { name: true, company: true, data: true } });
+      entry.data = benchmarkModels(entry.data, models);
+    }
     const owner = kind === "company" ? entry.slug : kind === "model" || kind === "hardware" ? entry.company : "";
     const order = [{ rank: "desc" as const }, { publishedAt: "desc" as const }];
     const [company, models, hardware, tools] = owner ? await Promise.all([
