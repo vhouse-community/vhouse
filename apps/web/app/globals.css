@@ -180,7 +180,8 @@ dialog[open]::backdrop {
 .brand-mark { display:block; flex:none; width:.88em; height:1em; transform:translateY(-.12em); filter:invert(1); }
 :root[data-theme="light"] .brand-mark { filter:none; }
 .menu-trigger { flex: none; margin-inline-start: -8px; border-color: transparent; color: var(--ink); }
-.header-inner .brand { margin-inline-end: auto; }
+/* The logo is always left to right, so the actions hold the gap in both directions. */
+.header-actions { margin-inline-start: auto; }
 .header-actions, .header-tools { display: flex; align-items: center; }
 .account-link {
   display: inline-flex;
