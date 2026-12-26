@@ -1,4 +1,5 @@
 import { isCollection } from "./collections";
+import { getLocale } from "./locale-server";
 import { cache } from "react";
 import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
@@ -22,16 +23,16 @@ async function getPageData<T>(path: string): Promise<T | null> {
   } catch {
     return null;
   }
-  if (response.status === 404 && !isCollection(path.replace("/makers/", "/builders/"))) notFound();
+  if (response.status === 404 && !isCollection(path.split("?")[0].replace("/makers/", "/builders/"))) notFound();
   if (!response.ok) return null;
   return response.json();
 }
 
-export const getProjectPage = cache((slug: string) =>
-  getPageData<Project>(`/projects/${encodeURIComponent(slug)}`));
+export const getProjectPage = cache(async (slug: string) =>
+  getPageData<Project>(`/projects/${encodeURIComponent(slug)}?locale=${await getLocale()}`));
 
-export const getMakerPage = cache((handle: string) =>
-  getPageData<MakerPageData>(`/makers/${encodeURIComponent(handle)}`));
+export const getMakerPage = cache(async (handle: string) =>
+  getPageData<MakerPageData>(`/makers/${encodeURIComponent(handle)}?locale=${await getLocale()}`));
 
 export const getPostPage = cache((id: string) =>
   getPageData<Post>(`/posts/${encodeURIComponent(id)}`));

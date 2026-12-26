@@ -1,6 +1,6 @@
 # vhouse MCP
 
-Open `/mcp` (or the existing `/submit/mcp` shortcut) to connect an assistant, manage connections, and review agent drafts. MCP release 2.3.0 adds separate administrator consent and credential management at `/mcp/access`; release 2.2.0 expands reviewed community actions and public social discovery on top of 2.1.0 project analytics, community tools and optional quiet project signals. Administrators with a separate admin grant may also have role-specific tools, including [blog review](#blog-review). Interface text, consent, dates and task examples support Persian, English and Russian. Member content retains its original language and direction.
+Open `/mcp` (or the existing `/submit/mcp` shortcut) to connect an assistant, manage connections, and review agent drafts. MCP release 2.4.0 requires project text in [every site language](PROJECT-LANGUAGES.md); release 2.3.0 adds separate administrator consent and credential management at `/mcp/access`; release 2.2.0 expands reviewed community actions and public social discovery on top of 2.1.0 project analytics, community tools and optional quiet project signals. Administrators with a separate admin grant may also have role-specific tools, including [blog review](#blog-review). Interface text, consent, dates and task examples support Persian, English and Russian. Member content retains its original language and direction.
 
 ## Connect
 
@@ -49,6 +49,8 @@ Read tools: `read_my_projects`, `read_my_project`, `read_my_profile`.
 Prepare tools: `prepare_project`, `prepare_project_update`, `prepare_project_delete`, `prepare_profile`.
 
 Management tools require `vhouse:manage`; deployment and private inbox tools have their own grants. `read_my_project(s)` returns only owned/co-owned projects; the public discovery tools read documented public fields only. Legacy project reads preserve the website-compatible `votes` field, and include `realVotes` and `displayedVotes` separately. Profile reads return only that member’s public profile fields; email and other account data are excluded. Member access alone grants no admin tools.
+
+New projects need `language` and `translations`, so the tagline and description exist in Persian, English and Russian. Updates need them when either text changes. People using the website form can enter one language. See [project languages](PROJECT-LANGUAGES.md).
 
 Each prepare tool takes `requestKey` and `data`. Its schema describes the required data. Reuse the same key and payload when retrying; another payload with the same key is rejected. A stable fingerprint preserves retry identity even when a human edits a staged draft. Project creation and updates use the normal project validation and ownership rules. Only the primary owner can prepare a project deletion; co-owners can read and update their shared projects. A member profile is created at registration, so MCP can read and update it but cannot create or delete the account.
 

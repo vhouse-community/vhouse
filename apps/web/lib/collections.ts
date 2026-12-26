@@ -1,5 +1,6 @@
 import { isCurrentLaunchWeek, isPreviousLaunchWeek } from "./launch-week";
 import { compareProjectRank } from "./project-ranking";
+import { searchableTagline } from "./project-languages";
 import type { Maker, Project } from "./types";
 import type { ToolSummary } from "./tools";
 
@@ -37,7 +38,7 @@ export function entries(path: Collection, projects: Project[], tools: ToolSummar
     .map(maker => ({ name: maker.name, text: maker.bio || maker.skills || "@" + maker.handle, href: "/builders/" + encodeURIComponent(maker.handle) }));
   const current = projects.some(p => isCurrentLaunchWeek(p.createdAt));
   return projects.filter(p => {
-    const terms = [p.name, p.tagline, ...(p.tags ?? [])].join(" ");
+    const terms = [p.name, searchableTagline(p), ...(p.tags ?? [])].join(" ");
     switch (path) {
       case "/projects/ai": return p.category === "ai" || /\b(ai|llm|gpt)\b|هوش مصنوعی/i.test(terms);
       case "/projects/open-source": return p.stage === "open-source";

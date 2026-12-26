@@ -1,6 +1,7 @@
 "use client";
 
-import { useTranslator } from "../ui/locale-provider";
+import { useLocale, useTranslator } from "../ui/locale-provider";
+import { searchableTagline } from "../../lib/project-languages";
 import { ArrowUpRight, Box, MessageSquare, Search, UserRound, X } from "lucide-react";
 import Link from "../ui/locale-link";
 import { usePathname } from "../../lib/locale-navigation";
@@ -32,6 +33,7 @@ export function CommandSearch({ onClose, trigger }: {
   trigger: RefObject<HTMLButtonElement | null>;
 }) {
   const t = useTranslator();
+  const locale = useLocale();
   const path = usePathname();
   const openedAt = useRef(path);
   useEffect(() => { if (path !== openedAt.current) onClose(); }, [path, onClose]);
@@ -59,8 +61,8 @@ export function CommandSearch({ onClose, trigger }: {
     const controller = new AbortController();
     const options = { signal: controller.signal };
     Promise.allSettled([
-      api<Project[]>("/projects", options).then((projects) => projects.map((project): Result => ({
-        key: project.slug, kind: "project", title: project.name, details: [project.tagline, ...project.tags].join(" "),
+      api<Project[]>(`/projects?locale=${locale}`, options).then((projects) => projects.map((project): Result => ({
+        key: project.slug, kind: "project", title: project.name, details: [searchableTagline(project), ...project.tags].join(" "),
         href: `/projects/${project.slug}`,
         keywords: projectOwners(project).map(({ name, handle }) => `${name} @${handle}`).join(" "),
       }))),
@@ -76,7 +78,7 @@ export function CommandSearch({ onClose, trigger }: {
       setResults(responses.flatMap((response) => response.status === "fulfilled" ? response.value : []));
     });
     return () => controller.abort();
-  }, [attempt]);
+  }, [attempt, locale]);
 
   const matches = results?.filter((result) =>
     [result.title, result.details, result.keywords ?? ""].some((value) => normalize(value).includes(normalized))) ?? [];

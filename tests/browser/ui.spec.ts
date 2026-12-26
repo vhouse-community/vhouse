@@ -115,7 +115,7 @@ test("command search recovers a failed source and restores focus on Escape", asy
 
 test("discovery recovers after a failed request and can be filtered and sorted", async ({ page }) => {
   let fail = true;
-  await page.route("**/api/projects", (route) =>
+  await page.route(/\/api\/projects(\?|$)/, (route) =>
     fail ? route.fulfill({ status: 503, json: {} }) : route.continue());
   await page.goto("/en#launches");
   const launches = page.getByRole("region", { name: "Discover projects" });
@@ -179,7 +179,7 @@ test("rankings respond to votes while respecting reduced motion", async ({ page,
     art: "code",
     voted: false,
   };
-  await page.route("**/api/projects", (route) => route.fulfill({ json: [
+  await page.route(/\/api\/projects(\?|$)/, (route) => route.fulfill({ json: [
     { ...sample, slug: "newer", name: "تازه‌تر", tags: ["TypeScript"], votes: 89, createdAt: "2026-11-30T09:00:00Z" },
     { ...sample, slug: "older", name: "قدیمی‌تر", art: "pixel", category: "design", tags: ["Canvas"], votes: 89, createdAt: "2026-11-29T09:00:00Z" },
     { ...sample, slug: "starting", name: "Newcomer", votes: 4, createdAt: "2026-11-29T08:00:00Z" },
@@ -216,7 +216,7 @@ test("rankings respond to votes while respecting reduced motion", async ({ page,
   await expect(page.getByRole("article")).toHaveCount(1);
   await expect(newer.getByText("Rank Overall 2", { exact: true })).toBeVisible();
 
-  await page.route("**/api/projects", (route) => route.fulfill({ json: [
+  await page.route(/\/api\/projects(\?|$)/, (route) => route.fulfill({ json: [
     { ...sample, slug: "weekly", name: "تازهٔ هفته", votes: 50, createdAt: "2026-11-30T09:00:00Z" },
     { ...sample, slug: "runner-up", name: "Second place", votes: 44, createdAt: "2026-11-25T09:00:00Z" },
     { ...sample, slug: "earlier", name: "برگزیدهٔ ماه", votes: 120, createdAt: "2026-11-26T09:00:00Z" },
@@ -271,7 +271,7 @@ test("project discovery recovers failures and distinguishes an empty catalog", a
     voted: false,
     createdAt: "2026-11-30T09:00:00Z",
   }];
-  await page.route("**/api/projects", (route) =>
+  await page.route(/\/api\/projects(\?|$)/, (route) =>
     route.fulfill(fail ? { status: 503, json: {} } : { json: projects }));
   await page.goto("/en/projects");
   await expect(page.getByRole("alert").filter({ hasText: "Could not load projects." })).toBeVisible();
@@ -282,8 +282,8 @@ test("project discovery recovers failures and distinguishes an empty catalog", a
   await expect(page.getByRole("status")).toContainText("No projects match");
   await page.getByRole("button", { name: "Clear filters", exact: true }).click();
   await expect(page.getByRole("heading", { name: "هم‌نوشت", exact: true })).toBeVisible();
-  await page.unroute("**/api/projects");
-  await page.route("**/api/projects", route => route.fulfill({ json: [] }));
+  await page.unroute(/\/api\/projects(\?|$)/);
+  await page.route(/\/api\/projects(\?|$)/, route => route.fulfill({ json: [] }));
   await page.reload();
   await expect(page.getByRole("status")).toContainText("No projects yet.");
   await expect(page.getByRole("button", { name: "Clear filters" })).toHaveCount(0);

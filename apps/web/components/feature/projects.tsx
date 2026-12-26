@@ -6,10 +6,11 @@ import { ProjectActions } from "./project-actions";
 import { ProjectLinkButton } from "./project-links";
 import { suggestDeployment } from "../../lib/deployment-suggestion";
 import { useFormats, useTranslator, useLocale } from "../ui/locale-provider";
+import { languageName, searchableTagline } from "../../lib/project-languages";
 import { LoadingIndicator } from "../ui/loading-indicator";
 import Link from "../ui/locale-link";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Code2, Sparkles } from "lucide-react";
+import { Code2, Languages, Sparkles } from "lucide-react";
 import { ArrowFatUpIcon, ArrowUpRightIcon, CalendarDotsIcon, ChatsCircleIcon, ClockCounterClockwiseIcon, GithubLogoIcon, PencilSimpleIcon, PlusIcon, SquaresFourIcon, TrophyIcon, UsersThreeIcon, WalletIcon } from "@phosphor-icons/react";
 import { api } from "../../lib/api";
 import { compareProjectRank, getProjectLevel, hotProjects, monthlyLeader, rankProjects } from "../../lib/project-ranking";
@@ -34,7 +35,7 @@ export function Projects({ initialQuery, initialStage, initialCategory = "", ini
   const { formatNumber } = useFormats();
   const t = useTranslator();
   const [attempt, setAttempt] = useState(0);
-  const projects = useResource<Project[]>("/projects", attempt);
+  const projects = useResource<Project[]>(`/projects?locale=${useLocale()}`, attempt);
   const [query, setQuery] = useState(initialQuery);
   const [stage, setStage] = useState(initialStage);
   const [category, setCategory] = useState(initialCategory);
@@ -51,7 +52,7 @@ export function Projects({ initialQuery, initialStage, initialCategory = "", ini
     const search = normalizeSearch(query);
     return rankedProjects.filter((project) => {
       const ownerNames = projectOwners(project).flatMap(({ name, handle }) => [name, `@${handle}`]);
-      const text = normalizeSearch([project.name, project.tagline, ...ownerNames, ...project.tags].join(" "));
+      const text = normalizeSearch([project.name, searchableTagline(project), ...ownerNames, ...project.tags].join(" "));
       return (!category || project.category === category) && (!stage || project.stage === stage) && text.includes(search);
     }).sort(sort === "votes" ? compareProjectRank : sort === "updated"
       ? (a, b) => Date.parse(b.updatedAt ?? b.createdAt) - Date.parse(a.updatedAt ?? a.createdAt)
@@ -98,9 +99,10 @@ export function ProjectDetail({ slug, initialProject }: { slug: string; initialP
   const segment = encodeURIComponent(slug);
   const session = useResource<Maker | null>("/auth/me");
   const [attempt, setAttempt] = useState(0);
-  const state = useResource<Project>(initialProject ? null : `/projects/${segment}`, attempt);
-  const project = state.data ?? initialProject;
   const locale = useLocale();
+  const state = useResource<Project>(initialProject ? null : `/projects/${segment}?locale=${locale}`, attempt);
+  const project = state.data ?? initialProject;
+  const [showOriginal, setShowOriginal] = useState(false);
   const [expired, setExpired] = useState("");
   const deadline = project?.preview?.expiresAt;
   useEffect(() => {
@@ -149,10 +151,12 @@ export function ProjectDetail({ slug, initialProject }: { slug: string; initialP
       {t("Visit product")} <ArrowUpRightIcon aria-hidden size={17} weight="bold" className={styles.flipRtl} />
     </a>
     : previewLink || <a className="button primary" href="#comments">{t("Leave a comment")}</a>;
+  const original = project.original;
+  const text = (showOriginal && original) || project;
   const onVote = (result: { votes: number; voted: boolean }) => setVote({ slug, ...result });
 
   return (
-    <Page wide title={project.name} description={<span dir="auto">{project.tagline}</span>}
+    <Page wide title={project.name} description={<span dir="auto" lang={text.language}>{text.tagline}</span>}
       beforeHeading={<Back href="/projects">{t("All projects")}</Back>}
       icon={<ProjectIcon project={project} size="lg" />}
       label={<><StageChip stage={project.stage} />{project.stage === "open-source" && <OpenSourceBadge />}</>}
@@ -187,7 +191,14 @@ export function ProjectDetail({ slug, initialProject }: { slug: string; initialP
           <div className={styles.productNarrative}>
             <section className={styles.productDescription}>
               <h2>{t("About the project")}</h2>
-              <p className={styles.longText} dir={textDirection(project.description)}>{project.description}</p>
+              {original && <p className={styles.translationNote}>
+                <Languages size={15} aria-hidden />
+                <span>{showOriginal ? t("Original text in {language}", { language: languageName(original.language, locale) })
+                  : project.translatedBy === "auto" ? t("Translated automatically from {language}", { language: languageName(original.language, locale) })
+                    : t("Translated from {language}", { language: languageName(original.language, locale) })}</span>
+                <button type="button" onClick={() => setShowOriginal((shown) => !shown)}>{showOriginal ? t("Show translation") : t("Show original")}</button>
+              </p>}
+              <p className={styles.longText} lang={text.language} dir={textDirection(text.description)}>{text.description}</p>
             </section>
             <ProjectEstimates project={project} />
             {project.tags.length > 0 && <section className={styles.projectStack} aria-label={t("Technology stack")}>
@@ -234,7 +245,7 @@ export function ProjectDetail({ slug, initialProject }: { slug: string; initialP
 
 function RelatedProjects({ project }: { project: Project }) {
   const t = useTranslator();
-  const { data } = useResource<Project[]>("/projects");
+  const { data } = useResource<Project[]>(`/projects?locale=${useLocale()}`);
   const tags = new Set(project.tags.map(normalizeSearch));
   const similar = (data ?? [])
     .filter((item) => item.slug !== project.slug && Date.parse(item.createdAt) <= Date.now())

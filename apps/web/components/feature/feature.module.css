@@ -892,6 +892,16 @@
   padding-block: 2px;
 }
 .productDescription p { max-inline-size: 68ch; margin-block: 0; }
+.productDescription .translationNote {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 7px;
+  color: var(--muted);
+  font-size: .85rem;
+}
+.translationNote svg { flex: none; }
+.translationNote button { min-block-size: 44px; padding-inline: 4px; border: 0; background: none; color: var(--violet); font: inherit; font-weight: 650; cursor: pointer; }
 .projectStack {
   min-inline-size: 0;
   padding-block-start: 14px;
@@ -966,6 +976,25 @@
   background: radial-gradient(ellipse at 100% 0, color-mix(in srgb, var(--section-tone) 8%, transparent), transparent 75%), var(--surface);
 }
 .editorSection small { font-weight: 450; }
+.otherLanguages { border-block-start: 1px solid var(--line); padding-block-start: 4px; }
+.otherLanguages summary {
+  display: flex;
+  min-block-size: 44px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-weight: 600;
+  cursor: pointer;
+  list-style: none;
+}
+.otherLanguages summary::-webkit-details-marker { display: none; }
+.otherLanguages summary span { display: flex; align-items: center; gap: 7px; }
+.otherLanguages summary small { color: var(--muted); }
+.otherLanguages summary svg { flex: none; color: var(--violet); }
+.otherLanguages[open] > summary > svg { transform: rotate(180deg); }
+.otherLanguages > p { margin-block: 0 14px; color: var(--muted); font-size: .85rem; }
+.otherLanguages > div { display: grid; gap: 12px; }
+.otherLanguages > div + div { margin-block-start: 18px; padding-block-start: 16px; border-block-start: 1px solid var(--line); }
 .stackField { display: grid; grid-template-columns: minmax(0, 1fr); gap: 7px; min-inline-size: 0; }
 .editorSection .stackField { border-block-start: 1px solid var(--line); padding-block-start: 13px; }
 .stackField > span { font-weight: 600; }

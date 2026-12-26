@@ -13,7 +13,7 @@ test("mixed project cards align and paginate twelve at a time", async ({ page },
     images: [[portrait, web], [web], undefined, [{ url: web.url }]][index % 4],
     monthlyRevenue: index === 1 ? 300 : undefined,
   }));
-  await page.route("**/api/projects", route => route.fulfill({ json: projects }));
+  await page.route(/\/api\/projects(\?|$)/, route => route.fulfill({ json: projects }));
   await page.route("**/portrait.svg", route => route.fulfill({
     contentType: "image/svg+xml",
     body: '<svg xmlns="http://www.w3.org/2000/svg" width="360" height="800"><rect width="360" height="800" fill="#126779"/></svg>',

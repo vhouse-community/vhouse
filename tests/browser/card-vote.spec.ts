@@ -53,7 +53,7 @@ test("project card preserves a failed vote, retries and removes the vote", async
   await page.setViewportSize({ width: 320, height: 800 });
   await page.evaluate(() => localStorage.setItem("vhouse:theme", "dark"));
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.route("**/api/projects", route => route.fulfill({ json: [{
+  await page.route(/\/api\/projects(\?|$)/, route => route.fulfill({ json: [{
     name: "Rang", slug: "building", tagline: "A shared workspace", stage: "building", category: "dev",
     website: "https://example.com", maker: { name: "Mina", handle: "mina" }, votes: 3, voted: false,
     tags: ["React", "TypeScript", "Node.js", "Python", "Go"], createdAt: "2026-10-01T12:00:00Z",

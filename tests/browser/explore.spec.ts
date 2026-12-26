@@ -7,7 +7,7 @@ async function gallery(page: Page) {
     { id: "one", kind: "mobile", url: "/previews/ritm.webp" },
     { id: "two", kind: "web", url: "/previews/atlas.webp" },
   ] };
-  await page.route("**/api/projects", (route) => route.fulfill({ json: [first, ...projects.slice(1, 4)] }));
+  await page.route(/\/api\/projects(\?|$)/, (route) => route.fulfill({ json: [first, ...projects.slice(1, 4)] }));
   return { first, projects };
 }
 

@@ -29,7 +29,7 @@ test("project cards lead with the web and mobile UI, keep the icon by the name, 
   expect(published.status()).toBe(201);
   const project = await published.json() as { slug: string; name: string; images: { id: string; url: string; kind: string }[] };
   const image = (kind: string) => project.images.find((item) => item.kind === kind)!;
-  await page.route("**/api/projects", (route) => route.fulfill({ json: [project] }));
+  await page.route(/\/api\/projects(\?|$)/, (route) => route.fulfill({ json: [project] }));
   await page.route(`**${image("mobile").url}`, (route) => route.fulfill({ contentType: "image/svg+xml", body: svg(420, 850, "orange") }));
   await page.route(`**${image("web").url}`, (route) => route.fulfill({ contentType: "image/svg+xml", body: svg(1440, 900, "teal") }));
   await page.route(`**${image("icon").url}`, (route) => route.fulfill({ contentType: "image/svg+xml", body: svg(512, 512, "purple") }));

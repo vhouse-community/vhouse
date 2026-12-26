@@ -36,7 +36,7 @@ test("mobile discovery reserves space until the first project arrives", async ({
   await page.setViewportSize({ width: 390, height: 844 });
   let release!: () => void;
   const pending = new Promise<void>((resolve) => { release = resolve; });
-  await page.route("**/api/projects", async (route) => {
+  await page.route(/\/api\/projects(\?|$)/, async (route) => {
     await pending;
     await route.continue();
   });

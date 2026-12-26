@@ -1,6 +1,6 @@
 "use client";
 
-import { useFormats, useTranslator } from "../ui/locale-provider";
+import { useFormats, useLocale, useTranslator } from "../ui/locale-provider";
 import { LoadingIndicator } from "../ui/loading-indicator";
 import { ArrowUpRight, FolderOpen, Handshake, Layers, MessageSquare, Pencil, Search, Sparkles, UserRound } from "lucide-react";
 import Link from "../ui/locale-link";
@@ -93,9 +93,10 @@ const postLabels: Record<PostKind, string> = {
 export function MakerDetail({ handle, initialMaker }: { handle: string; initialMaker?: MakerPageData | null }) {
   const { formatDate, formatNumber } = useFormats();
   const t = useTranslator();
+  const locale = useLocale();
   const [attempt, setAttempt] = useState(0);
   const [votes, setVotes] = useState<Record<string, { votes: number; voted: boolean }>>({});
-  const { data, error } = useResource<MakerPageData>(initialMaker ? null : `/makers/${encodeURIComponent(handle)}`, attempt);
+  const { data, error } = useResource<MakerPageData>(initialMaker ? null : `/makers/${encodeURIComponent(handle)}?locale=${locale}`, attempt);
   const maker = data ?? initialMaker;
   const session = useResource<Maker | null>("/auth/me");
   const ownProfile = session.data?.handle === handle;

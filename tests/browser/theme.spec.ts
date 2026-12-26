@@ -62,7 +62,7 @@ test("light theme controls fit mobile and synchronize between tabs", async ({ pa
 test("light project cards preserve voted feedback", async ({ page, context, baseURL }) => {
   await context.addCookies([{ name: "vhouse-locale", value: "en", url: baseURL! }]);
   await page.addInitScript(() => localStorage.setItem("vhouse:theme", "light"));
-  await page.route("**/api/projects", async route => {
+  await page.route(/\/api\/projects(\?|$)/, async route => {
     const response = await route.fetch();
     const projects = await response.json();
     await route.fulfill({ json: projects.map((project: Record<string, unknown>) => ({ ...project, voted: project.slug === "hamnevesht" })) });

@@ -15,6 +15,7 @@ import { LevelModel } from "../ranking/level-model";
 import { categoryLabels, projectKindLabels, projectOwners, projectScreens, stageLabels, type Project } from "../../lib/types";
 import { LoadingIndicator } from "../ui/loading-indicator";
 import { useFormats, useLocale, useTranslator } from "../ui/locale-provider";
+import { searchableTagline } from "../../lib/project-languages";
 import { MediaViewer } from "./media-viewer";
 import { ProjectIcon } from "./project-icon";
 import { LoadError, MakerAvatar, normalizeSearch, useResource, Vote } from "./shared";
@@ -24,7 +25,7 @@ export function Explore() {
   const { formatNumber } = useFormats();
   const t = useTranslator();
   const [attempt, retry] = useState(0);
-  const { data, error } = useResource<Project[]>("/projects", attempt);
+  const { data, error } = useResource<Project[]>(`/projects?locale=${useLocale()}`, attempt);
   const [active, setActive] = useState(0);
   const [hint, setHint] = useState(true);
   const reduced = useReducedMotion();
@@ -42,7 +43,7 @@ export function Explore() {
   const projects = useMemo(() => {
     const term = normalizeSearch(query);
     return ordered?.filter((p) => !term || normalizeSearch([
-      p.name, p.tagline, ...p.tags, ...projectOwners(p).flatMap((owner) => [owner.name, owner.handle]),
+      p.name, searchableTagline(p), ...p.tags, ...projectOwners(p).flatMap((owner) => [owner.name, owner.handle]),
     ].join(" ")).includes(term));
   }, [ordered, query]);
   const viewed = useRef(new Set<string>());

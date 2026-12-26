@@ -25,6 +25,7 @@ import { replaceArticleImageReferences } from "./blog-image-references";
 import { reviewBlogSubmission } from "./blog-review";
 import { articleInput, articlePatchInput } from "./hub";
 import { formatProject, projectInclude } from "./projects";
+import { planTranslations, translationWrites } from "./project-translations";
 import { PERMISSION_CATALOG, RbacService, normalizePermissions, type UserAccess } from "./rbac";
 import { setupInput } from "./setups";
 import { createTool, findDuplicateTool, toolCategory, toolPatchInput, toolStatus } from "./tools";
@@ -617,15 +618,20 @@ export class AdminService {
   async updateProject(idOrSlug: string, rawInput: unknown) {
     const existing = await this.db.project.findFirst({
       where: { OR: [{ id: idOrSlug }, { slug: idOrSlug }] },
-      select: { id: true },
+      select: { id: true, tagline: true, description: true, language: true, translations: true },
     });
     if (!existing) throw new NotFoundException("پروژه مورد نظر پیدا نشد.");
 
     const { stage: nextStage, ...rest } = read(adminProjectUpdateSchema, rawInput);
+    const text = planTranslations(existing, {
+      tagline: rest.tagline ?? existing.tagline, description: rest.description ?? existing.description,
+    });
     const updated = await this.db.project.update({
       where: { id: existing.id },
       data: {
         ...rest,
+        language: text.language,
+        translations: translationWrites(existing.id, text),
         ...(nextStage !== undefined
           ? { stage: nextStage === "open-source" ? "open_source" : nextStage }
           : {}),

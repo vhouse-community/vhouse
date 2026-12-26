@@ -2,13 +2,15 @@
 
 import { track } from "../../lib/product-events";
 
-import { useTranslator } from "../ui/locale-provider";
+import { useLocale, useTranslator } from "../ui/locale-provider";
+import { languageNames, type Locale } from "../../lib/locale";
+import { detectProjectLanguage, languageName, projectLocales } from "../../lib/project-languages";
 import Link from "../ui/locale-link";
 import { useRouter } from "../../lib/locale-navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { ChevronDown, Code2, FileText, Lightbulb, Link2, Sparkles, UserRoundPlus, Wallet } from "lucide-react";
+import { ChevronDown, Code2, FileText, Languages, Lightbulb, Link2, Sparkles, UserRoundPlus, Wallet } from "lucide-react";
 import { api, ApiError } from "../../lib/api";
-import { categoryLabels, projectKindLabels, projectOwners, postTopicLabels, stageLabels, type ProjectAiTool, type Maker, type Post, type PostTopic, type Project } from "../../lib/types";
+import { categoryLabels, projectKindLabels, projectOwners, postTopicLabels, stageLabels, type ProjectAiTool, type Maker, type Post, type PostTopic, type Project, type ProjectText } from "../../lib/types";
 import { Back, Page, Status, useResource } from "./shared";
 import { ProjectSetupEditor } from "./ai-stack";
 import { FilterSelect } from "../ui/select";
@@ -54,6 +56,14 @@ function ProjectFields({ project, shared, currentHandle, manageOwners = true }: 
   const [coOwners, setCoOwners] = useState<Maker[]>(() => project ? projectOwners(project).filter(({ handle }) => handle !== project.maker.handle) : []);
   const [aiStack, setAiStack] = useState<ProjectAiTool[]>(project?.aiStack ?? []);
   const [links, setLinks] = useState(project?.links ?? []);
+  const locale = useLocale();
+  const [text, setText] = useState<ProjectText>({ tagline: project?.tagline ?? shared?.tagline ?? "", description: project?.description ?? "" });
+  const [translations, setTranslations] = useState<Partial<Record<Locale, ProjectText>>>(() => project?.translations ?? {});
+  const [languagesOpen, setLanguagesOpen] = useState(false);
+  const textChanged = text.tagline !== project?.tagline || text.description !== project?.description;
+  const language = (!textChanged && project?.language) || (detectProjectLanguage(text) ?? locale);
+  const otherLocales = projectLocales.filter((item) => item !== language);
+  const translated = (item: Locale) => ({ tagline: translations[item]?.tagline ?? "", description: translations[item]?.description ?? "" });
   const offer = !project?.preview && suggestDeployment({ website, repositoryUrl, kind: project?.kind, stage, tags: technologies, links,
     images });
   const deploy = offer && deployAfterSave;
@@ -74,6 +84,11 @@ function ProjectFields({ project, shared, currentHandle, manageOwners = true }: 
       setFailure(t("Use each month once."));
       return;
     }
+    const partial = otherLocales.find((item) => !translated(item).tagline.trim() !== !translated(item).description.trim());
+    if (partial) {
+      setFailure(t("Enter both the short description and the details in {language}, or leave both empty.", { language: languageName(partial, locale) }));
+      return;
+    }
     if (!project && !started.current) {
       started.current = true;
       track("project_submit_start");
@@ -89,7 +104,9 @@ function ProjectFields({ project, shared, currentHandle, manageOwners = true }: 
       const saved = await api<Project>(project ? `/projects/${encodeURIComponent(project.slug)}` : "/projects", {
         method: project ? "PATCH" : "POST",
         body: JSON.stringify({
-          ...payload, stage: deploy ? "building" : stage, coOwnerHandles, category, kind: kind || null,
+          ...payload, language,
+          translations: Object.fromEntries(otherLocales.map((item) => [item, translated(item).tagline.trim() ? translated(item) : null])),
+          stage: deploy ? "building" : stage, coOwnerHandles, category, kind: kind || null,
           businessCategory: project?.businessCategory ?? "software", repositoryUrl: payload.repositoryUrl || null,
           monthlyRevenue: monthlyRevenue == null ? undefined : monthlyRevenue === "" ? null : Number(monthlyRevenue),
           monthlyEstimates: estimates.map(({ month, users, revenue, currency }) => ({
@@ -130,11 +147,26 @@ function ProjectFields({ project, shared, currentHandle, manageOwners = true }: 
               options={[["", t("Other")], ...Object.entries(projectKindLabels).map(([key, text]) => [key, t(text)] as const)]} />
           </label>
           <label>{t("Short description")}
-            <input name="tagline" dir="auto" minLength={5} maxLength={160} defaultValue={project?.tagline ?? shared?.tagline} required />
+            <input name="tagline" dir="auto" minLength={5} maxLength={160} value={text.tagline} onChange={(event) => setText({ ...text, tagline: event.target.value })} required />
           </label>
           <label>{t("About the product")}
-            <textarea name="description" dir="auto" minLength={10} maxLength={4000} defaultValue={project?.description} required />
+            <textarea name="description" dir="auto" minLength={10} maxLength={4000} value={text.description} onChange={(event) => setText({ ...text, description: event.target.value })} required />
           </label>
+          <details className={styles.otherLanguages} onToggle={(event) => setLanguagesOpen(event.currentTarget.open)}>
+            <summary><span><Languages size={16} aria-hidden />{t("Other languages")} <small>{t("Optional")}</small></span><ChevronDown size={16} aria-hidden /></summary>
+            <p>{t("Leave these empty and vhouse can translate your text automatically. Text you enter here is never replaced.")}</p>
+            {languagesOpen && otherLocales.map((item) => <div key={item} role="group" aria-label={languageNames[item]}>
+              <strong lang={item}>{languageNames[item]}</strong>
+              <label>{t("Short description")}
+                <input lang={item} dir="auto" maxLength={160} value={translated(item).tagline}
+                  onChange={(event) => setTranslations({ ...translations, [item]: { ...translated(item), tagline: event.target.value } })} />
+              </label>
+              <label>{t("About the product")}
+                <textarea lang={item} dir="auto" maxLength={4000} value={translated(item).description}
+                  onChange={(event) => setTranslations({ ...translations, [item]: { ...translated(item), description: event.target.value } })} />
+              </label>
+            </div>)}
+          </details>
         </fieldset>
         <ProjectImages images={images} onChange={setImages} processing={processing} onProcessing={setProcessing} disabled={pending} />
         <fieldset className={styles.editorSection}>

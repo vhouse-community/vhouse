@@ -2,6 +2,7 @@ import { persian } from "./messages-fa";
 import { russian } from "./messages-ru";
 
 export type Locale = "fa" | "en" | "ru";
+export const languageNames: Record<Locale, string> = { fa: "فارسی", en: "English", ru: "Русский" };
 export type Translate = (message: string, values?: Record<string, string | number>) => string;
 export const localeCookie = "vhouse-locale";
 export const activeLocaleCookie = "vhouse-active-locale";

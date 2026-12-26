@@ -177,9 +177,10 @@ export function ProjectActions({ project, surface }: { project: Project; surface
 
 export function SavedProjects() {
   const t = useTranslator();
+  const locale = useLocale();
   const saved = useSaved();
   const [failed, setFailed] = useState(false);
-  const { data, error } = useResource<Project[]>(saved.length ? "/projects" : null);
+  const { data, error } = useResource<Project[]>(saved.length ? `/projects?locale=${locale}` : null);
   if (!saved.length) return null;
   return <section className={`shell ${styles.saved}`}><h2>{t("Saved on this device")}</h2>
     {failed && <p role="alert">{t("Storage unavailable")}</p>}

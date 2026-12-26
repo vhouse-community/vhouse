@@ -1,7 +1,7 @@
 import { randomBytes } from "node:crypto";
 import {
   BadRequestException, Body, Controller, Delete, ForbiddenException, Get, HttpCode, Inject, NotFoundException, Param,
-  Patch, Post, Req, Res, StreamableFile,
+  Patch, Post, Query, Req, Res, StreamableFile,
 } from "@nestjs/common";
 import type { Prisma } from "./generated/prisma/client";
 import type { Request, Response } from "express";
@@ -10,7 +10,8 @@ import { Auth } from "./auth";
 import { Database, isConflict, makerSelect } from "./database";
 import { cookieOptions, newToken, readToken, tokenHash, visitorCookie, visitorDuration } from "./identity";
 import { shiftDay, tehranDay } from "./time";
-import { eventInput, projectInput, projectRepository, read, voteInput } from "./validation";
+import { eventInput, projectInput, projectLocale, projectRepository, read, voteInput, type ProjectLocale } from "./validation";
+import { formatProjectText, planTranslations, translationWrites } from "./project-translations";
 import { queueContent } from "./integrations";
 import { sanitizeUploadedImage } from "./media-validation";
 
@@ -23,23 +24,26 @@ export function projectInclude(userId: string | undefined) {
     maker: { select: makerSelect },
     coOwners: { select: makerSelect, orderBy: { handle: "asc" } },
     images: { select: { id: true, kind: true }, orderBy: [{ position: "asc" }, { id: "asc" }] },
+    translations: { select: { locale: true, tagline: true, description: true, source: true } },
     _count: { select: { votes: true } },
     votes: { where: { userId: userId ?? "" }, select: { userId: true } },
   } satisfies Prisma.ProjectInclude;
 }
 
-export function formatProject(project: Prisma.ProjectGetPayload<{ include: ReturnType<typeof projectInclude> }>) {
+/** The locale a page asks project text in. Anything unknown means the original text. */
+export const requestedLocale = (value: unknown) => projectLocale.safeParse(value).data;
+
+export function formatProject(project: Prisma.ProjectGetPayload<{ include: ReturnType<typeof projectInclude> }>, locale?: ProjectLocale) {
   return {
     slug: project.slug,
     name: project.name,
-    tagline: project.tagline,
+    ...formatProjectText(project, locale),
     businessModel: project.businessModel,
     monthlyRevenue: project.monthlyRevenue,
     revenueCurrency: project.revenueCurrency,
     monthlyEstimates: project.monthlyEstimates ?? [],
     businessCategory: project.businessCategory,
     updatedAt: project.updatedAt,
-    description: project.description,
     category: project.category,
     kind: project.kind,
     stage: project.stage === "open_source" ? "open-source" : project.stage,
@@ -65,7 +69,7 @@ function requireProjectImage(images: readonly { kind?: string | null }[]) {
 
 type ProjectInput = z.infer<typeof projectInput>;
 
-function projectFields(input: Omit<ProjectInput, "images" | "coOwnerHandles">, kind: string | null | undefined = input.kind) {
+function projectFields(input: Omit<ProjectInput, "images" | "coOwnerHandles" | "language" | "translations">, kind: string | null | undefined = input.kind) {
   return {
     ...input,
     stage: input.stage === "open-source" ? ("open_source" as const) : input.stage,
@@ -87,7 +91,7 @@ export class ProjectsController {
   ) {}
 
   @Get()
-  async list(@Req() request: Request) {
+  async list(@Req() request: Request, @Query("locale") locale?: string) {
     const user = await this.auth.current(request);
     const projects = await this.database.project.findMany({
       include: {
@@ -106,7 +110,7 @@ export class ProjectsController {
       const owners = new Set([project.maker.handle, ...project.coOwners.map(owner => owner.handle)]);
       const request = project.posts.find(post => owners.has(post.maker.handle));
       return {
-        ...formatProject(project),
+        ...formatProject(project, requestedLocale(locale)),
         viewCount: project._count.events,
         commentCount: project._count.posts,
         feedback: request && { id: request.id, title: request.title },
@@ -115,7 +119,7 @@ export class ProjectsController {
   }
 
   @Get(":slug")
-  async one(@Param("slug") slug: string, @Req() request: Request) {
+  async one(@Param("slug") slug: string, @Req() request: Request, @Query("locale") locale?: string) {
     const user = await this.auth.current(request);
     const project = await this.database.project.findUnique({
       where: { slug },
@@ -128,7 +132,7 @@ export class ProjectsController {
         status: "waiting_for_input", leaseUntil: { gt: new Date() }, url: { endsWith: ".workers.dev" } },
       select: { url: true, leaseUntil: true }, orderBy: { updatedAt: "desc" },
     });
-    return { ...formatProject(project), preview: preview ? { url: preview.url, expiresAt: preview.leaseUntil } : null };
+    return { ...formatProject(project, requestedLocale(locale)), preview: preview ? { url: preview.url, expiresAt: preview.leaseUntil } : null };
   }
 
   @Get(":slug/images/:id")
@@ -148,7 +152,7 @@ export class ProjectsController {
   }
 
   async createForMaker(body: unknown, user: { id: string; handle: string }) {
-    const { images = [], coOwnerHandles, ...input } = read(projectInput, body);
+    const { images = [], coOwnerHandles, language, translations, ...input } = read(projectInput, body);
     requireProjectImage(images);
     const create: Prisma.ProjectImageCreateWithoutProjectInput[] = [];
     for (const [position, image] of images.entries()) {
@@ -157,10 +161,13 @@ export class ProjectsController {
     }
     const fields = projectFields(input);
     const coOwners = await this.resolveCoOwners(coOwnerHandles, user.handle);
+    const text = planTranslations(undefined, { ...input, language }, translations);
     const project = await this.database.$transaction(async (tx) => {
       const saved = await tx.project.create({
         data: {
           ...fields,
+          language: text.language,
+          translations: { create: text.save.map((row) => ({ ...row, source: "maker" })) },
           slug: newSlug(fields.name),
           maker: { connect: { id: user.id } },
           coOwners: { connect: coOwners },
@@ -181,11 +188,11 @@ export class ProjectsController {
   @Patch(":slug")
   async update(@Param("slug") slug: string, @Body() body: unknown, @Req() request: Request) {
     const user = await this.auth.require(request);
-    const { images, coOwnerHandles, ...input } = read(projectInput, body);
+    const { images, coOwnerHandles, language, translations, ...input } = read(projectInput, body);
     const existing = await this.database.project.findUnique({
       where: { slug },
       select: {
-        id: true, makerId: true, kind: true, images: { select: { id: true, kind: true } },
+        id: true, makerId: true, kind: true, tagline: true, description: true, language: true, translations: true, images: { select: { id: true, kind: true } },
         coOwners: { where: { id: user.id }, select: { id: true } },
       },
     });
@@ -210,10 +217,13 @@ export class ProjectsController {
     for (const [position, image] of (images ?? []).entries()) {
       if (!("id" in image)) create.push({ ...await sanitizeUploadedImage(image), kind: image.kind, position });
     }
+    const text = planTranslations(existing, { ...input, language }, translations);
     const project = await this.database.project.update({
       where: { id: existing.id, AND: projectOwnedBy(user.id) },
       data: {
         ...projectFields(input, input.kind === undefined ? existing.kind : input.kind),
+        language: text.language,
+        translations: translationWrites(existing.id, text),
         coOwners: coOwners && { set: coOwners },
         images: images && {
           deleteMany: { id: { notIn: keep } },

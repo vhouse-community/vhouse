@@ -33,6 +33,7 @@ import { AdminController, AdminService } from "./admin";
 import { RbacService } from "./rbac";
 import { IntegrationsController, IntegrationsService } from "./integrations";
 import { ToolsSyncScheduler } from "./tools-sync-scheduler";
+import { ProjectTranslationWorker, ProjectTranslator } from "./project-translator";
 import { AiDirectoryController } from "./directory/controller";
 
 @Controller()
@@ -55,7 +56,7 @@ class HealthController {
     BlogDraftsController, BlogImageReadController, BlogImageUploadController,
     DeploymentsController, AdminController, ContentCoverController, IntegrationsController, McpController, HubController, WebPushController, AuthController, SocialAuthController, DashboardController, ProjectsController, MakersController, PostsController, SetupsController, AiDirectoryController, ToolsController, CatalogController, HealthController,
   ],
-  providers: [DeploymentRequests, DeploymentsService, DeploymentConnections, HostingHttp, HostingAdapters, RailwayAdapter, CloudflareAdapter, Auth, Database, AiCatalog, AgentOAuth, AgentActions, AgentApiKeys, RbacService, AdminService, IntegrationsService, ToolsSyncScheduler, WebPushTransport, WebPushWorker],
+  providers: [DeploymentRequests, DeploymentsService, DeploymentConnections, HostingHttp, HostingAdapters, RailwayAdapter, CloudflareAdapter, Auth, Database, AiCatalog, AgentOAuth, AgentActions, AgentApiKeys, RbacService, AdminService, IntegrationsService, ToolsSyncScheduler, ProjectTranslator, ProjectTranslationWorker, WebPushTransport, WebPushWorker],
 })
 class AppModule {}
 

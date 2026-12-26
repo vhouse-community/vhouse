@@ -6,6 +6,7 @@ import { Auth, AuthController, profileUpdate } from './auth';
 import { Database, makerSelect } from './database';
 import { ProjectsController, projectOwnedBy } from './projects';
 import { newProjectImage, projectInput, read } from './validation';
+import { projectLanguage, detectLanguage, requireEveryLanguage } from './project-translations';
 import { publicOrigin } from './agent-oauth';
 import { communityActionSchemas, isCommunityAction, validateCommunityTarget, prepareReplyPayload, isGeneralPost, prepareGeneralPostPayload, publishCommunityDraft } from './member-draft-actions';
 import { socialActionSchemas, isSocialAction, prepareSocialPayload, publishSocialDraft } from './member-social-actions';
@@ -123,6 +124,10 @@ export class AgentActions {
     await this.validate(kind, payload);
     if (kind === 'deployment') await this.deploymentPreflight(userId, payload);
     let storedPayload = payload;
+    if (kind === 'project') {
+      const { language, translations } = read(projectInput, payload);
+      requireEveryLanguage(language, translations);
+    }
     if (kind === 'reply') storedPayload = await prepareReplyPayload(this.db, payload);
     else if (isGeneralPost(kind)) storedPayload = await prepareGeneralPostPayload(this.db,kind,payload);
     else if (isSocialAction(kind)) storedPayload = await prepareSocialPayload(this.db, userId, kind, payload);
@@ -143,7 +148,10 @@ export class AgentActions {
       if (!project) throw new ForbiddenException('Only project owners can prepare this change.');
       if (kind === 'project_update') {
         const patch = (payload as { project: unknown }).project;
-        read(projectInput, mergeProjectPatch(project, patch));
+        const { tagline, description, language, translations } = read(projectInput, mergeProjectPatch(project, patch));
+        const textChanged = tagline !== project.tagline || description !== project.description;
+        if (textChanged) requireEveryLanguage(language ?? detectLanguage({ tagline, description }), translations);
+        else if (language && language !== projectLanguage(project)) requireEveryLanguage(language, translations);
         if (project.makerId !== userId && Object.hasOwn(patch as object, 'coOwnerHandles')) throw new ForbiddenException('Only the primary project owner can change co-owners.');
         storedPayload = { slug, project: patch, _baseProjectUpdatedAt: project.updatedAt.toISOString() };
       }

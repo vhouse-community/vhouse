@@ -1,6 +1,7 @@
 "use client";
 
-import { useFormats, useTranslator } from "../ui/locale-provider";
+import { useFormats, useLocale, useTranslator } from "../ui/locale-provider";
+import { searchableTagline } from "../../lib/project-languages";
 import { Orbit } from "./orbit";
 import { ArrowDown, ArrowRight, ArrowUpRight, ChevronLeft, ChevronRight, Search, X } from "lucide-react";
 import { FireIcon, FlaskIcon, GitBranchIcon, LightbulbIcon, RocketLaunchIcon, SquaresFourIcon, TrophyIcon, type Icon } from "@phosphor-icons/react";
@@ -28,13 +29,14 @@ const tehranMonth = new Intl.DateTimeFormat("en-US-u-ca-persian", { timeZone: "A
 function matches(project: Project, search: string) {
   if (!search) return true;
   const owners = projectOwners(project).flatMap(({ name, handle }) => [name, `@${handle}`]);
-  return normalizeSearch([project.name, project.tagline, ...owners, ...project.tags].join(" ")).includes(search);
+  return normalizeSearch([project.name, searchableTagline(project), ...owners, ...project.tags].join(" ")).includes(search);
 }
 
 export function LaunchFeed() {
   const t = useTranslator();
   const { formatNumber } = useFormats();
   const allChip = useRef<HTMLButtonElement>(null);
+  const locale = useLocale();
   const [feed, setFeed] = useState<FeedState>({ status: "loading" });
   const [retry, setRetry] = useState(0);
   const [sort, setSort] = useState<Sort>("top");
@@ -43,14 +45,14 @@ export function LaunchFeed() {
 
   useEffect(() => {
     const controller = new AbortController();
-    api<Project[]>("/projects", { signal: controller.signal }).then(
+    api<Project[]>(`/projects?locale=${locale}`, { signal: controller.signal }).then(
       (rows) => setFeed({ status: "loaded", projects: rows }),
       () => {
         if (!controller.signal.aborted) setFeed({ status: "error" });
       },
     );
     return () => controller.abort();
-  }, [retry]);
+  }, [retry, locale]);
 
   const now = Date.now();
   const launched = (feed.status === "loaded" ? feed.projects : [])

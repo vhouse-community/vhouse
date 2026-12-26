@@ -1,3 +1,5 @@
+import type { Locale } from "./locale";
+
 export const categoryLabels = {
   dev: "Developer tools",
   productivity: "Productivity",
@@ -76,7 +78,19 @@ export interface ProjectEstimate {
   currency: "USD" | "IRR" | "EUR";
 }
 
-export interface Project {
+export interface ProjectText {
+  tagline: string;
+  description: string;
+}
+
+/** The API translates tagline and description when a page asks for its locale; otherwise it returns the original with every translation. */
+export interface Project extends ProjectText {
+  /** Language of the tagline and description in this response. */
+  language?: Locale;
+  /** Set when they are a translation. "auto" is machine-written. */
+  translatedBy?: "maker" | "auto";
+  original?: ProjectText & { language: Locale };
+  translations?: Partial<Record<Locale, ProjectText & { source: "maker" | "auto" }>>;
   viewCount?: number;
   commentCount?: number;
   feedback?: { id: string; title: string };
@@ -89,8 +103,6 @@ export interface Project {
   updatedAt?: string;
   slug: string;
   name: string;
-  tagline: string;
-  description: string;
   category: Category;
   kind?: ProjectKind | null;
   stage: Stage;

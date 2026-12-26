@@ -31,7 +31,7 @@ const load = cache(async (path: Collection) => {
   const locale = await getLocale();
   const [title, description] = labels(path, locale);
   const items = entries(path,
-    path.startsWith("/projects/") || path === "/launches/weekly" ? await publicList<Project>("/projects") : [],
+    path.startsWith("/projects/") || path === "/launches/weekly" ? await publicList<Project>(`/projects?locale=${locale}`) : [],
     path === "/tools/ai" ? await publicTools(5) : [],
     path === "/builders/frontend" ? await publicList<Maker>("/makers") : []);
   return { locale, title, description, items };

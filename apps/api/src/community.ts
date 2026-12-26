@@ -5,7 +5,7 @@ import type { Prisma } from "./generated/prisma/client";
 import type { Request, Response } from "express";
 import { Auth } from "./auth";
 import { Database, makerSelect } from "./database";
-import { formatProject, projectInclude, projectOwnedBy } from "./projects";
+import { formatProject, projectInclude, projectOwnedBy, requestedLocale } from "./projects";
 import { queuePost } from "./integrations";
 import { notifyReply, recordNotification } from "./notifications";
 import { projectRepository, postInput, postKind, read, replyCursor, replyInput } from "./validation";
@@ -42,7 +42,7 @@ export class MakersController {
   }
 
   @Get(":handle")
-  async one(@Param("handle") handle: string, @Req() request: Request) {
+  async one(@Param("handle") handle: string, @Req() request: Request, @Query("locale") locale?: string) {
     const user = await this.auth.current(request);
     const maker = await this.database.user.findUnique({
       where: { handle },
@@ -59,7 +59,7 @@ export class MakersController {
       include: projectInclude(user?.id),
       orderBy: { createdAt: "desc" },
     });
-    return { ...profile, projects: projects.map(formatProject), posts: posts.map(formatPost) };
+    return { ...profile, projects: projects.map((project) => formatProject(project, requestedLocale(locale))), posts: posts.map(formatPost) };
   }
 }
 

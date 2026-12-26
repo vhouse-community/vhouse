@@ -1,6 +1,7 @@
 import { McpServer, fromJsonSchema, requireScopes } from '@modelcontextprotocol/server';
 import { z } from 'zod';
 import { actionSchemas } from '../agent-actions';
+import { requireLanguagesInSchema } from '../project-translations';
 import { DeploymentRequests, deploymentRequestInput, requestProgress } from './requests';
 
 export function registerDeploymentRequestTools(server: McpServer, requests: DeploymentRequests, userId: string, clientId: string, safe: (work: () => Promise<unknown>) => Promise<any>, canManage = true) {
@@ -27,10 +28,10 @@ export function registerDeploymentRequestTools(server: McpServer, requests: Depl
     description: 'Keep an active claimed request alive, report failure, or record one critical blocking question from the agent conversation. Do not request secrets in the question. For missing account authorization provide the V-House /deployments link. Ask the member in this agent conversation, use answer_deployment_request to record their response, then claim the queued request again. Success requires a real provider run or a verified Worker.',
     inputSchema: requestProgress, scopeChallenge, annotations: { readOnlyHint: false },
   }, args => safe(() => requests.progress(userId, clientId, args)));
-  const projectSchema = JSON.parse(JSON.stringify(z.toJSONSchema(actionSchemas.project, { io: 'input' }),
-    (key, value) => key === 'format' && ['cuid', 'base64'].includes(value) ? undefined : value));
+  const projectSchema = requireLanguagesInSchema(JSON.parse(JSON.stringify(z.toJSONSchema(actionSchemas.project, { io: 'input' }),
+    (key, value) => key === 'format' && ['cuid', 'base64'].includes(value) ? undefined : value)));
   if (canManage) server.registerTool('publish_deployment_project', {
-    description: 'Register one missing V-House project under a claimed deployment request’s explicit authorization, without another review. Reuses an existing linked project. Supply verified PUBLIC name, tagline and description; keep private source URLs and confidential prompt details out. For a new undeployed app use stage building and omit website. Omit images to let V-House create a simple title cover automatically; include real screenshots when available. Cannot add co-owners. This tool requires both project management and deployment scopes.',
+    description: 'Register one missing V-House project under a claimed deployment request’s explicit authorization, without another review. Reuses an existing linked project. Supply verified PUBLIC name, tagline and description, with the tagline and description in all V-House languages (language plus translations); keep private source URLs and confidential prompt details out. For a new undeployed app use stage building and omit website. Omit images to let V-House create a simple title cover automatically; include real screenshots when available. Cannot add co-owners. This tool requires both project management and deployment scopes.',
     inputSchema: fromJsonSchema({ type: 'object', properties: { requestId: { type: 'string', format: 'uuid' }, project: projectSchema }, required: ['requestId', 'project'], additionalProperties: false }),
     scopeChallenge: requireScopes('vhouse:deploy', 'vhouse:manage'), annotations: { readOnlyHint: false, idempotentHint: true, openWorldHint: false },
   }, args => safe(() => {

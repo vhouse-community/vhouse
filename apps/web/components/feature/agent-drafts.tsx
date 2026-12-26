@@ -10,6 +10,7 @@ import { ProjectSetupEditor } from './ai-stack';
 import { ProjectImages, type ImageDraft } from './project-images';
 import { avatarAccept, avatarFormatsHint, avatarProcessingHint, AvatarPreparationError, prepareAvatar } from '../../lib/prepare-avatar';
 import { useTranslator, useFormats } from '../ui/locale-provider';
+import { languageNames, type Locale } from '../../lib/locale';
 import { Page, Status, LoadError, isApiStatus, useResource } from './shared';
 import { DraftList, type AgentDraft } from './mcp-setup';
 import s from './agent.module.css';
@@ -63,9 +64,9 @@ function Fields({ value, skipImages = false }: { value: Record<string, unknown>;
     } else if (typeof v === 'number') {
       display = f.formatNumber(v);
     } else {
-      display = enums.has(key) ? t(`Agent value: ${String(v)}`) : key === 'visibility' || key === 'notification' ? t(String(v)) : String(v);
+      display = key === 'language' && Object.hasOwn(languageNames, String(v)) ? languageNames[v as Locale] : enums.has(key) ? t(`Agent value: ${String(v)}`) : key === 'visibility' || key === 'notification' ? t(String(v)) : String(v);
     }
-    return <div key={key}><dt>{t(`Agent field: ${key}`)}</dt><dd dir="auto">{display}</dd></div>;
+    return <div key={key}><dt>{Object.hasOwn(languageNames, key) ? languageNames[key as Locale] : t(`Agent field: ${key}`)}</dt><dd dir="auto">{display}</dd></div>;
   })}</dl>;
 }
 

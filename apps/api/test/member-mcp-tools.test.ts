@@ -224,7 +224,7 @@ test('ordinary MCP: bounded public discovery, real analytics, reviewed community
   assert.equal(await db.post.count({where:{projectId:dbProject.id,hidden:false,topic:'feedback'}}),1);
 
   // Partial edits preserve unmentioned project fields; metadata is protected in browser edits.
-  const patch = await call(makerClient,'prepare_project_update',{requestKey:'member-patch-1',data:{slug,project:{tagline:'A revised, reviewed tagline'}}});
+  const patch = await call(makerClient,'prepare_project_update',{requestKey:'member-patch-1',data:{slug,project:{tagline:'A revised, reviewed tagline',language:'en',translations:{fa:{tagline:'معرفی کوتاه بازبینی‌شده',description:'توضیح کامل پروژهٔ خیالی به فارسی.'},ru:{tagline:'Проверенное краткое описание',description:'Полное описание вымышленного проекта.'}}}}});
   const edited = await request('/agent/drafts/'+patch.id,'PATCH',{revision:1,payload:{slug,project:{tagline:'A different, reviewed tagline'},_baseProjectUpdatedAt:'2020-01-01T00:00:00.000Z'}},maker.cookie);
   assert.equal(edited.status,200,await edited.clone().text());
   const confirmedPatch = await request('/agent/drafts/'+patch.id+'/confirm','POST',{revision:2},maker.cookie);
@@ -233,7 +233,7 @@ test('ordinary MCP: bounded public discovery, real analytics, reviewed community
   assert.equal(patched.tagline,'A different, reviewed tagline');
   assert.equal(patched.businessModel,payload.businessModel); assert.equal(patched.category,payload.category); assert.equal(patched.website,payload.website);
   assert.equal(patched.name,payload.name);
-  const stale = await call(makerClient,'prepare_project_update',{requestKey:'stale-member-patch',data:{slug,project:{tagline:'A stale change which must be rejected'}}});
+  const stale = await call(makerClient,'prepare_project_update',{requestKey:'stale-member-patch',data:{slug,project:{tagline:'A stale change which must be rejected',language:'en',translations:{fa:{tagline:'معرفی کوتاه بازبینی‌شده',description:'توضیح کامل پروژهٔ خیالی به فارسی.'},ru:{tagline:'Проверенное краткое описание',description:'Полное описание вымышленного проекта.'}}}}});
   await db.project.update({where:{slug},data:{name:'Concurrent human edit', updatedAt:new Date(patched.updatedAt.getTime()+1000)}});
   const denied = await request('/agent/drafts/'+stale.id+'/confirm','POST',{revision:1},maker.cookie);
   assert.equal(denied.status,409,await denied.clone().text());

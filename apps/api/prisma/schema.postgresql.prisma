@@ -139,6 +139,8 @@ model Project {
   name        String
   tagline     String
   description String
+  /// Language of tagline and description: fa, en or ru. Null means not recorded yet.
+  language    String?
   category    Category
   kind        String?
   stage       Stage
@@ -163,9 +165,25 @@ model Project {
   posts       Post[]
   events      Event[]
   images      ProjectImage[]
+  translations ProjectTranslation[]
 
   @@index([createdAt])
   @@index([makerId])
+}
+
+/// The project's text in the site's other languages.
+model ProjectTranslation {
+  projectId   String
+  locale      String
+  tagline     String
+  description String
+  /// maker: supplied by the owner or their assistant. auto: written by ProjectTranslationWorker.
+  source      String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  project     Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@id([projectId, locale])
 }
 
 model IntegrationDestination {

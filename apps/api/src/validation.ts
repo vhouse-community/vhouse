@@ -117,10 +117,23 @@ const projectStack = z.array(projectTool).max(12)
   .refine((items) => items.filter((item) => item.primary).length <= 1, "فقط یک مدل اصلی انتخاب کنید.")
   .transform((items) => items.filter((item, index) => items.findIndex((other) => other.id === item.id) === index));
 
-export const projectInput = z.object({
-  name: text(2, 80, "نام پروژه باید ۲ تا ۸۰ نویسه داشته باشد."),
+export const projectLocales = ["fa", "en", "ru"] as const;
+export type ProjectLocale = (typeof projectLocales)[number];
+export const projectLocale = z.enum(projectLocales);
+
+const projectText = {
   tagline: text(5, 160, "معرفی کوتاه باید ۵ تا ۱۶۰ نویسه داشته باشد."),
   description: text(10, 4000, "توضیحات باید ۱۰ تا ۴۰۰۰ نویسه داشته باشد."),
+};
+const projectTranslation = z.object(projectText).nullable().optional();
+
+export const projectInput = z.object({
+  name: text(2, 80, "نام پروژه باید ۲ تا ۸۰ نویسه داشته باشد."),
+  ...projectText,
+  language: projectLocale.optional().describe("Language of tagline and description: fa (Persian), en (English) or ru (Russian)."),
+  translations: z.object({ fa: projectTranslation, en: projectTranslation, ru: projectTranslation }).optional().describe(
+    "The same tagline and description in the other V-House languages, keyed by locale. Write natural product copy in each language, not a word-for-word translation, and keep product and technology names unchanged. Visitors see the text for their own language.",
+  ),
   category: category.default("other"),
   businessModel: z.enum(["free", "advertising", "affiliate", "transactional", "subscription"]).default("free"),
   monthlyRevenue: estimateValue.nullable().optional(),
