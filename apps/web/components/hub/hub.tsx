@@ -1,11 +1,13 @@
 "use client";
 import { ArticleBody, PlainArticle } from './article-reader';
+import { DeviceNotifications } from './device-notifications';
 import Link from "../ui/locale-link";
 import { usePathname } from "../../lib/locale-navigation";
-import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { api } from '../../lib/api';
 import { textDirection } from '../../lib/text-direction';
-import { useFormats, useTranslator } from '../ui/locale-provider';
+import { useFormats, useLocale, useTranslator } from '../ui/locale-provider';
+import type { Locale } from '../../lib/locale';
 import { FilterSelect } from '../ui/select';
 import { Page, Status, LoadError, isApiStatus, useResource } from '../feature/shared';
 import type { Maker } from '../../lib/types';
@@ -39,7 +41,7 @@ function Form({children,onSubmit,label='Save'}:{children:ReactNode;onSubmit:(dat
 function Field({name,label,type='text',required=true,value,max=160}:{name:string;label:string;type?:string;required?:boolean;value?:string|number;max?:number}) {const t=useTranslator();return <label>{t(label)}{type==='textarea'?<textarea name={name} defaultValue={value} required={required} minLength={2} maxLength={max} dir="auto"/>:<input name={name} type={type} defaultValue={value} required={required} maxLength={max} min={type==='number'?0:undefined} dir="auto"/>}</label>;}
 function Gate({children,returnTo}:{children:ReactNode;returnTo?:string}) {const t=useTranslator();const path=usePathname();const [v,setV]=useState(0);const u=useResource<Member|null>('/hub/me',v);return u.error?<LoadError onRetry={()=>setV(x=>x+1)}>{fail(u.error)}</LoadError>:u.data===undefined?<Status>{t('Loading…')}</Status>:u.data===null?<Link href={`/login?next=${enc(returnTo??path)}`} className="button">{t('Sign in to continue')}</Link>:<>{children}</>;}
 
-function Action({label,run,pressed}:{label:string;run:()=>Promise<unknown>;pressed?:boolean}) {const t=useTranslator();const [busy,setBusy]=useState(false),[error,setError]=useState('');return <><button type="button" className="button" aria-pressed={pressed} disabled={busy} onClick={async()=>{if(busy)return;setBusy(true);setError('');try{await run();}catch(e){setError(fail(e));}finally{setBusy(false);}}}>{t(label)}</button>{error&&<Status error>{error}</Status>}</>;}
+function Action({label,run,pressed,disabled}:{label:string;run:()=>Promise<unknown>;pressed?:boolean;disabled?:boolean}) {const t=useTranslator();const [busy,setBusy]=useState(false),[error,setError]=useState('');return <><button type="button" className="button" aria-pressed={pressed} disabled={busy||disabled} onClick={async()=>{if(busy||disabled)return;setBusy(true);setError('');try{await run();}catch(e){setError(fail(e));}finally{setBusy(false);}}}>{t(label)}</button>{error&&<Status error>{error}</Status>}</>;}
 
 export function PostActions({id}:{id:string}) {
  const t=useTranslator(); const [version,setVersion]=useState(0);const state=useResource<{votes:number;voted:boolean;saved:boolean}>(`/hub/posts/${enc(id)}/state`,version);const [report,setReport]=useState(false);
@@ -122,15 +124,118 @@ export function ArticlePage({slug}:{slug:string}) {
   );
 }
 
-function NotificationText({text}:{text:string}) {
- const t=useTranslator();
- if(text.startsWith('New message from ')) return <>{t('New message from {name}',{name:text.slice(17)})}</>;
- for(const [suffix,template] of [[' replied to your discussion','{name} replied to your discussion'],[' followed you','{name} followed you']]) {
-  if(text.endsWith(suffix)) return <>{t(template,{name:text.slice(0,-suffix.length)})}</>;
- }
- return <>{text}</>;
+function NotificationLanguage({accountId,refresh,onSaved}:{accountId:string;refresh:number;onSaved:()=>void}) {
+ const t=useTranslator(),locale=useLocale();
+ const settings=useResource<{locale:Locale|null}>('/hub/notification-settings?accountId='+enc(accountId),refresh);
+ const [selection,setSelection]=useState<Locale|null>(null);
+ if(settings.error)return <LoadError onRetry={onSaved}>{fail(settings.error)}</LoadError>;
+ if(!settings.data)return <Status>{t('Loading…')}</Status>;
+ const choice=selection??settings.data.locale??locale;
+ return <section className={s.card}>
+  <h2>{t('Notification language')}</h2>
+  <p>{t('Choose the language for notifications on all your devices and in MCP. Your display language can be different.')}</p>
+  <div className={s.actions}>
+   <FilterSelect label={t('Notification language')} value={choice} onChange={value=>setSelection(value as Locale)} options={[["en","English"],["fa","فارسی"],["ru","Русский"]]}/>
+   <Action label="Save" run={async()=>{await api('/hub/notification-settings',{method:'PATCH',body:JSON.stringify({locale:choice,accountId})});setSelection(null);onSaved();}}/>
+  </div>
+ </section>;
 }
-export function NotificationsPage() {const t=useTranslator();const [v,setV]=useState(0);type N={id:string;text:string;href:string;read:boolean;createdAt:string};const state=useResource<N[]>('/hub/notifications',v);return <Page title={t('Notifications')}><HubNav/><Gate><Action label="Mark all as read" run={async()=>{await api('/hub/notifications/all',{method:'PATCH'});setV(x=>x+1);}}/><div className={s.stack}>{state.error?<LoadError onRetry={()=>setV(x=>x+1)}>{fail(state.error)}</LoadError>:!state.data?<Status>{t('Loading…')}</Status>:state.data.map(n=><article className={`${s.card} ${n.read?'':s.unread}`} key={n.id}><Link href={n.href} onClick={()=>void api(`/hub/notifications/${n.id}`,{method:'PATCH'}).catch(()=>{})}><NotificationText text={n.text}/></Link><p><DateText value={n.createdAt} time/></p></article>)}</div>{state.data?.length===0&&<Status>{t('No notifications yet.')}</Status>}</Gate></Page>;}
+type InboxNotice = {id:string;text:string;href:string|null;read:boolean;createdAt:string;locale:Locale|null;title:string|null};
+type InboxPage = {items:InboxNotice[];nextCursor:string|null;unreadCount:number};
+function NotificationInbox({accountId}:{accountId:string}) {
+ const t=useTranslator(),locale=useLocale(),formats=useFormats();
+ const [v,setV]=useState(0),[older,setOlder]=useState<InboxPage|null>(null);
+ const generation=useRef(0);
+ const [readIds,setReadIds]=useState<Set<string>>(()=>new Set());
+ const [count,setCount]=useState<number|null>(null);
+ const [busy,setBusy]=useState(false),pending=useRef(false);
+ const endpoint='/hub/notifications/page?locale='+locale+'&accountId='+enc(accountId);
+ const state=useResource<InboxPage>(endpoint,v);
+ const prior=older;
+ const rows=[...(state.data?.items??[]),...(prior?.items??[])];
+ const items=[...new Map(rows.map(n=>[n.id,{...n,read:n.read||readIds.has(n.id)}] as const)).values()];
+ const cursor=prior?prior.nextCursor:state.data?.nextCursor;
+ const focused=useRef<string|null>(null);
+ useEffect(()=>{
+  function focusNotice(){
+   const target=window.location.hash.slice(1);
+   if(!/^notification-[A-Za-z0-9_-]{1,120}$/.test(target)||focused.current===target)return;
+   const notice=document.getElementById(target);
+   if(notice){focused.current=target;notice.scrollIntoView({block:'center'});}
+  }
+  focusNotice();
+  window.addEventListener('hashchange',focusNotice);
+  return ()=>window.removeEventListener('hashchange',focusNotice);
+ },[state.data,older]);
+
+ const unread=count??state.data?.unreadCount??0;
+ useEffect(()=>{
+  const controller=new AbortController();
+  let request=0;
+  function incoming(){
+   if(document.hidden||pending.current)return;
+   if(!prior){refresh();return;}
+   // Preserve the loaded older page but update its authoritative unread
+   // count when new activity arrives. Account/generation guards still apply.
+   const requested=generation.current, latest=++request;
+   void api<{unreadCount:number}>('/hub/notifications/unread-count?accountId='+enc(accountId),{signal:controller.signal})
+    .then(result=>{if(!controller.signal.aborted&&latest===request&&requested===generation.current&&!pending.current)setCount(result.unreadCount);})
+    .catch(()=>undefined);
+  }
+  window.addEventListener('vhouse:notification-incoming',incoming);
+  return ()=>{controller.abort();window.removeEventListener('vhouse:notification-incoming',incoming);};
+ },[prior,accountId]);
+
+ function refresh(){generation.current++;setOlder(null);setReadIds(new Set());setCount(null);setV(x=>x+1);}
+ async function loadOlder(){
+  if(!cursor)return;
+  const requested=generation.current;
+  const page=await api<InboxPage>(endpoint+'&before='+enc(cursor));
+  if(requested!==generation.current)return;
+  setOlder(previous=>({...page,items:[...(previous?.items??[]),...page.items]}));setCount(page.unreadCount);
+ }
+ async function markRead(id:string){
+  if(pending.current)return;
+  pending.current=true;setBusy(true);
+  try {
+   const result=await api<{unreadCount:number}>('/hub/notifications/'+enc(id),{method:'PATCH',body:JSON.stringify({accountId})});
+   if(id==='all')refresh();
+   else {generation.current++;setReadIds(previous=>new Set([...previous,id]));setCount(result.unreadCount);}
+   window.dispatchEvent(new Event('vhouse:notifications-changed'));
+  } finally {pending.current=false;setBusy(false);}
+ }
+ return <>
+  <div className={s.stack}>
+   <NotificationLanguage accountId={accountId} refresh={v} onSaved={refresh}/>
+   <DeviceNotifications accountId={accountId} refresh={v}/>
+  </div>
+  {state.data&&<div className={s.actions}><strong>{t('Unread notifications: {count}',{count:formats.formatNumber(unread)})}</strong>
+   {unread>0&&<Action label="Mark all as read" disabled={busy} run={()=>markRead('all')}/>}
+   <Action label="Refresh notifications" disabled={busy} run={async()=>refresh()}/>
+  </div>}
+  <div className={s.stack}>{state.error?<LoadError onRetry={refresh}>{fail(state.error)}</LoadError>:!state.data?<Status>{t('Loading…')}</Status>:items.map(n=><article id={'notification-'+n.id} className={s.card+(n.read?'':' '+s.unread)} key={n.id}>
+   <div lang={n.locale??undefined} dir={n.locale==='fa'?'rtl':n.locale?'ltr':'auto'}>{n.title&&<strong>{n.title}</strong>}<p>{n.href?<Link href={n.href}>{n.text}</Link>:n.text}</p></div>
+   <div className={s.actions}><DateText value={n.createdAt} time/>{!n.read&&<Action label="Mark as read" disabled={busy} run={()=>markRead(n.id)}/>}</div>
+  </article>)}</div>{state.data&&items.length===0&&<Status>{t('No notifications yet.')}</Status>}
+  {cursor&&<Action label="Load older notifications" disabled={busy} run={loadOlder}/>}
+ </>;
+}
+export function NotificationsPage() {
+ const t=useTranslator(),[session,setSession]=useState(0);
+ const me=useResource<(Member&{id:string})|null>('/hub/me',session);
+ const revalidate=()=>setSession(x=>x+1);
+ useEffect(()=>{
+  const refresh=()=>setSession(x=>x+1);
+  const visible=()=>{if(document.visibilityState==='visible')refresh();};
+  // Hide old rows while revalidating a session after another tab changes it.
+  window.addEventListener('vhouse:session',refresh);
+  window.addEventListener('focus',refresh);
+  window.addEventListener('pageshow',refresh);
+  document.addEventListener('visibilitychange',visible);
+  return ()=>{window.removeEventListener('vhouse:session',refresh);window.removeEventListener('focus',refresh);window.removeEventListener('pageshow',refresh);document.removeEventListener('visibilitychange',visible);};
+ },[]);
+ return <Page title={t('Notifications')}><HubNav/>{me.error?<LoadError onRetry={revalidate}>{fail(me.error)}</LoadError>:me.data===undefined?<Status>{t('Loading…')}</Status>:me.data===null?<Link className="button" href="/login?next=%2Fnotifications">{t('Sign in to continue')}</Link>:<NotificationInbox key={me.data.id} accountId={me.data.id}/>}</Page>;
+}
 export function MessagesPage({to=''}:{to?:string}) {const t=useTranslator();const [v,setV]=useState(0);type M={id:string;body:string;sender:Maker;recipient:Maker;createdAt:string;read:boolean};const state=useResource<M[]>('/hub/messages',v);const me=useResource<Member|null>('/hub/me');return <Page title={t('Messages')}><HubNav/><Gate returnTo={`/messages${to?`?to=${enc(to)}`:""}`}><Form key={to} label="Send message" onSubmit={async d=>{await api('/hub/messages',{method:'POST',body:JSON.stringify(d)});setV(x=>x+1);}}><Field name="handle" label="Recipient username" value={to}/><Field name="body" label="Message" type="textarea" max={4000}/></Form><div className={s.stack}>{state.error?<LoadError onRetry={()=>setV(x=>x+1)}>{fail(state.error)}</LoadError>:!state.data?<Status>{t('Loading…')}</Status>:state.data.map(m=><article className={s.card} key={m.id}><div className={s.meta}><Link href={`/builders/${m.sender.handle}`}>{m.sender.name}</Link> → <Link href={`/builders/${m.recipient.handle}`}>{m.recipient.name}</Link><time dateTime={m.createdAt}><DateText value={m.createdAt} time/></time></div><p className={s.body} dir={textDirection(m.body)}>{m.body}</p>{m.recipient.handle===me.data?.handle&&!m.read&&<Action label="Mark as read" run={async()=>{await api(`/hub/messages/${m.id}`,{method:'PATCH'});setV(x=>x+1);}}/>}<Link href={`/messages?to=${enc(m.sender.handle===me.data?.handle?m.recipient.handle:m.sender.handle)}`}>{t('Reply')}</Link></article>)}</div>{state.data?.length===0&&<Status>{t('No messages yet.')}</Status>}</Gate></Page>;}
 
 export function NewsletterPage({token}:{token?:string}) {const t=useTranslator();const [v,setV]=useState(0);const issues=useResource<{id:string;subject:string;body:string}[]>('/hub/newsletter/issues',v);return <Page title={t('Newsletter')} description={t('Get the community’s best discussions and stories.')}><HubNav/>{token?<Form label="Unsubscribe" onSubmit={()=>api('/hub/newsletter/unsubscribe',{method:'POST',body:JSON.stringify({token})})}><p>{t('Confirm that you want to stop receiving the newsletter.')}</p></Form>:<Form label="Subscribe" onSubmit={d=>api('/hub/newsletter/subscribe',{method:'POST',body:JSON.stringify(d)})}><Field name="email" label="Email" type="email" max={254}/></Form>}<h2>{t('Past issues')}</h2><FetchFeedback error={issues.error} loading={!issues.data&&!issues.error} onRetry={()=>setV(x=>x+1)}/>{issues.data?.length===0&&<Status>{t('No newsletter issues yet.')}</Status>}{issues.data?.map(i=><article className={s.card} key={i.id}><h3>{i.subject}</h3><p className={s.body}>{i.body}</p></article>)}<p className={s.note}>{t('Local preview: emails are stored in the editor outbox. External email delivery is not configured.')}</p></Page>;}

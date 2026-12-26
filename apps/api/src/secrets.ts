@@ -48,6 +48,11 @@ function encryptionKeyForRead(version: string) {
   throw new Error("Invalid encrypted secret version.");
 }
 
+export function secretEncryptionAvailable() {
+  try { encryptionKeyForWrite(); return true; }
+  catch { return false; }
+}
+
 export function encryptSecret(secret: string) {
   const iv = randomBytes(12);
   const { version, key } = encryptionKeyForWrite();

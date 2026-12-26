@@ -58,6 +58,8 @@ model User {
   avatarMimeType String?
   avatarData     Bytes?
   avatarImportDisabled Boolean @default(false)
+  notificationLocale String?
+  notificationPushPublications Boolean @default(false)
   passwordHash String?
   emailVerifiedAt DateTime?
   createdAt    DateTime  @default(now())
@@ -97,6 +99,8 @@ model Session {
   expiresAt DateTime
   userId    String
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  pushSubscription PushSubscription?
 
   @@index([expiresAt])
   @@index([userId])
@@ -254,6 +258,7 @@ model Post {
   replies   Reply[]
 
   @@index([kind, createdAt])
+  @@index([projectId, hidden, kind, createdAt, id])
 }
 
 model Reply {
@@ -551,10 +556,52 @@ model Notification {
   userId String
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
   text String
+  kind String?
+  actorName String?
+  resourceTitle String?
+  eventKey String?
   href String
   read Boolean @default(false)
   createdAt DateTime @default(now())
+  pushPending Boolean @default(false)
+  pushDeliveries NotificationPushDelivery[]
   @@index([userId, createdAt])
+  @@index([userId, read])
+  @@index([pushPending, createdAt])
+  @@unique([userId, eventKey])
+}
+
+model PushSubscription {
+  id String @id @default(cuid())
+  sessionTokenHash String @unique
+  session Session @relation(fields: [sessionTokenHash], references: [tokenHash], onDelete: Cascade)
+  endpointHash String @unique
+  encryptedSubscription String
+  vapidFingerprint String
+  expiresAt DateTime?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  deliveries NotificationPushDelivery[]
+  @@index([expiresAt])
+}
+
+model NotificationPushDelivery {
+  id String @id @default(cuid())
+  notificationId String
+  subscriptionId String
+  notification Notification @relation(fields: [notificationId], references: [id], onDelete: Cascade)
+  subscription PushSubscription @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
+  status String @default("queued")
+  attempts Int @default(0)
+  nextAttemptAt DateTime @default(now())
+  expiresAt DateTime
+  lastError String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@unique([notificationId, subscriptionId])
+  @@index([status, nextAttemptAt])
+  @@index([expiresAt])
+  @@index([subscriptionId])
 }
 model Message {
   id String @id @default(cuid())

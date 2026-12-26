@@ -4,6 +4,7 @@ import type { Request } from 'express';
 import type { Database } from './database';
 import type { Auth } from './auth';
 import { PostsController } from './community';
+import { notifyReply } from './notifications';
 import { postInput, read, replyInput } from './validation';
 import { projectOwnedBy } from './projects';
 import { publicOrigin } from './agent-oauth';
@@ -128,7 +129,7 @@ export async function publishCommunityDraft(db: Database, auth: Auth, user: { id
     }
     const reply = await db.reply.create({ data: { postId, parentId, body, makerId: user.id }, select: { id: true } });
     const url = '/community/posts/' + encodeURIComponent(postId) + '#replies';
-    if (target.makerId !== user.id) await db.notification.create({ data: { userId: target.makerId, text: user.name + ' replied to your discussion', href: url } });
+    await notifyReply(db, target.makerId, user, reply.id, postId);
     return { url, postId, replyId: reply.id };
   }
   if(isGeneralPost(kind)) {

@@ -5,7 +5,7 @@ import Link from "../ui/locale-link";
 import Image from "next/image";
 import { useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { ApiError, api } from "../../lib/api";
-import { AvatarPreparationError, prepareAvatar } from "../../lib/prepare-avatar";
+import { avatarAccept, avatarFormatsHint, avatarProcessingHint, AvatarPreparationError, prepareAvatar } from "../../lib/prepare-avatar";
 import { availabilityLabels, type AiTool, type Availability, type Maker } from "../../lib/types";
 import { Back, Page, Status, useResource } from "./shared";
 import { AiStackPicker } from "./ai-stack";
@@ -36,6 +36,7 @@ function ProfileForm({ maker }: { maker: Maker }) {
   const [avatarPending, setAvatarPending] = useState(false);
   const [avatarNotice, setAvatarNotice] = useState("");
   const avatarInput = useRef<HTMLInputElement>(null);
+  const preparingAvatar = useRef(false);
   const [pending, setPending] = useState(false);
   const [saved, setSaved] = useState(false);
   const [failure, setFailure] = useState("");
@@ -47,7 +48,8 @@ function ProfileForm({ maker }: { maker: Maker }) {
   async function chooseAvatar(event: ChangeEvent<HTMLInputElement>) {
     const file = event.currentTarget.files?.[0];
     event.currentTarget.value = "";
-    if (!file) return;
+    if (!file || preparingAvatar.current || pending) return;
+    preparingAvatar.current = true;
     setAvatarNotice("");
     setAvatarPending(true);
     setSaved(false);
@@ -58,20 +60,26 @@ function ProfileForm({ maker }: { maker: Maker }) {
     } catch (error) {
       setAvatarNotice(error instanceof AvatarPreparationError ? t(error.message) : t("Could not open this image."));
     } finally {
+      preparingAvatar.current = false;
       setAvatarPending(false);
     }
   }
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (pending || avatarPending || preparingAvatar.current) return;
     setPending(true);
     setSaved(false);
     setFailure("");
     setSessionExpired(false);
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 20_000);
     try {
       const profile = await api<Maker>("/auth/me", {
+        signal: controller.signal,
         method: "PATCH",
         body: JSON.stringify({
+          expectedHandle: avatarOwner,
           name, handle, bio, skills, lookingFor, availability, contactUrl, aiStack,
           socialLinks: Object.fromEntries(Object.entries(socialLinks).filter(([, url]) => url?.trim())),
           avatar: avatarRemoved ? null : avatarDraft ? { data: avatarDraft.data } : undefined,
@@ -97,15 +105,20 @@ function ProfileForm({ maker }: { maker: Maker }) {
       window.dispatchEvent(new CustomEvent("vhouse:session"));
       setSaved(true);
     } catch (error) {
-      if (error instanceof ApiError && error.status === 401) {
+      if (controller.signal.aborted) {
+        setFailure(t("Saving took too long. Your changes are still here; try again."));
+      } else if (error instanceof ApiError && error.status === 401) {
         setSessionExpired(true);
         setFailure(t("Sign in again to save changes."));
+      } else if (error instanceof ApiError && error.status === 413) {
+        setFailure(t("The profile changes are too large. Choose a smaller photo and try again."));
       } else if (error instanceof ApiError && (error.status === 400 || error.status === 409)) {
         setFailure(error.message);
       } else {
         setFailure(t("Changes could not be saved. Try again."));
       }
     } finally {
+      clearTimeout(timer);
       setPending(false);
     }
   }
@@ -121,7 +134,7 @@ function ProfileForm({ maker }: { maker: Maker }) {
         <div className={styles.avatarFieldBody}>
           <strong>{t("Profile photo")}</strong>
           <div className={styles.avatarFieldActions}>
-            <input ref={avatarInput} type="file" accept="image/png,image/jpeg,image/webp" hidden
+            <input ref={avatarInput} type="file" accept={avatarAccept} hidden
               onChange={chooseAvatar} disabled={pending || avatarPending} />
             <button type="button" className="button" onClick={() => avatarInput.current?.click()} disabled={pending || avatarPending}>
               {avatarPending ? t("Preparing photo…") : t("Change photo")}
@@ -131,7 +144,8 @@ function ProfileForm({ maker }: { maker: Maker }) {
                 onClick={() => { setAvatarDraft(null); setAvatarRemoved(true); setSaved(false); }}>{t("Remove photo")}</button>
             )}
           </div>
-          <small>{t("PNG, JPEG or WebP")}</small>
+          <small>{t(avatarFormatsHint)}</small>
+          <small>{t(avatarProcessingHint)}</small>
           <small>{t("Your profile photo is public. If you sign in with Google or GitHub, we may use your account photo when you do not have one. You can replace or remove it.")}</small>
           {avatarNotice && <Status error>{avatarNotice}</Status>}
         </div>
@@ -193,7 +207,7 @@ function ProfileForm({ maker }: { maker: Maker }) {
       {failure && <Status error>{failure}</Status>}
       {saved && <Status>{t("Profile saved.")}</Status>}
       <div className={styles.actions}>
-        <button className="button primary" type="submit" disabled={pending}>{pending ? t("Saving…") : t("Save changes")}</button>
+        <button className="button primary" type="submit" disabled={pending || avatarPending}>{pending ? t("Saving…") : t("Save changes")}</button>
         <Link className="button" href={`/builders/${encodeURIComponent(handle)}`}>{t("View public profile")}</Link>
         {sessionExpired && <Link className="button" href={loginHref}>{t("Sign in again")}</Link>}
       </div>

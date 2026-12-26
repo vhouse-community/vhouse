@@ -186,7 +186,7 @@ test('Blog Markdown writes, permissions and visibility', { timeout: 120000 }, as
   });
 
   await t.test('MCP can publish and update Markdown while rejecting unsafe bodies', async t => {
-    const key = await request('/agent/api-keys', 'POST', { name: 'editor-key' }, editor);
+    const key = await request('/agent/api-keys', 'POST', { name: 'editor-key',allowAdmin:true }, editor);
     assert.equal(key.status, 201);
     const { token } = await key.json();
     const client = new Client({ name: 'blog-test', version: '1.0.0' });
@@ -235,7 +235,7 @@ test('Blog Markdown writes, permissions and visibility', { timeout: 120000 }, as
   await t.test('an editor with article and MCP access cannot self-approve a blog', async t => {
     const assigned = await request(`/admin/users/${scopedUser.id}/roles`, 'PUT', { roleKeys: ['editor'] }, editor);
     assert.equal(assigned.status, 200);
-    const key = await request('/agent/api-keys', 'POST', { name: 'scoped-key' }, scopedCookie);
+    const key = await request('/agent/api-keys', 'POST', { name: 'scoped-key',allowAdmin:true }, scopedCookie);
     const { token } = await key.json();
     const client = new Client({ name: 'scoped-blog', version: '1.0.0' });
     await client.connect(new StreamableHTTPClientTransport(new URL(`${base}/mcp`), {

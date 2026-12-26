@@ -26,7 +26,7 @@ Read [maker workflows](references/workflows.md) for product guidance and tool se
 For exact tools, select the relevant generated reference, not all three:
 - [Member tools and signals](references/tools-member.md) — ordinary community, project, profile, media, analytics, drafts, feedback and signal tools.
 - [Deployment tools](references/tools-deployment.md) — separate deployment authorization and actual hosting workflows, including tools that also require management.
-- [Role-gated admin tools](references/tools-admin.md) — **only for explicit admin tasks**; never use an elevated admin tool to bypass member ownership, a missing grant or human review.
+- [Role-gated admin tools](references/tools-admin.md) — **only for explicit admin tasks with both management and administrator grants and current role permission**; never use an elevated admin tool to bypass member ownership, a missing grant or human review.
 
 These references contain every tool and actual input schema from the version-matched server. Live `tools/list` remains authoritative for the connected client, exact permissions and newer schemas. Missing tool? Explain once and offer the normal first-party page/action when useful. Do not use undocumented REST APIs as a workaround.
 

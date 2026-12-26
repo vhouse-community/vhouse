@@ -1,5 +1,6 @@
 import { BadRequestException, ConflictException, ForbiddenException, NotFoundException } from '@nestjs/common';
 import { z } from 'zod';
+import { changeFollow, formatNotification, notificationDisplaySelect, notificationLanguage } from './notifications';
 import type { Database } from './database';
 import { publicOrigin } from './agent-oauth';
 import { read } from './validation';
@@ -52,11 +53,11 @@ async function bookmarkTarget(db:Database,id:string) {
 }
 
 async function notificationTarget(db:Database,userId:string,id:string) {
-  const notification=await db.notification.findFirst({where:{id,userId},select:{id:true,text:true,createdAt:true}});
+  const notification=await db.notification.findFirst({where:{id,userId},select:{id:true,createdAt:true,...notificationDisplaySelect}});
   if(!notification) throw new NotFoundException('Notification not found.');
   // Inbox contents stay owner-only in the browser review; do not include arbitrary
   // notification hrefs, other users' records or private text in the MCP result.
-  const context:ReviewContext={targetId:notification.id,name:notification.text,destination:route('/notifications'),visibility:'Your private notification; mark read only'};
+  const context:ReviewContext={targetId:notification.id,name:formatNotification(notification,await notificationLanguage(db,userId)).text,destination:route('/notifications'),visibility:'Your private notification; mark read only'};
   return {notification,context};
 }
 
@@ -110,14 +111,7 @@ export async function publishSocialDraft(db:Database,user:User,kind:SocialAction
     // follows cannot emit duplicate notifications.
     const locked=await db.user.updateMany({where:{id:target.maker.id,handle:target.maker.handle,name:target.maker.name},data:{name:target.maker.name}});
     if(!locked.count) throw new ConflictException('The maker changed. Prepare a new draft.');
-    const key={followerId:user.id,followedId:target.maker.id};
-    if(data.operation==='follow') {
-      const existing=await db.follow.findUnique({where:{followerId_followedId:key}});
-      if(!existing) {
-        await db.follow.create({data:key});
-        await db.notification.create({data:{userId:target.maker.id,text:user.name+' followed you',href:user.handle?makerPath(user.handle):'/builders'}});
-      }
-    } else await db.follow.deleteMany({where:key});
+    await changeFollow(db,user,target.maker.id,data.operation==='follow');
     return {url:makerPath(target.maker.handle),followed:data.operation==='follow'};
   }
   if(kind==='mark_notification_read') {

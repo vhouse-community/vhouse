@@ -26,7 +26,10 @@ test('public docs: complete localized content with safe stable destinations and 
   }
   for (const section of docSections) for (const {href} of section.links??[]) {
     if(href.startsWith('/api/')) continue;
-    if(href.startsWith('/')) assert.ok(existsSync('apps/web/app'+href.split('#')[0]+'/page.tsx'),href);
+    if(href.startsWith('/')) {
+      const route='apps/web/app'+href.split('#')[0];
+      assert.ok(existsSync(route+'/page.tsx')||existsSync(route+'/route.ts'),href);
+    }
     else assert.ok(href.startsWith('https://github.com/vhouse-community/vhouse/'),href);
   }
   assert.equal(readDocsLanguage('unknown','fa'),'fa');

@@ -1,0 +1,94 @@
+# Notifications
+
+Notifications belong to a member, not a browser language, sender or MCP agent. The inbox is the authoritative record. Reading it never marks it read, including opening a notice’s destination. The inbox revalidates the current account when the window regains focus/session changes and rejects stale-account actions. The inbox pages older entries with a stable cursor (ordering only; every page is scoped to the authenticated member), maintains the complete unread count on the existing bell/menu, and can be refreshed without changing read state. Members can explicitly mark a single notice or all notices as read in their inbox; an MCP client needs its separately granted inbox scope and browser approval to mark a specific notice.
+
+## Current events
+
+New events carry a stable recipient/event key, typed kind, plain actor name, optional public title, and safe internal destination. The underlying community action and inbox rows are committed in the same database transaction. A failed write rolls back both. The unique recipient/event key prevents one event from being saved twice; retries that deliberately create distinct posts/replies/messages still create distinct events.
+
+| Event | Recipients | English title | فارسی | Русский |
+| --- | --- | --- | --- | --- |
+| `post_published` | Author's followers | New publication | نوشتهٔ جدید | Новая публикация |
+| `project_feedback` | Current owner/co-owners of a public project when a non-owner posts project-specific feedback, discussion or help; replaces any overlapping followed-maker notice | Project discussion | گفت‌وگوی جدید دربارهٔ پروژه | Обсуждение проекта |
+| `discussion_reply` | Discussion author (flat reply), or parent reply author (nested reply) | New reply | پاسخ جدید | Новый ответ |
+| `maker_followed` | Followed maker; re-following is suppressed for 24h | New follower | دنبال‌کنندهٔ جدید | Новый подписчик |
+| `direct_message` | Message recipient | New message | پیام جدید | Новое сообщение |
+
+No self-notification, no notification before a reviewed MCP draft is confirmed, no notification for a hidden target discussion. Private message bodies are never stored in notices. Public group posts, bookmarks, routine individual votes, membership changes, views and unrelated project launches do not fan out to the inbox. Nested replies notify only the author of their exact reply target, not all project owners; relevant public project discussions/help and replies are available through quiet project signals. MCP project signals are distinct, optional reads of relevant public discussion and milestone activity, not unsolicited messages to an inactive assistant. Existing retained cursors move forward; new public-help coverage does not backfill activity before a retained checkpoint.
+
+## Language and existing rows
+
+The signed-in member explicitly sets their account notification language (English, فارسی, Русский) in the notification-language setting or by choosing a language in the display-language menu. The menu can also switch display language only if the account save fails. Opening a language-prefixed route, a time zone, IP address, browser language, or a different user's preference never writes this field. Display locale remains a browser preference and can differ. For an account without a preference, the web inbox follows the current display locale; an MCP read defaults to English. A recipient's current account choice controls the grammatical frame when a typed event is read, while names and titles keep their original language. Old/unrecognized notifications remain plain original text, without guessing actor or title from their wording. Unsafe legacy destinations become non-clickable. The current MCP tool surface and read-only behavior are unchanged.
+
+## Migration and rollback
+
+Production migration `20261226010000_notification_events` adds nullable fields to the existing User and Notification tables and a unique index on (recipient, event key). It neither rewrites historical data nor creates notifications. Multiple historical rows with null keys remain valid. Apply the migration before the new API. The previous API can still read and write the original required fields; if rolling back the application, retain the additive columns/index so notices and language choices are preserved.
+
+The optional unread-count index migration `20261226011000_notification_unread_index` only adds a (userId, read) index; no rows change. PostgreSQL's ordinary index build may briefly block notification writes. Check table size and expected lock duration before applying it to a large established installation; schedule a low-traffic rollout if needed.
+
+
+## Optional browser and installed web-app delivery
+
+The inbox remains authoritative on all devices; the MCP inbox and opt-in host schedules continue to work independently. A signed-in member can explicitly enable device notifications under Notifications, grant browser/OS permission, change their account's notification language, opt into followed-maker publications separately, or disable delivery. The browser never asks for permission on page load.
+
+| Surface | What is supported | Limits |
+| --- | --- | --- |
+| In-app inbox and unread indicators | Existing authenticated web or installed web app; explicit read, older pages, refresh | The complete inbox does not depend on push permission or successful push delivery; it needs its ordinary authenticated network connection. |
+| Browser device notifications | Secure origin, active service worker, supported Push and Notification APIs, configured server, explicit consent | Browser/vendor and network availability vary. Permission or provider acceptance is not proof of display. |
+| iPhone/iPad Home Screen web app | iOS/iPadOS 16.4 or later, installed/opened as a web app, user gesture for permission | Ordinary Safari tabs are not the iOS Home Screen push capability. Focus, system settings, connectivity, and device state affect delivery. |
+| OS app icon badge | When the browser/installed app supports badging and this signed-in session is enrolled | Uses the current authenticated unread count. No badge-only silent push. In-app counts remain available without OS badge support. |
+| MCP or AI host | Existing separately scoped inbox reads and explicitly enabled host-native scheduling | Website device subscriptions are not given to MCP. No promise that MCP wakes a sleeping client or sends unsolicited background notifications. |
+
+On iPhone or iPad, add V-House to the Home Screen from the browser's Share menu, select the web-app option if offered, open the installed app, sign in, then enable notifications from its Notifications page. Apple's [Web Push for Home Screen web apps](https://webkit.org/blog/13878/web-push-for-web-apps-on-ios-and-ipados/) describes the user-gesture requirement. Newer iOS versions may copy browser cookies to a newly installed web app, which then has separate storage ([Safari 17.2 notes](https://webkit.org/blog/14787/webkit-features-in-safari-17-2/)); sign in separately if necessary.
+
+Device consent is scoped to the current website session (14 days at sign-in), not to the provider account alone. A sign-out, replaced/expired session, revoked subscription, or explicit disable stops future device delivery (up to ten currently usable devices per member). The OS may retain permission; on a new sign-in choose Enable again. The app clears its own generic visual alerts on supported explicit sign-in/sign-out paths where possible. An already accepted OS alert may still linger after an account switch; it contains no former-account content and opens only the current authenticated inbox. The app cannot recall a push already accepted by a provider. Every lock-screen alert has a localized event title and generic body; sender names, project titles, private message bodies, account identities and external URLs do not leave the authenticated inbox. The notification opens the localized V-House inbox and scrolls to the referenced entry if present in the loaded page. It does not mark anything read. Older entries can still be loaded explicitly.
+
+Direct replies, project feedback/discussion/help, new followers and message alerts are eligible only on explicitly enrolled devices. Followed-maker publications require an additional account opt-in and use lower provider urgency. Routine individual votes, views, group joins and unrelated launches do not create additional device noise. A newly enrolled device is excluded from earlier event fanout. Language is selected at dispatch from the recipient's current explicit account preference, not the sender or a detected browser timezone.
+
+## Delivery and privacy
+
+- A typed notification records a durable default-false outbox marker in the existing business transaction only if optional delivery is enabled at event time. Historical rows stay false. Worker fanout atomically clears the marker and creates at most one delivery per eligible, already enrolled device. A failed fanout transaction leaves the marker pending; the previously committed community action and inbox row remain intact.
+- Replicas claim timed leases with compare-and-set ownership; a crashed claim becomes retryable. Delivery rechecks current session, device revision, unread state, consent and relevant live resource/ownership before the network call. A changed session, deleted/hidden discussion, former project owner, read message or withdrawn publication preference skips the job. No lock spans a provider request.
+- The worker encrypts the short payload with the established RFC 8291/8292 Web Push implementation. Provider URLs must be HTTPS on the explicit validated vendor allowlist (known RFC Web Push endpoints for Google FCM, Mozilla, Apple and supported Microsoft WNS paths). Each request resolves only public DNS addresses, pins a vetted IP while validating the original TLS hostname, and follows no redirects or arbitrary proxies. Unknown endpoints cannot enroll. Direct HTTPS egress and actual vendor acceptance remain deployment checks; native Windows notification APIs are not implemented.
+- Endpoints and client encryption/authentication material are encrypted at rest using the existing stable integration encryption configuration. A digest enforces unique ownership and allows revisions without exposing secrets. Browser rotation must match the old endpoint and old-key fingerprint; a delayed change for a recycled URL cannot overwrite newer consent. Unusable ciphertext is inactive and can be explicitly re-enrolled; a worker retires only the exact current unusable or expired provider registration. Never log URLs, keys, credentials, bodies or per-account identities.
+- A provider 2xx response means **accepted**, not delivered/read. A 404/410 retires only the exact still-current endpoint revision. Temporary network/429/5xx failures use bounded retries with Retry-After and exponential backoff; permanent client/TLS/validation rejections are terminal. At most five attempts, one-hour maximum provider TTL and 24-hour notification lifetime. Accepted, failed or expired job metadata is cleaned after seven days; the inbox is unchanged.
+- Delivery is at-least-once at the network boundary, not exactly-once display: a provider can accept a notification immediately before a worker crashes, so a retry is possible. Stable per-event topics and OS notification tags collapse duplicate visible notifications where the platform supports them. The service worker always shows a generic user-visible fallback for a malformed push and never opens arbitrary destinations.
+- The feature flag stops new markers, registration and dispatch when disabled; enabled-but-invalid configuration is inactive and reports a safe startup warning. If re-enabled within the 24-hour lifetime, already queued events for previously enrolled, still eligible devices can resume. Newly enrolled devices never receive that backlog.
+
+## Deploying and operating device push (disabled-first)
+
+The production default is `WEB_PUSH_ENABLED=false`. Deploy the schema and application with that default, confirm the ordinary inbox/MCP/health checks, then provision the feature only with approval.
+
+1. Create one stable VAPID P-256 key pair in a private approved environment (the pinned `web-push` package's `generate-vapid-keys --json` CLI is available after dependency installation). Store the private key in protected server configuration; never print it in workflow output, share it in chat, or commit credentials. Provide `WEB_PUSH_SUBJECT` as a valid public HTTPS or contact mailto URI, `WEB_PUSH_PUBLIC_KEY`, and `WEB_PUSH_PRIVATE_KEY`. Retain the same pair across replicas and releases. Existing integration encryption must have a valid durable `INTEGRATION_ENCRYPTION_KEY` or supported stable auth/OAuth root. Do not replace that key solely for push: it already protects other integrations.
+2. Verify server DNS and direct outbound TLS/443 to the supported vendor domains. Apple's [Web Push requirements](https://developer.apple.com/documentation/usernotifications/sending-web-push-notifications-in-web-apps-and-browsers) include the relevant Apple push-service hosts. The application's allowlist and transport reject private addresses and redirects. Do not send real notifications to existing member accounts during testing.
+3. After the disabled-first deployment, a human operator can set `WEB_PUSH_ENABLED=true` in the existing protected production environment file after approval. The release script skips an already-deployed SHA, so rerunning the same release is not a config reload. An authorized operator must recreate the API service under the existing production release lock/project. For example, using the established host paths in [DEPLOYMENT.md](DEPLOYMENT.md), after the approved configuration change and successful migration:
+
+   ```sh
+   (
+     flock -w 60 9 || exit 1
+     docker compose --parallel 1 --project-name vhouse --project-directory /opt/vhouse/web \
+       --env-file /opt/vhouse/production.env -f /opt/vhouse/web/compose.fullstack.yaml \
+       -f /opt/vhouse/web/deploy/compose.production.yaml config --quiet
+     docker compose --parallel 1 --project-name vhouse --project-directory /opt/vhouse/web \
+       --env-file /opt/vhouse/production.env -f /opt/vhouse/web/compose.fullstack.yaml \
+       -f /opt/vhouse/web/deploy/compose.production.yaml up -d --no-deps --force-recreate --wait --wait-timeout 120 api
+   ) 9>/opt/vhouse/release.lock
+   ```
+
+   Never run this solely to bypass a pending release approval. Verify service health and the authenticated notification settings on a dedicated test account. Disable the flag and recreate the API the same authorized way to suspend dispatch. Coordinate VAPID/encryption key rotations across all workers; mixed key configurations can fail delivery. Old VAPID registrations become inactive and do not consume the current-key active cap; members explicitly reconnect. Existing integration encryption compatibility must be preserved.
+
+### Migration and recovery
+
+`20261226020000_notification_web_push` adds two default-false columns and two empty delivery tables in an explicit transaction with a five-second lock timeout. `20261226021000_notification_push_pending_index` only builds the pending-notice index concurrently on the existing table, outside a transaction. Historical notices remain unqueued. The concurrent migration avoids a long notification-write blocking index build, but can wait for other transactions and the production Compose release wait may expire while it runs. Check database size and migration state before running; use an approved low-traffic rollout and backup as with other releases. If the operator needs a shorter wait for the concurrent build, the PostgreSQL startup option on a migration-only connection URL is supported (for example, `?options=-c%20lock_timeout%3D5000ms`, preserving any existing URL parameters). This is a database migration connection option, not a change to the live API connection or a way to bypass release approvals. A 300 ms bounded failure and invalid-index recovery were verified on a disposable PostgreSQL 16 fixture.
+
+If a metadata lock timeout aborts the transaction, inspect PostgreSQL and Prisma migration history for the actual failure and confirm the new columns/tables were not partly applied before resolving it as rolled back and retrying. If the concurrent migration fails or the release wait expires, first confirm whether the migrate process is still running. Do not retry or drop an index while it is building. Inspect `pg_index.indisvalid` and `indisready` for `"Notification_pushPending_createdAt_idx"`, then inspect the matching `_prisma_migrations` record. An interrupted concurrent build can leave an invalid index. Only after the process has stopped and the index is confirmed invalid (or absent), an authorized DBA can drop the invalid index concurrently, mark that failed migration rolled back with Prisma, and retry. Never mark an index migration as applied without a valid, ready index matching the schema. Keep the additive tables/columns/index on application rollback rather than destroying consent or inbox history. Disable the feature flag first if suspending a deployed worker.
+
+### Observability and acceptance
+
+The worker writes only bounded batch counts (`queued`, `accepted`, `retried`, `failed`, `skipped`, `expired`, `workerErrors`) and sanitized fixed codes, not provider bodies or credentials. Operators can inspect aggregate backlog age and status, e.g. count pending inbox rows and delivery jobs grouped by status; never select stored subscription ciphertext/keys into logs. Monitor stale pending rows, repeated provider rejections, invalid configuration warnings and expired sessions. A healthy inbox with no push configuration is a valid state, not a broken deployment.
+
+Before turning on production delivery, verify on an actual dedicated account and consenting test device (not existing members):
+
+- Desktop supported browser: no permission request until pressing Enable; allow, deny, revoke, reconnect, explicitly disable; no history backfill, clear badge, click opens inbox without marking read.
+- Actual iPhone/iPad on iOS 16.4+: install/open from Home Screen, sign in, allow via explicit tap, test foreground/background and locked screen; switch EN/FA/RU and verify persisted account language on a later event, tap into the localized inbox, sign out/switch accounts and test no former account content, deny/revoke in Settings; check Focus/network suppression and installed app badge when supported.
+- Verify live endpoint acceptance and actual device display separately. Do not treat browser emulation, injected service-worker events, mocked transport, a provider 2xx, or a desktop viewport as physical iPhone delivery. If real hardware or live egress is unavailable, keep the feature flagged off until that gate is completed.

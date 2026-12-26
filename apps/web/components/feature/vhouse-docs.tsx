@@ -87,7 +87,7 @@ export function VhouseDocs({language, mcpEntry=false}: {language:DocsLanguage;mc
           {section.code&&<pre className={s.code} dir="ltr"><code>{section.code}</code></pre>}
           {section.example&&<aside className={s.example}><h3>{label('example')}</h3><p>{section.example[language]}</p></aside>}
           {section.tools&&<div className={s.tools}><h3>{label('tools')}</h3><ul>{section.tools.map(tool=><li key={tool}><code dir="ltr">{tool}</code></li>)}</ul></div>}
-          {section.links&&<div className={s.links}><h3>{label('links')}</h3><ul>{section.links.map(item=><li key={item.href}><Link href={docsLocalePath(item.href,language)}>{item.label[language]}{item.href.startsWith('https:')&&<ArrowUpRight size={14} aria-hidden/>}</Link></li>)}</ul></div>}
+          {section.links&&<div className={s.links}><h3>{label('links')}</h3><ul>{section.links.map(item=><li key={item.href}>{item.href==='/mcp/access'?<a href={docsLocalePath(item.href,language)}>{item.label[language]}</a>:<Link href={docsLocalePath(item.href,language)}>{item.label[language]}{item.href.startsWith('https:')&&<ArrowUpRight size={14} aria-hidden/>}</Link>}</li>)}</ul></div>}
         </section>)}
         {hasTasks&&<TaskPrompts language={language}/>}
         <a className={s.top} href="#docs-top">{label('top')} ↑</a>

@@ -9,6 +9,7 @@ import { api } from '../../lib/api';
 import type { Maker } from '../../lib/types';
 import { agentSetupPrompt, agentTasks, vhouseOnboardingPrompt, type AgentTask } from '../../lib/agent-tasks';
 import { direction, translator, type Locale } from '../../lib/locale';
+import { localePath } from '../../lib/locale-path';
 import { FilterSelect } from "../ui/select";
 import { Status, LoadError, isApiStatus, useResource } from './shared';
 import { useFormats, useLocale, useTranslator } from '../ui/locale-provider';
@@ -262,7 +263,7 @@ function ClientSetup({ endpoint }: { endpoint: string }) {
 }
 
 export function McpSetup({ task }: { task?: string }) {
-  const t = useTranslator(), f = useFormats();
+  const t = useTranslator(), f = useFormats(), locale = useLocale();
   const [version, setVersion] = useState(0), [busyId, setBusyId] = useState<string | null>(null), [error, setError] = useState('');
   const {endpoint,failed,retry} = useMcpEndpointState();
   const manualSetup = useRef<HTMLDetailsElement>(null);
@@ -314,8 +315,8 @@ export function McpSetup({ task }: { task?: string }) {
       <section className={s.capabilities} aria-labelledby="capabilities-heading">
         <h2 id="capabilities-heading">{t('MCP permissions')}</h2>
         <div><FolderPlus size={19} aria-hidden /><p>{t('Read your own projects and profile, public projects and community, and verified project analytics where supported.')}</p></div>
-        <div><ShieldCheck size={19} aria-hidden /><p>{t('Review project and community changes before they go live. Private inbox and deployment require separate permission.')}</p></div>
-        {me.data?.canUseAdminMcp && <div><Bot size={19} aria-hidden /><p><strong>{t('Admin MCP tools are active for your roles.')}</strong> {t('Your connected assistant can manage blog posts, articles, projects, users, roles, community moderation, newsletter, advertising, and subscriptions according to your role permissions.')}</p></div>}
+        <div><ShieldCheck size={19} aria-hidden /><p>{t('Review project and community changes before they go live. Private inbox and deployment require separate permission.')}<a className={s.textLink} href={localePath('/mcp/access',locale)}>{t('MCP access')}</a></p></div>
+        {me.data?.canUseAdminMcp && <div><Bot size={19} aria-hidden /><p><strong>{t('Administrator access is available for eligible roles; enable it separately when connecting.')}</strong> {t('MCP connections may perform administrative actions only with a separate administrator grant and current role permissions.')}</p></div>}
       </section>
 
       <section className={s.documentationLinks} aria-labelledby="docs-heading">

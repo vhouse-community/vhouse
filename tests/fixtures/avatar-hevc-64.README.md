@@ -1,0 +1,3 @@
+# Generated HEVC/HEIC decoder fixture
+
+`avatar-hevc-64.heic` is a synthetic solid-red 64×64, 8-bit YUV 4:2:0 still encoded with FFmpeg's libx265. It contains no real photographs, private data, or source metadata. Its HEIC container was assembled using the HEVC decoder configuration and single image access unit from a one-frame synthetic H.265 MP4, with a primary image, spatial extent, 8-bit pixel information and HEVC configuration. ImageMagick's libheif/libde265 build successfully identifies and decodes it; Sharp's bundled AVIF-only codec build recognizes HEIC metadata but rejects HEVC pixel decode. This fixture verifies helpful fallback behavior, not a claim that HEIC is supported by every browser/server.

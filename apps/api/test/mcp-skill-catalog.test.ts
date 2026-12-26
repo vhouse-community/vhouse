@@ -24,7 +24,7 @@ function group(tool: ListedTool) {
   return tool.name.startsWith('admin_') ? 'admin' : deploymentNames.has(tool.name) ? 'deployment' : 'member';
 }
 function scope(tool: ListedTool) {
-  if (group(tool)==='admin') return 'vhouse:manage + current RBAC: ' + (rolePermissions.get(tool.name) ?? 'discover permission');
+  if (group(tool)==='admin') return 'vhouse:manage + vhouse:admin + current RBAC: ' + (rolePermissions.get(tool.name) ?? 'discover permission');
   if (both.has(tool.name)) return 'vhouse:manage + vhouse:deploy';
   if (group(tool)==='deployment') return 'vhouse:deploy';
   if (inboxNames.has(tool.name)) return 'vhouse:manage + vhouse:inbox';
@@ -67,7 +67,7 @@ test('published skill catalog is exactly the versioned live SDK surface, includi
   const role=await db.role.findUniqueOrThrow({where:{key:'super_admin'}});
   await db.userRole.create({data:{userId:root.id,roleId:role.id,assignedById:root.id}});
   async function connect(userId:string,full:boolean) {
-    const key=await app.get(AgentApiKeys).create(userId,{name:'skill catalog fixture',allowDeployments:full,allowInbox:full});
+    const key=await app.get(AgentApiKeys).create(userId,{name:'skill catalog fixture',allowDeployments:full,allowInbox:full,allowAdmin:full});
     const client=new Client({name:'skill-catalog',version:'1'});
     await client.connect(new StreamableHTTPClientTransport(new URL(base+'/mcp'),{requestInit:{headers:{Authorization:'Bearer '+key.token}}}));
     t.after(()=>client.close());

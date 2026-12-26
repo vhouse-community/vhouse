@@ -1,6 +1,7 @@
 "use client";
 
 import { track } from "../../lib/product-events";
+import { clearLocalNoticeVisuals } from "../../lib/device-notifications";
 
 import { useEffect, useState, type FormEvent } from "react";
 import { PlugsConnectedIcon } from "@phosphor-icons/react";
@@ -94,6 +95,7 @@ export function AuthForm({ next, oauthError }: { next: string; oauthError?: stri
   function finishSignIn(method: AuthMethod) {
     track(stage.step === "verify" ? "sign_up" : "login", { method });
     rememberAuthMethod(method);
+    void clearLocalNoticeVisuals();
     window.dispatchEvent(new CustomEvent("vhouse:session"));
     const destination = safeDestination(next);
     if (isMcpInteractionDestination(destination)) {

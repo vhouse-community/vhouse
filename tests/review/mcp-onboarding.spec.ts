@@ -139,6 +139,7 @@ test('MCP onboarding defaults to English on every locale and fits narrow and wid
       await expect(page.getByText(translator('fa')('How do I connect and use the project skill?'),{exact:true})).toContainText('Skill');
     }
     await expect(page.getByRole('heading',{name:'V-House MCP ('+translator(language as Locale)('Connector')+')',exact:true})).toBeVisible();
+    await expect(page.locator('section[aria-labelledby="capabilities-heading"]').getByRole('link',{name:translator(language as Locale)('MCP access'),exact:true})).toHaveAttribute('href',language==='fa'?'/mcp/access':('/'+language+'/mcp/access'));
     const card=page.locator('article[data-task="onboarding"]');
     await expect(card).toBeVisible();
     await expect(page.locator('article[data-task]')).toHaveCount(1);

@@ -129,6 +129,7 @@ test('ordinary MCP: bounded public discovery, real analytics, reviewed community
   await call(makerClient,'read_draft_status',{draftId:draft.id},true);
   assert.ok(!('payload' in read));
   assert.equal(await db.post.count({where:{hidden:false}}),0);
+  assert.equal(await db.notification.count({where:{kind:'project_feedback'}}),0,'A pending reviewed comment emits no notice');
   const repeat = await call(peerClient,'prepare_comment',{requestKey:'member-comment-1',data:{projectSlug:slug,title:'Useful feedback',body:'A clear and genuine local fixture comment.'}});
   assert.equal(repeat.id,draft.id);
   await call(peerClient,'prepare_comment',{requestKey:'member-comment-1',data:{projectSlug:slug,title:'Changed feedback',body:'Not the same content.'}},true);
@@ -141,6 +142,10 @@ test('ordinary MCP: bounded public discovery, real analytics, reviewed community
   assert.equal(done.status,'published'); assert.match(done.resultUrl,/\/community\/posts\//);
   assert.equal((await request('/agent/drafts/'+draft.id+'/confirm','POST',{revision:1},peer.cookie)).status,201);
   assert.equal(await db.post.count({where:{hidden:false}}),1);
+  const ownerNotice = await db.notification.findMany({where:{kind:'project_feedback',eventKey:'post:'+postId}});
+  assert.equal(ownerNotice.length,1,'Repeated confirmation cannot duplicate the owner notice');
+  assert.equal(ownerNotice[0].userId,maker.user.id);
+
   const feedback = await call(makerClient,'read_project_feedback',{projectSlug:slug});
   assert.deepEqual(feedback.items.map((p:{id:string})=>p.id),[postId]);
   const community = await call(makerClient,'search_community',{query:'Fixture'});
@@ -199,6 +204,15 @@ test('ordinary MCP: bounded public discovery, real analytics, reviewed community
   assert.equal(deniedParent.status,400);
   const notifications = await call(peerClient,'read_my_notifications');
   assert.ok(notifications.items.some((n:{text:string})=>n.text.includes('replied')));
+  assert.equal((await request('/hub/notification-settings','PATCH',{locale:'fa'},peer.cookie)).status,200);
+  const localizedInbox = await call(peerClient,'read_my_notifications');
+  const localizedReply = localizedInbox.items.find((n:{kind:string})=>n.kind==='discussion_reply');
+  assert.equal(localizedReply.locale,'fa');
+  assert.match(localizedReply.text,/پاسخ داد/);
+  const webInbox = await (await request('/hub/notifications?locale=ru','GET',undefined,peer.cookie)).json();
+  assert.equal(webInbox.find((n:{id:string})=>n.id===localizedReply.id).text,localizedReply.text);
+  assert.equal((await db.notification.findUniqueOrThrow({where:{id:localizedReply.id}})).read,false,'MCP and web reads never mark a notification read');
+
   await db.notification.create({data:{userId:maker.user.id,text:'Private maker notice',href:'/dashboard'}});
   const anotherInbox=await call(peerClient,'read_my_notifications');
   assert.ok(!anotherInbox.items.some((n:{text:string})=>n.text==='Private maker notice'));

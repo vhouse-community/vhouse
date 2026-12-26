@@ -1,10 +1,10 @@
 # vhouse MCP
 
-Open `/mcp` (or the existing `/submit/mcp` shortcut) to connect an assistant, manage connections, and review agent drafts. MCP release 2.2.0 expands reviewed community actions and public social discovery on top of 2.1.0 project analytics, community tools and optional quiet project signals. Admins may also have role-specific tools, including [blog review](#blog-review). Interface text, consent, dates and task examples support Persian, English and Russian. Member content retains its original language and direction.
+Open `/mcp` (or the existing `/submit/mcp` shortcut) to connect an assistant, manage connections, and review agent drafts. MCP release 2.3.0 adds separate administrator consent and credential management at `/mcp/access`; release 2.2.0 expands reviewed community actions and public social discovery on top of 2.1.0 project analytics, community tools and optional quiet project signals. Administrators with a separate admin grant may also have role-specific tools, including [blog review](#blog-review). Interface text, consent, dates and task examples support Persian, English and Russian. Member content retains its original language and direction.
 
 ## Connect
 
-Add `https://YOUR-HOST/api/mcp` as a remote HTTP MCP server. OAuth is the recommended connection for clients that support it. For clients that accept a static bearer header, you can instead create a named API key via the existing signed-in `/api/agent/api-keys` API. Create one key per agent and store it securely when shown once; use OAuth when available. Docker development uses `http://localhost:3100/api/mcp`. OAuth connections still ask you to review the client name and requested permissions. The old manual token endpoint is removed; old MCP session tokens are not accepted.
+Add `https://YOUR-HOST/api/mcp` as a remote HTTP MCP server. OAuth is the recommended connection for clients that support it. For clients that accept a static bearer header, you can instead create a named API key via the existing signed-in `/api/agent/api-keys` API. Use the signed-in [MCP access page](https://vhouse.org/mcp/access) to review OAuth grants and create or revoke named keys; the optional permissions start unchecked. The access page is a separate first-party document, not part of the tracked application layout. The browser creation endpoint `POST /api/agent/api-keys/browser` requires the immutable `expectedUserId` of the displayed account; a changed session returns 409 without creating a key. The existing API endpoint remains compatible for clients that manage their own authenticated sessions. The API key list supports an optional owner-scoped `after` cursor (last key ID from the previous page) with up to 100 entries per page. Create one key per agent and store it securely when shown once; use OAuth when available. Docker development uses `http://localhost:3100/api/mcp`. OAuth connections still ask you to review the client name and requested permissions. The old manual token endpoint is removed; old MCP session tokens are not accepted.
 
 API-key clients use the standard HTTP Authorization header. For example:
 
@@ -19,11 +19,11 @@ API-key clients use the standard HTTP Authorization header. For example:
 }
 ```
 
-The API stores only a SHA-256 hash of each key. Keys expire after 90 days and can be individually revoked through the authenticated API (`DELETE /api/agent/api-keys/:id`); the list shows their names, scope, last use and expiry, never their secrets. New keys receive `vhouse:manage`; optional `allowDeployments: true` and `allowInbox: true` explicitly authorize the corresponding scopes. Admin tools also check the account’s current permissions. Use a separate key per agent so draft history shows which named key prepared each change. OAuth remains available. Existing keys and OAuth grants retain their original scopes. Reconnect or create a new key only if an additional scope is needed.
+The API stores only a SHA-256 hash of each key. Keys expire after 90 days and can be individually revoked through the authenticated API (`DELETE /api/agent/api-keys/:id`); the list shows their names, scope, last use and expiry, never their secrets. New keys receive `vhouse:manage`; optional `allowDeployments: true` and `allowInbox: true` explicitly authorize the corresponding scopes. Optional `allowAdmin: true` requires a current eligible role and grants `vhouse:admin` separately. Admin tools require management, the explicit administrator grant and live role permissions. Use a separate key per agent so draft history shows which named key prepared each change. OAuth remains available. Existing keys and OAuth grants retain their original scopes. Existing privileged management-only credentials no longer expose admin tools as of MCP 2.3. Re-authorize (revoke the old connection first if consent is not offered) or create a new named key only when administration is explicitly needed; existing credentials never gain new permissions automatically.
 
 The official TypeScript SDK v2 handles protocol negotiation, discovery, tool validation and Streamable HTTP. Modern requests use JSON replies; the SDK supports 2025 clients through its stateless legacy transport, which may reply with SSE. The dedicated Next.js route passes protocol and authentication headers and streams responses. Production Caddy can route `/api/mcp` directly to the bundled API.
 
-OAuth uses `oidc-provider`, authorization code + required S256 PKCE, dynamic client registration, opaque access tokens and rotating refresh tokens. Authorization-server discovery, resource discovery, revocation and audience checking are provided. Provider artifacts are persisted in `OAuthRecord`; there is no in-memory-only token store. Access tokens last one hour; refresh tokens/grants last up to 30 days. Revoke a connection in `/mcp` to invalidate its grant and tokens. OAuth credentials cannot authenticate the browser-only confirmation routes.
+OAuth uses `oidc-provider`, authorization code + required S256 PKCE, dynamic client registration, opaque access tokens and rotating refresh tokens. Authorization-server discovery, resource discovery, revocation and audience checking are provided. Provider artifacts are persisted in `OAuthRecord`; there is no in-memory-only token store. Access tokens last one hour; refresh tokens/grants last up to 30 days. Revoke a connection in `/mcp/access` to invalidate its grant and tokens. OAuth credentials cannot authenticate the browser-only confirmation routes.
 
 Scopes:
 
@@ -32,6 +32,7 @@ Scopes:
 | `vhouse:manage` | Own projects/profile/analytics, public discovery, reviewed project/profile/community drafts |
 | `vhouse:deploy` | Deployment-specific tools; separate grant |
 | `vhouse:inbox` | Optional own notification inbox read; requires explicit grant and management access |
+| `vhouse:admin` | Explicit optional admin grant; requires management and current role permissions |
 
 Discovery URLs:
 

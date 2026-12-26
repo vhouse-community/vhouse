@@ -1,5 +1,6 @@
 import { defineConfig, devices } from "@playwright/test";
 import { resolve } from "node:path";
+import { createECDH, randomBytes } from "node:crypto";
 import base from "./playwright.config";
 
 if (!Array.isArray(base.webServer)) throw new Error("Expected API and web servers");
@@ -18,6 +19,15 @@ if (postgres) {
 }
 const setup = postgres ? "npm run db:migrate && npm exec -- prisma generate" : "npm run db:setup";
 const accounts = resolve("tests/review/accounts.ts");
+// Disposable review keys only; the test API disables the actual worker
+// timer, so browser acceptance uses synthetic endpoints and DevTools pushes.
+const vapid=createECDH("prime256v1");vapid.generateKeys();
+const pushFixture={
+  WEB_PUSH_ENABLED:"true", WEB_PUSH_SUBJECT:"mailto:review@example.test",
+  WEB_PUSH_PUBLIC_KEY:vapid.getPublicKey().toString("base64url"),
+  WEB_PUSH_PRIVATE_KEY:Buffer.from(vapid.getPrivateKey("hex").padStart(64,"0"),"hex").toString("base64url"),
+  INTEGRATION_ENCRYPTION_KEY:randomBytes(32).toString("hex"),
+};
 
 export default defineConfig({
   ...base,
@@ -34,7 +44,7 @@ export default defineConfig({
       cwd: resolve(process.env.VHOUSE_REVIEW_API_DIR || "apps/api"),
       command: `${setup} && npm run seed && npm exec -- tsx "${accounts}" && npm exec -- tsx src/main.ts`,
       env: {
-        ...api.env, ADMIN_ORIGIN: adminURL, NODE_ENV: "test",
+        ...api.env, ...pushFixture, ADMIN_ORIGIN: adminURL, NODE_ENV: "test",
         DATABASE_URL: postgres || process.env.VHOUSE_TEST_DATABASE!,
       },
     },
