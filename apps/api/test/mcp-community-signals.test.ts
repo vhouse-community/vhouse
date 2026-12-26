@@ -97,7 +97,7 @@ test('project community signals are scoped, replayable, real-count based, and di
   const manifest = await client.callTool({name:'get_vhouse_agent_manifest',arguments:{}});
   const content = (manifest.content as {type:string;text?:string}[])[0];
   assert.equal(JSON.parse(content.text!).capabilities.unsolicitedPush,false);
-  assert.equal(JSON.parse(content.text!).serverVersion,'2.2.0');
+  assert.equal(JSON.parse(content.text!).serverVersion,'2.3.0');
   assert.equal(JSON.parse(content.text!).capabilities.inboxGranted,false);
   const deniedInbox = await client.callTool({name:'read_project_signals',arguments:{slug:project.slug,includeInbox:true}});
   assert.equal(deniedInbox.isError,true);

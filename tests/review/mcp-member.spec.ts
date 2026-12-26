@@ -1,3 +1,4 @@
+import { loginFixture } from './auth';
 import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
 import { randomUUID } from 'node:crypto';
@@ -8,7 +9,7 @@ const fromApi = createRequire(resolve('apps/api/package.json'));
 const sharp = fromApi('sharp') as typeof import('sharp');
 
 async function login(page: Page, email: string) {
-  await expect(await page.request.post('/api/auth/login', { data: { email, password: 'VHouse-demo-2026' } })).toBeOK();
+  await loginFixture(page.request, email);
 }
 
 async function review(page: Page, url: string, expectedDiscussion?: string) {

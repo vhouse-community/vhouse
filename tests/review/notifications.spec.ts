@@ -1,11 +1,12 @@
+import { loginFixture } from './auth';
 import { expect, test } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 
 test('notification language is explicit and shared between devices, with safe read actions', async ({ browser, page, baseURL }) => {
   const peer = await browser.newPage({baseURL});
   try {
-    await expect(await page.request.post('/api/auth/login',{data:{email:'review-writer@example.test',password:'VHouse-demo-2026'}})).toBeOK();
-    await expect(await peer.request.post('/api/auth/login',{data:{email:'review-reader@example.test',password:'VHouse-demo-2026'}})).toBeOK();
+    await loginFixture(page.request, 'review-writer@example.test');
+    await loginFixture(peer.request, 'review-reader@example.test');
     await expect(await page.request.patch('/api/hub/notification-settings',{data:{locale:'en'}})).toBeOK();
     const title='Notification fixture '+randomUUID().slice(0,8);
     const post=await page.request.post('/api/posts',{data:{kind:'discussion',title,body:'A fictional notification fixture for browser review.'}});
@@ -58,21 +59,22 @@ test('notification language is explicit and shared between devices, with safe re
     expect((await (await peer.request.get('/api/hub/notifications')).json()).some((n:{id:string})=>n.id===own.id)).toBe(false);
     const peerLocale = await (await peer.request.get('/api/hub/notification-settings')).json();
     // Simulate a same-browser account switch in another tab, then focus the old tab.
-    await expect(await page.request.post('/api/auth/login',{data:{email:'review-reader@example.test',password:'VHouse-demo-2026'}})).toBeOK();
+    await loginFixture(page.request, 'review-reader@example.test');
     expect((await page.request.patch('/api/hub/notifications/all',{data:{accountId:own.userId}})).status()).toBe(409);
     await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
     await expect(notice).toHaveCount(0);
     expect(await (await page.request.get('/api/hub/notification-settings')).json()).toEqual(peerLocale);
   } finally {
-    await page.request.post('/api/auth/login',{data:{email:'review-writer@example.test',password:'VHouse-demo-2026'}});
-    await page.request.patch('/api/hub/notification-settings',{data:{locale:'en'}});
-    await peer.close();
+    try {
+      await loginFixture(page.request, 'review-writer@example.test');
+      await expect(await page.request.patch('/api/hub/notification-settings',{data:{locale:'en'}})).toBeOK();
+    } finally { await peer.close(); }
   }
 });
 
 
 test('older notifications load without duplicates and read controls preserve the loaded page', async ({page})=>{
-  await expect(await page.request.post('/api/auth/login',{data:{email:'notification-reviewer@example.test',password:'VHouse-demo-2026'}})).toBeOK();
+  await loginFixture(page.request, 'notification-reviewer@example.test');
   await page.goto('/en/notifications');
   const rows=page.locator('main article[id^="notification-"]');
   await expect(rows).toHaveCount(25);

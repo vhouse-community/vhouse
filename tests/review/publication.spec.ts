@@ -1,3 +1,4 @@
+import { loginFixture } from './auth';
 import { fork } from "node:child_process";
 import { once } from "node:events";
 import { resolve } from "node:path";
@@ -12,9 +13,7 @@ const image = {
 };
 
 async function login(request: APIRequestContext, email: string) {
-  await expect(await request.post("/api/auth/login", {
-    data: { email, password: "VHouse-demo-2026" },
-  })).toBeOK();
+  await loginFixture(request, email);
 }
 
 async function write(page: Page, title: string) {
@@ -93,7 +92,7 @@ test("member draft → panel feedback → MCP approval → published revision", 
   await expect(page.getByText("Pending review")).toBeVisible();
   const revisedId = page.url().split("/").at(-2)!;
   expect(revisedId).not.toBe(id);
-  const mcp = await connect(panel.request, baseURL!);
+  const mcp = await connect(panel.request, baseURL!, true);
   try {
     const review = await mcp.result("admin_get_blog_submission", { id: revisedId });
     expect(review.body).toContain("Revised");
@@ -169,7 +168,7 @@ test("a connected MCP client loses review access and create alone cannot publish
     await expect(await admin.put("/api/admin/users/review-reader/roles", { data: { roleKeys } })).toBeOK();
   };
   await assign(["admin"]);
-  const mcp = await connect(request, baseURL!);
+  const mcp = await connect(request, baseURL!, true);
   try {
     const post = { title: "Admin post", summary: "An admin publication", kind: "blog", published: true,
       body: "Published once", slug: "owned-" + browserName };

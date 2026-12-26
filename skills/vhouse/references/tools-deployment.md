@@ -1,6 +1,6 @@
 # V-House MCP deployment tool reference
 
-Generated from the actual MCP SDK tools/list response of an isolated, fully authorized fictional member and super-admin. Skill 4; MCP 2.2.0. 17 tools in this section.
+Generated from the actual MCP SDK tools/list response of an isolated, fully authorized fictional member and super-admin. Skill 5; MCP 2.3.0. 17 tools in this section.
 Live discovery is authoritative: a tool in this reference is not proof of the current connection’s permission. No tool calls are authorized by reading this file. Schema JSON is the exact advertised input contract, not a request to execute.
 
 Hosting tools require explicit deployment intent. Some claimed-request tools publish or deploy directly under that request; do not treat a listing or skill install as authority to deploy.

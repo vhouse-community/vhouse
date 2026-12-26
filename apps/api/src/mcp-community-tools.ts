@@ -10,10 +10,10 @@ import { projectOwnedBy } from './projects';
 import { shiftDay, tehranDay } from './time';
 
 // Server release is independent of the protocol date negotiated by the SDK.
-export const VHOUSE_MCP_VERSION = '2.2.0';
+export const VHOUSE_MCP_VERSION = '2.3.0';
 const VERSION = '1';
-const SKILL_VERSION = '4';
-const SKILL_MANIFEST_SHA256 = 'ea65a7ea4553fb3542321cd4f6a33738b2eec9d6358c181f4009845dd22b1d57';
+const SKILL_VERSION = '5';
+const SKILL_MANIFEST_SHA256 = '6534494ec0ff9a623a7df3191368a5c6449a0de247f50664fad1212422d0b54d';
 const MILESTONES = [5, 10, 25, 50] as const;
 const MAX_CANDIDATES = 100;
 const HOUR = 60 * 60 * 1000;
@@ -311,6 +311,7 @@ export const agentManifest = {
     toolDiscovery: 'Use MCP tools/list for actual enabled tools; do not assume every capability is authorized.',
     updates: 'Remote server upgrades retain the endpoint. On a new relevant session or discovered version change, refresh tools/list and use only actually granted capabilities; do not reinstall the connector or reauthorize unless the user needs a new scope.',
     skillUpdates: 'Compare the installed version with this manifest. Use the verified repository release and documented host update flow; update only within existing user-approved scope, do not overwrite project instructions or install new hooks silently.',
+    optionalAdminScope: 'vhouse:admin is separately granted and requires vhouse:manage and current RBAC permissions. Existing management-only credentials never gain admin access automatically. Reconnect explicitly only for authorized administration; revoke the old grant before reconnecting if necessary.',
     optionalInboxScope: 'vhouse:inbox is required for all private notification reads, including project signals with includeInbox=true. The project signal inbox is restricted to own notifications about related public content, and public discussions, similarity and milestones do not require inbox access.',
     signalCursor: 'Store per account, project and options, in the host private state; deduplicate stable event IDs. First poll establishes baseline. No server-side acknowledgement.',
   },

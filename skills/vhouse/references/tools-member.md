@@ -1,6 +1,6 @@
 # V-House MCP member tool reference
 
-Generated from the actual MCP SDK tools/list response of an isolated, fully authorized fictional member and super-admin. Skill 4; MCP 2.2.0. 43 tools in this section.
+Generated from the actual MCP SDK tools/list response of an isolated, fully authorized fictional member and super-admin. Skill 5; MCP 2.3.0. 43 tools in this section.
 Live discovery is authoritative: a tool in this reference is not proof of the current connection’s permission. No tool calls are authorized by reading this file. Schema JSON is the exact advertised input contract, not a request to execute.
 
 Member public and social changes use browser-reviewed drafts. read_my_notifications and prepare_mark_notification_read require both management and optional inbox scopes. Reading never marks an item read; acknowledgement requires explicit user intent and browser approval of one notification. read_project_signals includeInbox=true also requires the distinct inbox grant and opt-in; public signals do not.
