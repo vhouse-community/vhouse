@@ -55,8 +55,15 @@ release() {
   git -C "$web" checkout -q --detach "$web_rev"
   VHOUSE_EDGE_CONFIG_HASH=$(cat "$web/deploy/Caddyfile.ip" "$web/deploy/vhouse-routes.caddy" | sha256sum | cut -d " " -f 1)
   export VHOUSE_EDGE_CONFIG_HASH
+  # The approved main revision already passed CI, including building/publishing its images.
+  # Pull and pin every image before changing any running container.
+  source "$web/deploy/release-images.sh"
+  override=$(mktemp "$release_home/release-images.XXXXXXXX.yaml")
+  trap 'rm -f -- "$override"' EXIT
+  prepare_release_images "$release" "$override"
+  compose+=(-f "$override")
   "${compose[@]}" config --quiet
-  "${compose[@]}" build migrate api web admin
+  verify_main "$web" "$web_rev"
   if "${compose[@]}" exec -T postgres pg_isready -q; then
     umask 077
     install -d -m 0700 "$release_home/backups"
@@ -66,7 +73,8 @@ release() {
       exit 1
     fi
   fi
-  "${compose[@]}" up -d --wait --wait-timeout 180
+  verify_main "$web" "$web_rev"
+  "${compose[@]}" up -d --no-build --pull never --wait --wait-timeout 180
   site=$("${compose[@]}" exec -T caddy printenv CADDY_SITE_ADDRESS)
   curl -fsS --max-time 8 --retry 8 --retry-delay 3 --retry-all-errors \
     --resolve "$site:443:127.0.0.1" "https://$site/api/health" >/dev/null

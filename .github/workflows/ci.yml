@@ -42,7 +42,39 @@ jobs:
       - run: npm --prefix apps/admin run build
         env:
           VITE_BASE_PATH: /admin/
+      - name: Verify production image preflight
+        run: bash tests/deploy-release-images.sh
       - name: Verify member, panel and MCP blog review
         run: |
           npx playwright install --with-deps chromium
           npm run test:review
+
+  check-release-images:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - run: bash deploy/build-release-images.sh check
+
+  publish-release-images:
+    needs: verify
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'vhouse-community/vhouse'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - name: Authenticate to GHCR
+        env:
+          GHCR_TOKEN: ${{ github.token }}
+        run: printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+      - run: bash deploy/build-release-images.sh publish
+      - if: always()
+        run: docker logout ghcr.io
