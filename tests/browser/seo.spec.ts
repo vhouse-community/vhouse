@@ -30,12 +30,17 @@ for (const [locale, prefix] of [["fa", ""], ["en", "/en"], ["ru", "/ru"]] as con
       }
       await expect(page.locator('meta[name=robots][content*=noindex]')).toHaveCount(0);
       const image = new URL((await page.locator('meta[property="og:image"]').first().getAttribute("content"))!);
+      if (["/", "/blog", "/tools"].includes(path)) {
+        expect(image.pathname).toBe(`/share/${locale}${path === "/" ? "/home" : path}`);
+        expect(image.searchParams.get("v")).toBe("2");
+      }
       const png = await request.get(image.pathname + image.search);
       expect(png.status(), image.pathname).toBe(200);
       expect(png.headers()["content-type"]).toContain("image/png");
       const data = await png.body();
       expect([data.readUInt32BE(16), data.readUInt32BE(20)]).toEqual([1200, 630]);
     };
+    await visit("/");
     await visit("/blog");
     const post = "/blog/vhouse-launch-notes";
     await expect(page.locator(`main a[href="${prefix + post}"]`)).toBeVisible();

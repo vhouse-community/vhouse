@@ -79,7 +79,8 @@ export function languages(path: string) {
 }
 
 export function preview(locale: Locale, path: string) {
-  return siteUrl(`/share/${locale}${path === "/" ? "/home" : path}`);
+  const image = siteUrl(`/share/${locale}${path === "/" ? "/home" : path}`);
+  return `${image}${image.includes("?") ? "&" : "?"}v=2`;
 }
 
 export function pageMetadata(locale: Locale, path: string, title: string, description: string, image?: string): Metadata {

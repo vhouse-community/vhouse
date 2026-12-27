@@ -11,11 +11,15 @@ const apiOrigin = process.env.API_ORIGIN || "http://127.0.0.1:4000";
 const colors = { canvas: "#090a0c", surface: "#111317", line: "#25282e", ink: "#f4f4f5", muted: "#a0a4ad", lime: "#d5fa62" };
 
 let fonts: Promise<{ name: string; data: Buffer; weight: 400 | 700 }[]> | undefined;
-function loadFonts() {
+let cyrillicFonts: Promise<{ name: string; data: Buffer; weight: 400 | 700 }[]> | undefined;
+function loadFonts(cyrillic: boolean) {
   const file = (name: string) => readFile(join(process.cwd(), "public/fonts", name));
   fonts ??= Promise.all([file("Vazirmatn-Regular.ttf"), file("Vazirmatn-Bold.ttf")])
     .then(([regular, bold]) => [{ name: "Vazirmatn", data: regular, weight: 400 }, { name: "Vazirmatn", data: bold, weight: 700 }]);
-  return fonts;
+  if (!cyrillic) return fonts;
+  cyrillicFonts ??= Promise.all([file("DejaVuSans.ttf"), file("DejaVuSans-Bold.ttf")])
+    .then(([regular, bold]) => [{ name: "DejaVu Sans", data: regular, weight: 400 }, { name: "DejaVu Sans", data: bold, weight: 700 }]);
+  return Promise.all([fonts, cyrillicFonts]).then(([base, cyrillic]) => [...base, ...cyrillic]);
 }
 
 const rtlLetter = /[֐-ࣿיִ-﷿ﹰ-ﻼ]/;
@@ -121,11 +125,15 @@ async function textImage(text: string, style: TextStyle): Promise<TextImage | un
   try {
     const { default: sharp } = await import("sharp");
     const render = async (value: string, size: number) => {
+      const family = style.cyrillic ? "DejaVu Sans" : "Vazirmatn";
+      const fontFile = style.cyrillic
+        ? style.bold ? "DejaVuSans-Bold.ttf" : "DejaVuSans.ttf"
+        : style.bold ? "Vazirmatn-Bold.ttf" : "Vazirmatn-Regular.ttf";
       const { data, info } = await sharp({
         text: {
           text: `<span foreground="${style.color}" line_height="${style.leading ?? 1}">${escapeMarkup(value)}</span>`,
-          font: style.cyrillic ? `sans-serif${style.bold ? " Bold" : ""} ${size}` : `Vazirmatn${style.bold ? " Bold" : ""} ${size}`,
-          ...(style.cyrillic ? {} : { fontfile: join(process.cwd(), "public/fonts", style.bold ? "Vazirmatn-Bold.ttf" : "Vazirmatn-Regular.ttf") }),
+          font: `${family}${style.bold ? " Bold" : ""} ${size}`,
+          fontfile: join(process.cwd(), "public/fonts", fontFile),
           width: Math.round(style.width * 2),
           align: style.rtl ? "right" : "left",
           wrap: "word",
@@ -165,7 +173,7 @@ function Text({ image, text, style }: { image?: TextImage; text: string; style: 
       </div>
     );
   }
-  return <Words text={clamp(text, Math.round(style.width / style.size * 1.6 * style.lines))} rtl={style.rtl} style={{ fontSize: style.size, fontWeight: style.bold ? 700 : 400, color: style.color, lineHeight: 1.3 }} />;
+  return <Words text={clamp(text, Math.round(style.width / style.size * 1.6 * style.lines))} rtl={style.rtl} style={{ fontFamily: style.cyrillic ? "DejaVu Sans" : "Vazirmatn", fontSize: style.size, fontWeight: style.bold ? 700 : 400, color: style.color, lineHeight: 1.3 }} />;
 }
 
 type Picture = Awaited<ReturnType<typeof imageData>>;
@@ -192,7 +200,7 @@ export async function ogCard({ locale, eyebrow, title, subtitle, pills = [], ico
   } satisfies Record<string, TextStyle>;
   const pillStyle = (accent?: boolean): TextStyle => ({ size: 22, bold: true, color: accent ? colors.canvas : colors.ink, width: 420, rtl, cyrillic, lines: 1 });
   const [loadedFonts, mark, eyebrowImage, titleImage, subtitleImage, pillImages] = await Promise.all([
-    loadFonts(),
+    loadFonts(cyrillic),
     loadBrandMark(),
     eyebrow ? textImage(eyebrow, styles.eyebrow) : undefined,
     textImage(title, styles.title),

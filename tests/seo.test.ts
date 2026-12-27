@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import robots from "../apps/web/app/robots";
-import { directoryMetadata, languages, sectionCopy, sectionMetadata } from "../apps/web/lib/seo";
+import { directoryMetadata, languages, preview, sectionCopy, sectionMetadata } from "../apps/web/lib/seo";
 import { siteUrl, staticRoutes } from "../apps/web/lib/site";
 
 test("public section metadata stays localized and reciprocal", () => {
@@ -17,7 +17,18 @@ test("public section metadata stays localized and reciprocal", () => {
       assert.equal(meta.openGraph?.title, title);
       assert.equal(meta.twitter?.description, description);
       assert.ok(meta.openGraph?.images);
+      const image = new URL(meta.openGraph.images[0].url);
+      assert.equal(image.pathname, `/share/${locale}${path === "/" ? "/home" : path}`);
+      assert.equal(image.searchParams.get("v"), "2");
     }
+  }
+});
+
+test("home share previews use a separate image URL for each locale", () => {
+  for (const locale of ["fa", "en", "ru"] as const) {
+    const image = new URL(preview(locale, "/"));
+    assert.equal(image.pathname, `/share/${locale}/home`);
+    assert.equal(image.searchParams.get("v"), "2");
   }
 });
 
