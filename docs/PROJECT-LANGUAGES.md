@@ -7,7 +7,7 @@ Every text field a maker writes about a project can exist in every site language
 - A field is null until someone writes it.
 - `makerFields` lists the fields written by the owner or their assistant. Nothing replaces those automatically.
 - The other fields were written by the translation worker. Each is cleared when its original changes, then written again.
-- `complete` is false while a field the project uses is still missing.
+- `complete` is false while a field the project uses is still missing, or while automatic English or Russian text has Persian letters in it.
 
 Names written in Latin letters stay as they are. Names in another script are written the way they sound, and ordinary words around them are translated.
 
@@ -26,7 +26,7 @@ The built-in models are free and are tried in order: `particle-ai/particle-1:fre
 
 An account that has bought less than $10 of credit gets 20 free requests a minute and 50 a day, shared by all its keys. One project takes one request. Project text is public and goes to the model's provider, which may keep it or train on it.
 
-A failed project is retried after 5 minutes, then at growing intervals up to a day. A bad key, used-up quota or outage pauses the worker for 15 minutes, doubling up to 4 hours while it lasts. If the maker saves the project during a translation, the result is discarded. A translation does not change `updatedAt`.
+A failed project is retried after 5 minutes, then at growing intervals up to a day. A bad key, used-up quota or outage pauses the worker for 15 minutes, doubling up to 4 hours while it lasts. A translation that leaves Persian letters in English or Russian text counts as failed twice; the third is saved as it is, since a listing may quote Persian on purpose. The text already on the site stays until its replacement is saved. If the maker saves the project during a translation, the result is discarded. A translation does not change `updatedAt`.
 
 To see what is missing in production:
 

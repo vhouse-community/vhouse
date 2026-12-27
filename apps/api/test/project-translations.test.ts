@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test, type TestContext } from "node:test";
 import { AgentActions } from "../src/agent-actions";
 import { Database } from "../src/database";
-import { detectLanguage, planTranslations, type ProjectSkill } from "../src/project-translations";
+import { detectLanguage, persianLeft, planTranslations, type ProjectSkill } from "../src/project-translations";
 import { ProjectTranslationWorker, ProjectTranslator, TranslatorUnavailable } from "../src/project-translator";
 import { Prisma } from "../src/generated/prisma/client";
 import type { ProjectLocale } from "../src/validation";
@@ -26,6 +26,15 @@ test("detects the language of project text", () => {
   assert.equal(detectLanguage(english), "en");
   assert.equal(detectLanguage(russian), "ru");
   assert.equal(detectLanguage({ tagline: "12345", description: "1234567890" }), "fa");
+});
+
+test("finds Persian letters left in automatic text", () => {
+  assert.deepEqual(persianLeft("en", english), []);
+  assert.deepEqual(persianLeft("fa", persian), []);
+  assert.deepEqual(persianLeft("ru", persian), [...every]);
+  assert.deepEqual(persianLeft("en", { ...english, tagline: "کارنامه, a calm task manager" }), ["tagline"]);
+  assert.deepEqual(persianLeft("en", { ...english, tagline: "کارنامه, a calm task manager" }, ["tagline"]), []);
+  assert.deepEqual(persianLeft("en", { links: [{ url: "https://example.com/راهنما", label: "Guide" }] }), [], "a URL is not text");
 });
 
 test("keeps maker text and drops stale automatic text", () => {
@@ -190,6 +199,40 @@ test("the translator never overwrites a concurrent edit and backs off on failure
   assert.equal(down.calls.length, 1);
   await paused.tick(16 * 60_000);
   assert.equal(down.calls.length, 2);
+});
+
+test("automatic text with Persian letters is written again and stays visible until then", async (t) => {
+  const { db, request, cookie, payload } = await setup(t);
+  const { slug } = await (await request("/projects", "POST", payload, cookie)).json();
+  await new ProjectTranslationWorker(db, fakeTranslator().translator).tick();
+  const tagline = "کارنامه, a calm task manager";
+  const links = [{ url: site, label: "راهنما" }];
+  await db.projectTranslation.updateMany({ where: { locale: "en" }, data: { name: "Daybook", tagline, links, complete: false } });
+  await db.projectTranslation.updateMany({ where: { locale: "ru" }, data: { tagline, makerFields: ["tagline"], complete: false } });
+  const englishPage = async () => (await request(`/projects/${slug}?locale=en`)).json();
+
+  // The model leaves the letters in twice, then the third answer is taken as intended.
+  const calls: unknown[][] = [];
+  let answer: object = { en: { tagline, links } };
+  const translator = { configured: () => true, translate: async (...args: unknown[]) => { calls.push(args.slice(2)); return answer; } } as unknown as ProjectTranslator;
+  const worker = new ProjectTranslationWorker(db, translator);
+  await worker.tick(0);
+  assert.deepEqual(calls, [[{ en: ["tagline", "links"] }, { en: "Daybook", ru: russian.name }]], "the maker's own text is left alone");
+  assert.equal((await englishPage()).tagline, tagline);
+  await worker.tick(6 * 60_000);
+  assert.equal(await db.projectTranslation.count({ where: { complete: false } }), 2);
+  await worker.tick(60 * 60_000);
+  assert.equal(calls.length, 3);
+  assert.equal(await db.projectTranslation.count({ where: { complete: false } }), 0);
+  await worker.tick(120 * 60_000);
+  assert.equal(calls.length, 3, "it does not go on for ever");
+
+  await db.projectTranslation.updateMany({ where: { locale: "en" }, data: { complete: false } });
+  answer = { en: { tagline: "Daybook, a calm task manager", links: english.links } };
+  await worker.tick(180 * 60_000);
+  const shown = await englishPage();
+  assert.deepEqual([shown.name, shown.tagline, shown.links], ["Daybook", "Daybook, a calm task manager", english.links]);
+  assert.equal((await db.projectTranslation.findFirstOrThrow({ where: { locale: "ru" } })).tagline, tagline);
 });
 
 test("assistants must write every language", async (t) => {

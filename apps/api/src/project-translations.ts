@@ -59,7 +59,7 @@ function translatedText(row: StoredTranslation): Translated {
   };
 }
 
-const makerFields = (row: StoredTranslation | undefined) => (row?.makerFields ?? []) as TextField[];
+export const makerFields = (row: Pick<StoredTranslation, "makerFields"> | undefined) => (row?.makerFields ?? []) as TextField[];
 /** PostgreSQL reorders object keys, so lists of objects are compared by their values. */
 function comparable(field: TextField, value: Translated[TextField]) {
   if (field === "links") return JSON.stringify((value as ProjectLink[]).map(({ url, label }) => [url, label]));
@@ -79,6 +79,20 @@ export function missingFields(project: ProjectText, translation?: { [Field in Te
       return !skill?.name || Boolean(notes && !skill.notes);
     });
     return !translation?.[field];
+  });
+}
+
+const persianLetters = /[\u0620-\u064a\u066e-\u06d3]/;
+
+/**
+ * The automatic fields that still contain Persian letters in another language, usually a brand name the
+ * model copied. Text a maker wrote is left alone, since they may quote Persian on purpose.
+ */
+export function persianLeft(locale: string, text: Partial<Translated>, byMaker: readonly TextField[] = []): TextField[] {
+  if (locale === "fa") return [];
+  return textFields.filter((field) => {
+    const value = field === "links" ? text.links?.map(({ label }) => label) : text[field];
+    return !byMaker.includes(field) && persianLetters.test(JSON.stringify(value ?? ""));
   });
 }
 
@@ -129,7 +143,8 @@ export function planTranslations(
     }
     const translated = text as Translated;
     return textFields.some((field) => translated[field] !== null)
-      ? [{ locale, ...translated, makerFields: byMaker, complete: !missingFields(next, translated).length }] : [];
+      ? [{ locale, ...translated, makerFields: byMaker,
+        complete: !missingFields(next, translated).length && !persianLeft(locale, translated, byMaker).length }] : [];
   });
   return { language, rows };
 }

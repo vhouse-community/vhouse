@@ -2,7 +2,7 @@ import { Inject, Injectable, Logger, type OnApplicationBootstrap, type OnModuleD
 import { z } from "zod";
 import { Database, isConflict } from "./database";
 import type { Prisma } from "./generated/prisma/client";
-import { missingFields, projectLanguage, projectText, translationData, translationSelect, type ProjectText, type TextField } from "./project-translations";
+import { makerFields, missingFields, persianLeft, projectLanguage, projectText, translationData, translationSelect, textFields, type ProjectText, type TextField } from "./project-translations";
 import { projectLocales, projectTranslationFields as limits, type ProjectLocale } from "./validation";
 
 const languageNames: Record<ProjectLocale, string> = {
@@ -15,7 +15,7 @@ const instructions = `You translate product listings for vhouse, a community whe
 
 Write what a careful native speaker would write for a product page, and keep the maker's meaning, tone and level of detail. Do not add claims, drop details or explain your choices. Keep technology names, code, URLs, @handles and the values of numbers as they are. Keep the paragraph and list structure of the description.
 
-The name: keep a brand written in Latin letters exactly as it is. Write a brand in another script the way it sounds in the target language's script, and translate the ordinary words around it. Use the same name wherever the listing mentions the product.
+The name: keep a brand written in Latin letters exactly as it is. Write a brand in another script the way it sounds in the target language's script, and translate the ordinary words around it. Use the same name wherever the listing mentions the product. English and Russian text contains no Persian letters, not even in a brand: "کاراسکوپ" is "Carascope" in English and "Караскоп" in Russian.
 
 Tags, link labels and skills: translate ordinary words and keep technology, platform and brand names such as React, Telegram or Google Play. Return the same number of items in the same order. Skills are ways the makers use AI agents, each with a name and notes. Copy a skill name that is an identifier, such as frontend-design, unchanged. Keep empty notes empty.
 
@@ -47,10 +47,10 @@ export class ProjectTranslator {
   }
 
   /** Translates only the fields each language needs. The model still sees the whole listing. */
-  async translate(project: ProjectText, from: ProjectLocale, needed: Needed): Promise<Translations> {
+  async translate(project: ProjectText, from: ProjectLocale, needed: Needed, names: Partial<Record<ProjectLocale, string>> = {}): Promise<Translations> {
     const to = projectLocales.filter((locale) => needed[locale]?.length);
     const links = project.links.filter(({ label }) => label);
-    const targets = to.map((locale) => `- ${locale}: ${languageNames[locale]}. Fields: ${needed[locale]!.join(", ")}`).join("\n");
+    const targets = to.map((locale) => `- ${locale}: ${languageNames[locale]}. Fields: ${needed[locale]!.join(", ")}${names[locale] ? `. The product is already called ${JSON.stringify(names[locale])} in this language` : ""}`).join("\n");
     const listing = JSON.stringify({ ...project, links: links.map(({ label }) => label),
       skills: project.skills.map(({ name, notes = "" }) => ({ name, notes })) });
     const string = { type: "string" }, list = { type: "array", items: string };
@@ -125,6 +125,8 @@ export class ProjectTranslator {
 const checkEveryMs = 60_000;
 const projectsPerRun = 5;
 const maxBackoffMs = 86_400_000;
+/** After this many tries, Persian letters in a translation are taken as intended, such as a quoted word. */
+const cleanTextTries = 3;
 const firstPauseMs = 15 * 60_000;
 const maxPauseMs = 4 * 60 * 60_000;
 
@@ -137,7 +139,8 @@ const pendingSelect = {
  * Fills in the languages a project is missing.
  *
  * Runs inside the API. Each minute it picks a few projects with a text field
- * that lacks one of the site's languages and translates what is missing. It
+ * that lacks one of the site's languages and translates what is missing. Automatic
+ * English or Russian text that still has Persian letters counts as missing. It
  * covers existing projects, new ones typed in by hand and automatic text dropped
  * after an edit. It never changes text a maker supplied. Without PROJECT_TRANSLATION_OPENROUTER_KEY it
  * does nothing.
@@ -190,7 +193,7 @@ export class ProjectTranslationWorker implements OnApplicationBootstrap, OnModul
       });
       for (const project of projects) {
         try {
-          await this.translate(project);
+          await this.translate(project, this.failures.get(project.id)?.attempts ?? 0);
           this.failures.delete(project.id);
           this.pauseMs = firstPauseMs;
         } catch (error) {
@@ -214,17 +217,25 @@ export class ProjectTranslationWorker implements OnApplicationBootstrap, OnModul
     }
   }
 
-  private async translate(project: Prisma.ProjectGetPayload<{ select: typeof pendingSelect }>) {
+  private async translate(project: Prisma.ProjectGetPayload<{ select: typeof pendingSelect }>, failed: number) {
     const language = projectLanguage(project);
     const text = projectText(project);
     const rows = projectLocales.filter((locale) => locale !== language).map((locale) => {
       const stored = project.translations.find((row) => row.locale === locale);
       const translation = stored && { ...stored, tags: stored.tags as string[] | null, links: stored.links as ProjectText["links"] | null,
         skills: stored.skills as ProjectText["skills"] | null };
-      return { locale, stored: translation, missing: missingFields(text, translation) };
+      const redo = translation ? persianLeft(locale, translation, makerFields(stored)) : [];
+      const missing = missingFields(text, translation);
+      // The old text stays on the site until its replacement is saved.
+      return { locale, stored: translation, redo, missing: textFields.filter((field) => missing.includes(field) || redo.includes(field)) };
     });
     const needed: Needed = Object.fromEntries(rows.filter(({ missing }) => missing.length).map(({ locale, missing }) => [locale, missing]));
-    const translated = Object.keys(needed).length ? await this.translator.translate(text, language, needed) : {};
+    // Keep using a name that is already on the site.
+    const names = Object.fromEntries(rows.flatMap(({ locale, stored, missing }) => stored?.name && !missing.includes("name") ? [[locale, stored.name]] : []));
+    const translated = Object.keys(needed).length ? await this.translator.translate(text, language, needed, names) : {};
+    if (failed < cleanTextTries - 1 && Object.entries(translated).some(([locale, fields]) => persianLeft(locale, fields).length)) {
+      throw new Error("Persian letters left in the translation");
+    }
     try {
       await this.db.$transaction(async (tx) => {
         // Discard the result if the maker saved the project meanwhile. Keeping updatedAt
@@ -234,8 +245,9 @@ export class ProjectTranslationWorker implements OnApplicationBootstrap, OnModul
           data: { language, updatedAt: project.updatedAt },
         });
         if (!current.count) return;
-        for (const { locale, stored } of rows) {
+        for (const { locale, stored: shown, redo } of rows) {
           const added = translated[locale] ?? {};
+          const stored = shown && { ...shown, ...(redo.includes("links") && { links: null }), ...(redo.includes("skills") && { skills: null }) };
           // A maker may have written some of the labels and skills. Theirs win.
           const links = added.links ? [...added.links.filter(({ url }) => !stored?.links?.some((link) => link.url === url)), ...(stored?.links ?? [])] : stored?.links;
           const skills = added.skills?.map((skill) => ({ ...skill, ...stored?.skills?.find(({ id }) => id === skill.id) })) ?? stored?.skills;
