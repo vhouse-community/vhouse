@@ -1194,8 +1194,11 @@
     overscroll-behavior-x: contain;
   }
   .productActions::-webkit-scrollbar { display: none; }
-  .productActions > :is(a, button) { flex: none; min-height: 34px; gap: 5px; padding-inline: 11px; border-radius: 10px; font-size: .76rem; white-space: nowrap; }
-  .productActions > :is(a, button) svg { inline-size: 15px; block-size: 15px; }
+  .productActions > :global(#watch-project) { flex: none; flex-wrap: nowrap; gap: 6px; }
+  .productActions > :is(a, button),
+  .productActions > :global(#watch-project) > :is(a, button) { flex: none; min-height: 34px; gap: 5px; padding-inline: 11px; border-radius: 10px; font-size: .76rem; white-space: nowrap; }
+  .productActions > :is(a, button) svg,
+  .productActions > :global(#watch-project) > :is(a, button) svg { inline-size: 15px; block-size: 15px; }
   .statusStrip { grid-auto-columns: minmax(96px, 1fr); gap: 6px; margin-block-end: 6px; }
   .statusStrip > div { gap: 1px; padding: 7px 10px; border-radius: 12px; }
   .statusStrip dt { font-size: .66rem; }

@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useEffectEvent, useRef, useState, type FormEvent } from "react";
+import { CaretDownIcon, CodeIcon, FlaskIcon, ShareNetworkIcon } from "@phosphor-icons/react";
 import { ProjectBadge } from "./project-badge";
 import { api, ApiError } from "../../lib/api";
 import { shareUrl } from "../../lib/discovery";
@@ -61,7 +62,7 @@ export function LaunchKit({ project, request, surface, showImage = true }: {
   </div>;
 }
 
-function TestEditor({ project, post, onSaved }: { project: Pick<Project, "slug" | "website">; post?: Post; onSaved: (post: Post) => void }) {
+function TestEditor({ project, post, onSaved, onCancel }: { onCancel: () => void; project: Pick<Project, "slug" | "website">; post?: Post; onSaved: (post: Post) => void }) {
   const t = useTranslator();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
@@ -84,16 +85,28 @@ function TestEditor({ project, post, onSaved }: { project: Pick<Project, "slug" 
     } catch (failure) { setError(failure instanceof ApiError ? failure.message : t("Could not save this test request.")); }
     finally { setPending(false); }
   }
-  return <form className={styles.form} onSubmit={submit}>
-    <label>{t("Test title")}<input name="title" dir="auto" defaultValue={post?.title} required minLength={4} maxLength={140} /></label>
-    <label>{t("Task and question")}<textarea name="body" dir="auto" rows={4} defaultValue={post?.body} required minLength={8} maxLength={4000} /></label>
-    <label>{t("Who should test?")}<input name="audience" dir="auto" defaultValue={test?.audience} required minLength={2} maxLength={180} /></label>
-    <label>{t("Demo link")}<input name="demoUrl" dir="ltr" type="url" defaultValue={test?.demoUrl ?? project.website} required maxLength={2048} /></label>
-    <div className={styles.actions}>
+  return <form className={styles.editor} onSubmit={submit}
+    onReset={() => { setError(""); onCancel(); }}
+    onKeyDown={(event) => {
+      if (event.key === "Escape" && !event.nativeEvent.isComposing && !pending) event.currentTarget.reset();
+    }}>
+    <label>{t("Test title")}<input name="title" dir="auto" defaultValue={post?.title} required minLength={4} maxLength={140}
+      placeholder={t("Try publishing a short note")} /></label>
+    <label>{t("Task and question")}<textarea name="body" dir="auto" rows={3} defaultValue={post?.body} required minLength={8} maxLength={4000}
+      placeholder={t("What should testers try? What would you like to know?")} /></label>
+    <div className={styles.pair}>
+      <label>{t("Who should test?")}<input name="audience" dir="auto" defaultValue={test?.audience} required minLength={2} maxLength={180}
+        placeholder={t("First-time writers")} /></label>
+      <label>{t("Demo link")}<input name="demoUrl" dir="ltr" type="url" defaultValue={test?.demoUrl ?? project.website} required maxLength={2048} placeholder="https://" /></label>
+    </div>
+    <div className={styles.pair}>
       <label>{t("Minutes to test")}<input name="minutes" type="number" defaultValue={test?.minutes ?? 5} required min={1} max={30} /></label>
       <label>{t("Response goal")}<input name="target" type="number" defaultValue={test?.target ?? 10} required min={1} max={100} /></label>
     </div>
-    <button className="button primary" disabled={pending}>{t(post ? "Save changes" : "Publish test request")}</button>
+    <div className={styles.actions}>
+      <button className="button primary" disabled={pending}>{t(post ? "Save changes" : "Publish test request")}</button>
+      <button type="reset" className="button" disabled={pending}>{t("Cancel")}</button>
+    </div>
     {error && <Status error>{error}</Status>}
   </form>;
 }
@@ -105,36 +118,67 @@ export function ProjectTesting({ project, owned, badgeOrigin }: { project: Proje
   const request = state.data?.[0];
   const [saved, setSaved] = useState<Post>();
   const active = saved ? saved.testRequest?.open ? saved : undefined : request;
-  const [editing, setEditing] = useState(false);
+  const [tool, setTool] = useState<"editor" | "kit" | "badge" | null>(null);
+  const editorButton = useRef<HTMLButtonElement>(null);
   const [closing, setClosing] = useState(false);
   const [error, setError] = useState("");
+
+  const openLinkedTool = useEffectEvent(() => {
+    const hash = location.hash;
+    if (hash === "#launch-kit") setTool("kit");
+    else if (hash === "#embed-badge") setTool("badge");
+    else if (hash === "#project-testing") setTool(active ? null : "editor");
+    else return;
+    document.getElementById("project-testing")?.scrollIntoView();
+  });
+
   useEffect(() => {
-    if (!owned || !["#launch-kit", "#project-testing"].includes(location.hash)) return;
-    document.getElementById(location.hash.slice(1))?.scrollIntoView();
-  }, [owned]);
+    if (!owned || (!state.data && !state.error)) return;
+    const onHashChange = () => openLinkedTool();
+    onHashChange();
+    window.addEventListener("hashchange", onHashChange);
+    return () => window.removeEventListener("hashchange", onHashChange);
+  }, [owned, state.data, state.error]);
+
   if (!owned && !active) return null;
-  return <section className={styles.panel} id="project-testing" aria-labelledby="project-testing-title">
-    <h2 id="project-testing-title">{t("Test this project")}</h2>
-    {state.error && !saved ? <LoadError onRetry={() => setAttempt((value) => value + 1)}>{t("Could not load test requests.")}</LoadError> : <>
-      {active && <div className={styles.actions}>
-        <Link className="button primary" href={threadPath(active.id)}><bdi>{active.title}</bdi></Link>
-        {owned && <><button type="button" className="button" aria-expanded={editing} onClick={() => setEditing(!editing)}>{t("Edit test request")}</button>
-          <button type="button" className="button" disabled={closing} onClick={async () => {
-            setClosing(true); setError("");
-            try { setSaved(await api<Post>(`${endpoint(active.id)}/test-request`, json("PATCH", { closed: true }))); setEditing(false); }
-            catch { setError(t("Could not save this test request.")); }
-            finally { setClosing(false); }
-          }}>{t("Close test request")}</button></>}
-      </div>}
-      {owned && (active ? editing : Boolean(state.data || saved)) && <TestEditor key={active?.id ?? "new"} post={active} project={project}
-        onSaved={(post) => { setSaved(post); setEditing(false); }} />}
-    </>}
-    {error && <Status error>{error}</Status>}
-    {owned && <div id="launch-kit">
-      <h2>{t("Launch kit")}</h2>
-      <LaunchKit key={active?.id ?? project.slug} project={project} request={active} surface="project" />
-      <ProjectBadge slug={project.slug} canonicalOrigin={badgeOrigin} />
+  return <section className={owned ? styles.tools : styles.panel} id="project-testing" aria-label={t("Test this project")}>
+    {!owned && <h2>{t("Test this project")}</h2>}
+    {state.error && !saved && <LoadError onRetry={() => setAttempt((value) => value + 1)}>{t("Could not load test requests.")}</LoadError>}
+    {active && <div className={styles.actions}>
+      <Link className="button primary" href={threadPath(active.id)}><bdi>{active.title}</bdi></Link>
+      {owned && <button type="button" className="button" disabled={closing || tool === "editor"} onClick={async () => {
+        setClosing(true); setError("");
+        try { setSaved(await api<Post>(`${endpoint(active.id)}/test-request`, json("PATCH", { closed: true }))); }
+        catch { setError(t("Could not save this test request.")); }
+        finally { setClosing(false); }
+      }}>{t("Close test request")}</button>}
     </div>}
+    {error && <Status error>{error}</Status>}
+    {owned && <>
+      <div className={styles.toolbar}>
+        {(state.data || saved) && <button type="button" ref={editorButton} disabled={closing} aria-expanded={tool === "editor"}
+          aria-controls="test-editor" onClick={() => setTool(tool === "editor" ? null : "editor")}>
+          <FlaskIcon size={19} aria-hidden />{t(active ? "Edit test request" : "Create test request")}<CaretDownIcon size={15} aria-hidden />
+        </button>}
+        <button type="button" aria-expanded={tool === "kit"} aria-controls="launch-kit" onClick={() => setTool(tool === "kit" ? null : "kit")}>
+          <ShareNetworkIcon size={19} aria-hidden />{t("Launch kit")}<CaretDownIcon size={15} aria-hidden />
+        </button>
+        <button type="button" aria-expanded={tool === "badge"} aria-controls="project-badge" onClick={() => setTool(tool === "badge" ? null : "badge")}>
+          <CodeIcon size={19} aria-hidden />{t("Embeddable badge")}<CaretDownIcon size={15} aria-hidden />
+        </button>
+      </div>
+      <div id="test-editor" hidden={tool !== "editor"}>
+        {(state.data || saved) && <TestEditor key={active?.id ?? "new"} post={active} project={project}
+          onCancel={() => { setTool(null); editorButton.current?.focus(); }}
+          onSaved={(post) => { setSaved(post); setTool(null); editorButton.current?.focus(); }} />}
+      </div>
+      <div id="launch-kit" hidden={tool !== "kit"}>
+        <LaunchKit key={active?.id ?? project.slug} project={project} request={active} surface="project" />
+      </div>
+      <div id="project-badge" hidden={tool !== "badge"}>
+        {tool === "badge" && <ProjectBadge slug={project.slug} canonicalOrigin={badgeOrigin} />}
+      </div>
+    </>}
   </section>;
 }
 

@@ -151,7 +151,7 @@ function ProjectFields({ project, shared, currentHandle, manageOwners = true }: 
         track("project_submit_complete");
         track("project_publish", { project_id: saved.slug });
       }
-      router.push(deploy ? `/deployments?project=${encodeURIComponent(saved.slug)}` : `/projects/${encodeURIComponent(saved.slug)}${project ? "" : "#launch-kit"}`);
+      router.push(deploy ? `/deployments?project=${encodeURIComponent(saved.slug)}` : `/projects/${encodeURIComponent(saved.slug)}`);
     } catch (error) {
       setFailure(errorMessage(error, t("Could not save the project. Check your details and try again.")));
     } finally {

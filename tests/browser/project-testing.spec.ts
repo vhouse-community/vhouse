@@ -15,7 +15,20 @@ test("a test invitation takes a guest from the homepage to an owner response", a
   expect(ownerLogin.ok()).toBeTruthy();
   await page.goto(`/en/projects/${project}`);
   const request = page.getByRole("region", { name: "Test this project" });
-  await request.getByLabel("Test title").fill(title);
+  const create = request.getByRole("button", { name: "Create test request" });
+  const testTitle = request.getByLabel("Test title");
+  await expect(create).toBeVisible();
+  await expect(testTitle).toBeHidden();
+  await expect(page.getByLabel("Share message")).toBeHidden();
+  await expect(page.getByLabel("Embed format")).toBeHidden();
+  await create.press("Enter");
+  await expect(testTitle).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  await request.getByRole("button", { name: "Cancel" }).click();
+  await expect(testTitle).toBeHidden();
+  await expect(create).toBeFocused();
+  await create.click();
+  await testTitle.fill(title);
   await request.getByLabel("Task and question").fill("Create a note and tell us where you expect to publish it.");
   await request.getByLabel("Who should test?").fill("Independent writers");
   await request.getByLabel("Demo link").fill("https://example.com");
@@ -31,6 +44,7 @@ test("a test invitation takes a guest from the homepage to an owner response", a
   } });
   expect(duplicate.status()).toBe(409);
   expect((await page.request.post(`${postApi}/test-results`, { data: { body: feedback } })).status()).toBe(403);
+  await page.getByRole("button", { name: "Launch kit" }).click();
   await page.getByLabel("Channel").selectOption("telegram");
   await page.getByRole("button", { name: "Copy message and link" }).click();
   const invitation = new URL((await page.evaluate(() => navigator.clipboard.readText())).split("\n").at(-1)!);
@@ -91,6 +105,8 @@ test("a test invitation takes a guest from the homepage to an owner response", a
     await page.goto(`/en/projects/${project}`);
     await request.getByRole("button", { name: "Close test request" }).click();
     await expect(request.getByRole("link", { name: title })).toHaveCount(0);
+    await expect(create).toBeVisible();
+    await expect(testTitle).toBeHidden();
     await tester.reload();
     await expect(tester.getByText("This test request is closed.")).toBeVisible();
     expect((await tester.request.post(`${postApi}/test-results`, { data: { body: feedback } })).status()).toBe(409);
