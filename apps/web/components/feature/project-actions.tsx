@@ -157,7 +157,7 @@ export function ProjectActions({ project, surface }: { project: Project; surface
       {login ? <Link href={"/login?next=" + encodeURIComponent(detail)}>{t("Sign in")}</Link> :
         <button type="button" disabled={pending || followed} title={t("Follow {name}", { name: maker.name })} aria-label={followed ? t("Following") : t("Follow {name}", { name: maker.name })} onClick={follow}>
           {followed ? <Check size={18} /> : <UserPlus size={18} />}
-          {(followed || surface !== "explore" || saved || project.voted) && <span className={styles.followLabel}>{t(followed ? "Following" : "Follow")}</span>}
+          {(followed || surface !== "explore" || saved || project.voted) && <span className={styles.followLabel}>{t(followed ? "Following" : surface === "detail" ? "Follow maker" : "Follow")}</span>}
         </button>}
     </div>
     {notice && <small role="status">{notice}</small>}

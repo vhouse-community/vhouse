@@ -4,7 +4,7 @@ import { cache } from "react";
 import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
 import type { Setup } from "./setups";
-import type { Tool, ToolsPage } from "./tools";
+import type { IranDirectory, Tool, ToolsPage } from "./tools";
 import type { MakerPageData, Post, Project } from "./types";
 
 const apiOrigin = process.env.API_ORIGIN || "http://127.0.0.1:4000";
@@ -54,3 +54,5 @@ export const getToolPage = cache((slug: string) =>
   getPageData<Tool>(`/tools/${encodeURIComponent(slug)}`));
 
 export const getToolsPage = (path: string) => getPageData<ToolsPage>(path);
+
+export const getIranDirectory = () => getPageData<IranDirectory>("/tools/iran");

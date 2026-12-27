@@ -10,8 +10,8 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { api } from "../../lib/api";
 import { isCurrentLaunchWeek, isPreviousLaunchWeek } from "../../lib/launch-week";
 import { compareProjectRank, hotProjects, monthlyLeader, rankProjects } from "../../lib/project-ranking";
-import { projectOwners, stageLabels, type Project, type Stage } from "../../lib/types";
-import { normalizeSearch, ProjectCard } from "../feature/shared";
+import { projectOwners, stageLabels, type Post, type Project, type Stage } from "../../lib/types";
+import { normalizeSearch, ProjectCard, useResource } from "../feature/shared";
 import { ProjectGrid } from "../feature/project-grid";
 import { FilterSelect } from "../ui/select";
 import styles from "./home.module.css";
@@ -35,6 +35,7 @@ function matches(project: Project, search: string) {
 export function LaunchFeed() {
   const t = useTranslator();
   const { formatNumber } = useFormats();
+  const tests = useResource<Post[]>("/posts/test-requests");
   const allChip = useRef<HTMLButtonElement>(null);
   const locale = useLocale();
   const [feed, setFeed] = useState<FeedState>({ status: "loading" });
@@ -101,6 +102,11 @@ export function LaunchFeed() {
     : <ProjectCard project={project} headingLevel={4} monthlyWinner={winner?.slug === project.slug}
         onVote={(result) => updateVote(project.slug, result)} />;
 
+  const testCard = (post: Post) => <div key={post.id}>
+    <Link href={`/community/posts/${encodeURIComponent(post.id)}`}><bdi>{post.title}</bdi> <ArrowUpRight size={16} aria-hidden /></Link>
+    <span><bdi>{post.project?.name}</bdi> · {t("{minutes} min", { minutes: formatNumber(post.testRequest?.minutes ?? 0) })}</span>
+  </div>;
+
   return (
     <>
       <section className={`shell ${styles.hero}`} aria-labelledby="hero-title">
@@ -111,6 +117,7 @@ export function LaunchFeed() {
           </h1>
           <p className={styles.intro}>{t("Discover what Iranian makers are building, share your project and get feedback.")}</p>
           <div className={styles.heroActions}>
+            {!!tests.data?.length && <a className="button" href="#test-this-week">{t("Test new products")}</a>}
             <a className={`button primary ${styles.heroButton}`} href="#launches"><span>{t("Discover projects")}</span><ArrowDown size={18} aria-hidden /></a>
             <Link className={`button ${styles.heroButton}`} href="/submit"><RocketLaunchIcon size={18} weight="fill" aria-hidden /><span>{t("Share a project")}</span></Link>
           </div>
@@ -119,6 +126,14 @@ export function LaunchFeed() {
           <Orbit projects={launched.slice().sort(compareProjectRank).slice(0, 6)} />
         </div>
       </section>
+    {Boolean(tests.data?.length) && <section className={`shell ${styles.feedback}`} id="test-this-week" aria-labelledby="test-this-week-title">
+      <h2 id="test-this-week-title">{t("Open test requests")}</h2>
+      {tests.data?.slice(0, 3).map(testCard)}
+      {(tests.data?.length ?? 0) > 3 && <details>
+        <summary>{t("Show more")}</summary>
+        {tests.data?.slice(3).map(testCard)}
+      </details>}
+    </section>}
     <section className={`shell ${styles.launches}`} id="launches" aria-labelledby="launches-title" tabIndex={-1}>
       <div className={styles.discoverHead}>
         <h2 id="launches-title">{t("Discover projects")}</h2>
@@ -195,7 +210,7 @@ export function LaunchFeed() {
             href="/projects?sort=recent" projects={newest} render={(project) => card(project, true)} />
           <Rail id="month" Icon={TrophyIcon} accent="gold" title={t("Top this month")}
             projects={monthTop} render={(project) => card(project)} />
-          <Rail id="beta" Icon={FlaskIcon} accent="blue" title={t("Needs testers")}
+          <Rail id="beta" Icon={FlaskIcon} accent="blue" title={t("Beta projects")}
             total={inStage("beta").length} href="/projects?stage=beta" projects={byStage("beta")} render={(project) => card(project)} />
           <Rail id="open-source" Icon={GitBranchIcon} accent="gold" title={t("Open source")}
             total={inStage("open-source").length} href="/projects?stage=open-source" projects={byStage("open-source")} render={(project) => card(project)} />

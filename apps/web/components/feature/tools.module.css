@@ -1350,3 +1350,22 @@ a.category:hover {
 /* English names keep their own direction but line up with the Persian text around them. */
 .shell :is(.cardTitle, .card, .entryIdentity, .alternativeCard, .projectGrid, .facts) :is([dir="auto"], [dir="ltr"]),
 .shell .facts :is([dir="auto"], [dir="ltr"]) { text-align: -webkit-match-parent; text-align: match-parent; }
+
+.iranEvidence {
+  display: grid;
+  gap: var(--space-2, .5rem);
+  min-inline-size: 0;
+}
+
+.iranEvidence p {
+  margin: 0;
+}
+
+.iranEvidence a {
+  text-decoration: underline;
+  text-underline-offset: .15em;
+}
+
+.iranEvidence + .heroLinks {
+  margin-block: 1rem;
+}

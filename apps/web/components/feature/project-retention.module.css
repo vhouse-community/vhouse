@@ -1,0 +1,56 @@
+.panel {
+  display: grid;
+  gap: 0.75rem;
+  margin-block: 1rem;
+  padding: clamp(0.75rem, 3vw, 1.25rem);
+  border: 1px solid var(--line);
+  border-radius: 0.875rem;
+  background: var(--surface);
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.panel :is(h2, h3, h4, p, dl, dd) {
+  margin: 0;
+}
+
+.watchAction,
+.actions,
+.metrics {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+}
+
+.recapRow {
+  display: grid;
+  gap: 0.5rem;
+  justify-items: start;
+  border-block-start: 1px solid var(--line);
+  padding-block-start: 0.75rem;
+}
+
+.metrics dd {
+  font-variant-numeric: tabular-nums;
+}
+
+.list {
+  margin: 0;
+  padding-inline-start: 1.25rem;
+}
+
+.list li + li {
+  margin-block-start: 0.5rem;
+}
+
+.preference {
+  display: flex;
+  align-items: start;
+  gap: 0.5rem;
+}
+
+.preference input {
+  flex: none;
+  margin-block-start: 0.25em;
+}

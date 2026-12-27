@@ -1,7 +1,5 @@
 "use client";
 
-import { track } from "../../lib/product-events";
-
 import { discoveryOrder, readSlugs, savedKey, seenKey } from "../../lib/discovery";
 import { ProjectActions } from "./project-actions";
 import { openMenuEvent } from "../../lib/sidebar";
@@ -10,6 +8,7 @@ import Image from "next/image";
 import Link from "../ui/locale-link";
 import { useReducedMotion } from "motion/react";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { track } from "../../lib/product-events";
 import { compareProjectRank, getProjectLevel } from "../../lib/project-ranking";
 import { LevelModel } from "../ranking/level-model";
 import { categoryLabels, projectKindLabels, projectOwners, projectScreens, stageLabels, type Project } from "../../lib/types";
@@ -21,18 +20,55 @@ import { ProjectIcon } from "./project-icon";
 import { LoadError, MakerAvatar, normalizeSearch, useResource, Vote } from "./shared";
 import styles from "./explore.module.css";
 
+const preferencesKey = "vhouse:explore-preferences";
+type Preferences = { category: string; priority: boolean; positions: Record<string, string> };
+
+function readPreferences(): Preferences {
+  const fallback = { category: "", priority: false, positions: {} };
+  try {
+    const saved = JSON.parse(localStorage.getItem(preferencesKey) ?? "null");
+    if (!saved) return fallback;
+    return {
+      category: typeof saved.category === "string" && Object.hasOwn(categoryLabels, saved.category) ? saved.category : "",
+      priority: saved.priority === true,
+      positions: saved.positions && typeof saved.positions === "object" ? saved.positions : {},
+    };
+  } catch { return fallback; }
+}
+
 export function Explore() {
   const { formatNumber } = useFormats();
   const t = useTranslator();
   const [attempt, retry] = useState(0);
   const { data, error } = useResource<Project[]>(`/projects?locale=${useLocale()}`, attempt);
   const [active, setActive] = useState(0);
+  const [preferences, setPreferences] = useState<Preferences>();
+  const currentPreferences = useRef<Preferences>(undefined);
+  useEffect(() => {
+    const saved = readPreferences();
+    currentPreferences.current = saved;
+    setPreferences(saved);
+  }, []);
+
+  function remember(next: Preferences) {
+    currentPreferences.current = next;
+    try { localStorage.setItem(preferencesKey, JSON.stringify(next)); } catch { /* Continue without storage. */ }
+  }
+
+  function changePreferences(change: Partial<Pick<Preferences, "category" | "priority">>) {
+    if (!currentPreferences.current) return;
+    const next = { ...currentPreferences.current, ...change };
+    remember(next);
+    setPreferences(next);
+    setHint(false);
+  }
   const [hint, setHint] = useState(true);
   const reduced = useReducedMotion();
   const [autoplay, setAutoplay] = useState<boolean>();
   const [votes, setVotes] = useState<Record<string, Pick<Project, "votes" | "voted">>>({});
   const feed = useRef<HTMLDivElement>(null);
   const [query, setQuery] = useState("");
+  const resetSearchPosition = useRef(false);
   const [searching, setSearching] = useState(false);
   // Keep the reel at its pre-keyboard height so opening search never reflows the page.
   const root = useRef<HTMLDivElement>(null);
@@ -40,21 +76,38 @@ export function Explore() {
   const [frozen, setFrozen] = useState<number>();
   const leader = useMemo(() => data?.filter(({ votes }) => votes > 0).sort(compareProjectRank)[0]?.slug, [data]);
   const ordered = useMemo(() => data && discoveryOrder(data, readSlugs(seenKey), readSlugs(savedKey)), [data]);
+  const category = preferences?.category ?? "";
+  const priority = preferences?.priority ?? false;
+  const positionKey = `${category}:${priority}`;
   const projects = useMemo(() => {
+    if (!preferences || !ordered) return undefined;
     const term = normalizeSearch(query);
-    return ordered?.filter((p) => !term || normalizeSearch([
+    const matches = ordered.filter((p) => (!category || p.category === category) && (!term || normalizeSearch([
       p.name, searchableTagline(p), ...p.tags, ...projectOwners(p).flatMap((owner) => [owner.name, owner.handle]),
-    ].join(" ")).includes(term));
-  }, [ordered, query]);
+    ].join(" ")).includes(term)));
+    return priority ? matches.sort((a, b) => Number(Boolean(b.openTest)) - Number(Boolean(a.openTest))) : matches;
+  }, [ordered, query, preferences, category, priority]);
+
+  useLayoutEffect(() => {
+    const slug = query || resetSearchPosition.current ? undefined : currentPreferences.current?.positions[positionKey];
+    if (projects) resetSearchPosition.current = false;
+    const index = Math.max(0, projects?.findIndex(project => project.slug === slug) ?? 0);
+    setActive(index);
+    if (feed.current) feed.current.scrollTo({ top: index * feed.current.clientHeight, behavior: "instant" });
+  }, [positionKey, projects, query]);
+
   const viewed = useRef(new Set<string>());
   const currentSlug = projects?.[active]?.slug;
   useEffect(() => {
-    if (!currentSlug || viewed.current.has(currentSlug)) return;
+    if (!currentSlug) return;
     let timer: number | undefined;
     function schedule(slug: string) {
       window.clearTimeout(timer);
-      if (document.hidden || viewed.current.has(slug)) return;
+      if (document.hidden) return;
       timer = window.setTimeout(() => {
+        const current = currentPreferences.current;
+        if (current && !query) remember({ ...current, positions: { ...current.positions, [positionKey]: slug } });
+        if (viewed.current.has(slug)) return;
         viewed.current.add(slug);
         if (viewed.current.size === 1) track("explore_open");
         if (viewed.current.size === 3) track("explore_three");
@@ -70,9 +123,11 @@ export function Explore() {
       window.clearTimeout(timer);
       document.removeEventListener("visibilitychange", resume);
     };
-  }, [currentSlug]);
+  }, [currentSlug, positionKey, query]);
 
   function changeQuery(value: string) {
+    if (value === query) return;
+    resetSearchPosition.current = !value;
     setQuery(value);
     setActive(0);
   }
@@ -120,10 +175,21 @@ export function Explore() {
           <button className={styles.round} disabled={active === projects.length - 1} aria-label={t("Next project")} onClick={() => step(1)}><ChevronDown /></button>
         </div>}
       </header>
+      <div className={styles.filters}>
+        <label>{t("Category")}
+          <select value={category} onChange={(event) => changePreferences({ category: event.target.value })}>
+            <option value="">{t("All categories")}</option>
+            {Object.entries(categoryLabels).map(([key, label]) => <option key={key} value={key}>{t(label)}</option>)}
+          </select>
+        </label>
+        <label><input type="checkbox" checked={priority} onChange={(event) => changePreferences({ priority: event.target.checked })} />
+          {t("Open tests first")}
+        </label>
+      </div>
       {error ? <LoadError onRetry={() => retry(attempt + 1)}>{t("Could not load projects.")}</LoadError>
         : !projects ? <LoadingIndicator label={t("Loading projects…")} />
-        : !projects.length ? <p role="status">{t(query ? "No projects match these filters." : "No projects yet.")}</p>
-        : <div ref={feed} key={query} className={styles.feed} tabIndex={0} role="region" aria-label={t("Explore projects")}
+        : !projects.length ? <p role="status">{t(query || category ? "No projects match these filters." : "No projects yet.")}</p>
+        : <div ref={feed} key={`${positionKey}:${query}`} className={styles.feed} tabIndex={0} role="region" aria-label={t("Explore projects")}
           onPointerDown={() => setHint(false)}
           onScroll={({ currentTarget: el }) => {
             const index = Math.round(el.scrollTop / el.clientHeight);
@@ -275,7 +341,11 @@ function Reel({ project, active, playing, setPlaying, hint, top, onVote }: {
           </div>
           <Vote surface="explore" project={project} variant="compact" className={styles.vote} onVote={onVote} />
         </div>
-        {project.feedback ? <Link className={styles.request} href={`/community/posts/${project.feedback.id}`}>{t("Feedback")} · {project.feedback.title}</Link>
+        {project.openTest ? <Link className={styles.request} href={`/community/posts/${project.openTest.id}#test-feedback`}
+          onClick={() => track("explore_test_open", { project_id: project.slug })}>
+          {t("Test this project")} · <bdi>{project.openTest.title}</bdi>
+        </Link> : project.feedback ? <Link className={styles.request} href={`/community/posts/${project.feedback.id}`}
+          onClick={() => track("explore_feedback_open", { project_id: project.slug })}>{t("Feedback")} · <bdi>{project.feedback.title}</bdi></Link>
           : <p className={styles.tagline} dir="auto">{project.tagline}</p>}
         {project.description !== project.tagline && <p className={styles.description} dir="auto">{project.description}</p>}
         <div className={styles.level} data-level={tier.level}>
@@ -303,7 +373,7 @@ function Reel({ project, active, playing, setPlaying, hint, top, onVote }: {
         </div>}
         <div className={styles.actions}>
           {project.website && <a className={styles.visit} href={project.website} onClick={() => track("project_website_click", { project_id: project.slug, surface: "explore" })} target="_blank" rel="noopener noreferrer">{t("Visit website")}<ArrowUpRight size={20} aria-hidden /></a>}
-          <Link prefetch={false} href={`/projects/${encodeURIComponent(project.slug)}`}><Info size={20} aria-hidden />{t("Details")}</Link>
+          <Link prefetch={false} href={`/projects/${encodeURIComponent(project.slug)}`} onClick={() => track("explore_project_open", { project_id: project.slug })}><Info size={20} aria-hidden />{t("Details")}</Link>
         </div>
       </div>
       {viewing && count > 0 && <MediaViewer items={items} start={current} onClose={() => view(false)} />}

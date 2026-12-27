@@ -109,9 +109,9 @@ export function sectionMetadata(locale: Locale, path: string, page = 1) {
 }
 
 export function directoryMetadata(locale: Locale, path: string, params: Awaited<SearchParams>) {
-  const filtered = ["q", "category", "feature", "pricing", "flag", "sort", "view", "group"].some(key => one(params[key]));
+  const filtered = ["q", "category", "feature", "pricing", "flag", "iran", "sort", "view", "group"].some(key => one(params[key]));
   const metadata = sectionMetadata(locale, path, filtered ? 1 : pageNumber(params.page));
-  if (one(params.q)) metadata.robots = { index: false, follow: true };
+  if (one(params.q) || one(params.iran)) metadata.robots = { index: false, follow: true };
   return metadata;
 }
 
@@ -122,6 +122,7 @@ const translatedSections: Record<string, [string, string]> = {
   "/tools/companies": ["AI companies", "Who builds the tools and models, where they are based and what else they make."],
   "/tools/compare": ["Compare tools", "Compare pricing, ratings, tasks, capabilities and access from Iran side by side."],
   "/tools/hardware": ["AI hardware", "Memory, bandwidth, power and launch price of the chips that run AI models."],
+  "/tools/iran": ["Works in Iran", "Check which AI tools list Iran as a supported region, which run offline, and when each source was reviewed."],
   "/tools/leaderboard": ["AI tool ranking", "The leading AI tools each month, with every move since the month before."],
   "/tools/models": ["AI models", "Find models by license, weight availability and task. Compare context windows and API prices."],
   "/tools/news": ["AI news", "Headlines from AI labs and Hacker News, refreshed every hour. Links open the original page."],

@@ -94,6 +94,7 @@ export interface Project extends ProjectText {
   viewCount?: number;
   commentCount?: number;
   feedback?: { id: string; title: string };
+  openTest?: { id: string; title: string; minutes: number };
   preview?: { url: string; expiresAt: string } | null;
   businessModel?: string;
   monthlyRevenue?: number | null;
@@ -177,7 +178,18 @@ export const postTopicLabels = {
 
 export type PostTopic = keyof typeof postTopicLabels;
 
+export interface TestRequest {
+  ownerHandles: string[];
+  open: boolean;
+  audience: string;
+  demoUrl: string;
+  minutes: number;
+  target: number;
+  count: number;
+}
+
 export interface Post {
+  testRequest?: TestRequest;
   id: string;
   kind: PostKind;
   topic?: PostTopic | null;

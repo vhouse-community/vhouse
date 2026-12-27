@@ -22,6 +22,7 @@ import { ProjectOwnerPicker } from "./project-owner-picker";
 import { TechnologyPicker } from "./technology-picker";
 import { suggestDeployment } from "../../lib/deployment-suggestion";
 import { ProjectLinksEditor } from "./project-links";
+import { LaunchImport, type LaunchSuggestion } from "./launch-import";
 
 function formValues(event: FormEvent<HTMLFormElement>) {
   event.preventDefault();
@@ -40,7 +41,6 @@ function ProjectFields({ project, shared, currentHandle, manageOwners = true }: 
   const [pending, setPending] = useState(false);
   const [failure, setFailure] = useState("");
   const started = useRef(false);
-  const completed = useRef(false);
   const [category, setCategory] = useState(project?.category ?? "other");
   const [kind, setKind] = useState(project?.kind ?? "");
   const [businessModel, setBusinessModel] = useState(project?.businessModel ?? "free");
@@ -48,6 +48,7 @@ function ProjectFields({ project, shared, currentHandle, manageOwners = true }: 
   const [estimates, setEstimates] = useState(() => estimateDrafts(project?.monthlyEstimates));
   const [technologies, setTechnologies] = useState(project?.tags ?? []);
   const [stage, setStage] = useState(project?.stage ?? "idea");
+  const [name, setName] = useState(project?.name ?? shared?.name ?? "");
   const [website, setWebsite] = useState(project?.website ?? shared?.website ?? "");
   const [repositoryUrl, setRepositoryUrl] = useState(project?.repositoryUrl ?? "");
   const [deployAfterSave, setDeployAfterSave] = useState(false);
@@ -68,6 +69,20 @@ function ProjectFields({ project, shared, currentHandle, manageOwners = true }: 
     images });
   const deploy = offer && deployAfterSave;
   const needsWebsite = !deploy && stage !== "idea" && stage !== "building";
+
+  function applyLaunchImport(url: string, suggestion?: LaunchSuggestion) {
+    if (!started.current) {
+      started.current = true;
+      track("project_submit_start");
+    }
+    setWebsite((current) => current.trim() ? current : url);
+    if (!suggestion) return;
+    setName((current) => current.trim() ? current : suggestion.name);
+    setText((current) => ({
+      tagline: current.tagline.trim() ? current.tagline : suggestion.tagline,
+      description: current.description.trim() ? current.description : suggestion.description,
+    }));
+  }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     const { monthlyRevenue, ...payload } = Object.fromEntries(formValues(event));
@@ -93,10 +108,6 @@ function ProjectFields({ project, shared, currentHandle, manageOwners = true }: 
       started.current = true;
       track("project_submit_start");
     }
-    if (!project && !completed.current) {
-      completed.current = true;
-      track("project_submit_complete");
-    }
     const coOwnerHandles = manageOwners ? coOwners.map(({ handle }) => handle) : undefined;
     setPending(true);
     setFailure("");
@@ -116,8 +127,11 @@ function ProjectFields({ project, shared, currentHandle, manageOwners = true }: 
           images: images.map((image) => "id" in image ? { id: image.id, kind: image.kind } : { data: image.data, kind: image.kind }),
         }),
       });
-      if (!project) track("project_publish", { project_id: saved.slug });
-      router.push(deploy ? `/deployments?project=${encodeURIComponent(saved.slug)}` : `/projects/${encodeURIComponent(saved.slug)}`);
+      if (!project) {
+        track("project_submit_complete");
+        track("project_publish", { project_id: saved.slug });
+      }
+      router.push(deploy ? `/deployments?project=${encodeURIComponent(saved.slug)}` : `/projects/${encodeURIComponent(saved.slug)}${project ? "" : "#launch-kit"}`);
     } catch (error) {
       setFailure(errorMessage(error, t("Could not save the project. Check your details and try again.")));
     } finally {
@@ -125,7 +139,8 @@ function ProjectFields({ project, shared, currentHandle, manageOwners = true }: 
     }
   }
 
-  return (
+  return (<>
+    {!project && <LaunchImport initialUrl={shared?.website} disabled={pending} onApply={applyLaunchImport} />}
     <form method="post" onSubmit={submit} onChangeCapture={() => {
       if (!project && !started.current) {
         started.current = true;
@@ -136,7 +151,7 @@ function ProjectFields({ project, shared, currentHandle, manageOwners = true }: 
         <fieldset className={styles.editorSection}>
           <legend><span><FileText size={17} aria-hidden />{t("Product details")}</span></legend>
           <label>{t("Product name")}
-            <input name="name" dir="auto" minLength={2} maxLength={80} defaultValue={project?.name ?? shared?.name} required />
+            <input name="name" dir="auto" minLength={2} maxLength={80} value={name} onChange={(event) => setName(event.target.value)} required />
           </label>
           <label>{t("Category")}
             <FilterSelect variant="field" label={t("Category")} value={category} onChange={(v) => setCategory(v as Project["category"])}
@@ -222,7 +237,7 @@ function ProjectFields({ project, shared, currentHandle, manageOwners = true }: 
       {failure && <Status error>{failure}</Status>}
       <button className="button primary" type="submit" disabled={pending || processing || !images.some(({ kind }) => kind !== "icon")}>{pending ? t("Saving…") : deploy ? t("Save and continue to deployment") : project ? t("Save changes") : t("Publish product")}</button>
     </form>
-  );
+  </>);
 }
 
 function EditProject({ slug, maker }: { slug: string; maker: Maker }) {
@@ -238,7 +253,11 @@ export function Submit({ edit, shared }: { edit: string; shared?: SharedProject 
   const t = useTranslator();
   const router = useRouter();
   const session = useResource<Maker | null>("/auth/me");
-  const destination = edit ? `/submit?edit=${encodeURIComponent(edit)}` : "/submit";
+  const share = new URLSearchParams();
+  if (shared?.name) share.set("title", shared.name);
+  if (shared?.tagline) share.set("text", shared.tagline);
+  if (shared?.website) share.set("url", shared.website);
+  const destination = edit ? `/submit?edit=${encodeURIComponent(edit)}` : share.size ? `/submit?${share}` : "/submit";
   const loginHref = `/login?next=${encodeURIComponent(destination)}`;
 
   // New visitors see why they are asked to sign in instead of being sent away silently. Edits still redirect.

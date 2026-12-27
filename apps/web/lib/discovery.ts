@@ -37,8 +37,9 @@ export function discoveryOrder(projects: Project[], seen: string[], saved: strin
   return result;
 }
 
-export function shareUrl(origin: string, slug: string, locale: string, source: string, surface: string) {
-  const url = new URL(localePath("/projects/" + encodeURIComponent(slug), resolveLocale(locale)), origin);
-  url.search = new URLSearchParams({ utm_source: source, utm_medium: "social", utm_campaign: "launch", utm_content: surface + "_" + slug }).toString();
+export function shareUrl(origin: string, slug: string, locale: string, source: string, surface: string, postId?: string) {
+  const path = postId ? "/community/posts/" + encodeURIComponent(postId) : "/projects/" + encodeURIComponent(slug);
+  const url = new URL(localePath(path, resolveLocale(locale)), origin);
+  url.search = new URLSearchParams({ utm_source: source, utm_medium: "social", utm_campaign: postId ? "test_request" : "launch", utm_content: surface + "_" + (postId ?? slug) }).toString();
   return url.href;
 }

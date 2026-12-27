@@ -38,6 +38,29 @@ export const iranAnswers = {
   unknown: "Unknown",
 } as const;
 
+export const iranAccessLabels = {
+  verified: "Verified from Iran",
+  restricted: "Officially unsupported",
+  offline: "Runs offline after setup",
+  unknown: "Access unknown",
+  stale: "Review out of date",
+} as const;
+
+export type IranAccessStatus = keyof typeof iranAccessLabels;
+
+export interface IranAccessReview {
+  name: string;
+  checkedAt: string;
+  status: IranAccessStatus;
+  basis: "provider" | "connection";
+  source: string;
+  note: string;
+}
+
+export interface IranDirectory {
+  items: Array<IranAccessReview & { slug: string | null; projects: ToolProjectUse[] }>;
+}
+
 export const iranFields = [
   ["worksFromIran", "Works without VPN"],
   ["iranPayment", "Accepts Iranian cards or crypto"],
@@ -111,6 +134,7 @@ export interface ToolSummary extends ToolVoteResult {
   features: ToolFeatureRef[];
   pricing: string;
   worksFromIran: IranAnswer;
+  iranAccess?: IranAccessReview | null;
   iranPayment: IranAnswer;
   persianSupport: IranAnswer;
   catalogId: string | null;

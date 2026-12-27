@@ -11,6 +11,7 @@ import type { Locale } from '../../lib/locale';
 import { FilterSelect } from '../ui/select';
 import { Page, Status, LoadError, isApiStatus, useResource } from '../feature/shared';
 import type { Maker } from '../../lib/types';
+import { ProjectWatchlist } from "../feature/project-retention";
 import { PostEditor } from '../feature/forms';
 import s from './hub.module.css';
 
@@ -53,13 +54,13 @@ export function PostActions({id}:{id:string}) {
  </div>{report&&<Form label="Send report" onSubmit={async d=>{await api('/hub/reports',{method:'POST',body:JSON.stringify({postId:id,reason:d.reason})});setReport(false);}}><Field name="reason" label="Reason" max={1000}/></Form>}</div>;
 }
 
-export function ThreadReplies({id,onReply}:{id:string;onReply?:()=>void}) {
+export function ThreadReplies({id,onReply}:{id:string;onReply?:(parentId:string|null)=>void}) {
  const t=useTranslator();const [version,setVersion]=useState(0),[target,setTarget]=useState<string|null>(null);
  type Reply={id:string;parentId:string|null;body:string;maker:Maker;createdAt:string;votes:number;voted:boolean};
  const state=useResource<Reply[]>(`/hub/posts/${enc(id)}/thread`,version);const u=useResource<Member|null>('/hub/me');
  const parent=(state.data??[]).find(r=>r.id===target);
  function branch(parentId:string|null,depth=0):ReactNode {return <ul className={s.thread}>{(state.data??[]).filter(r=>r.parentId===parentId).map(r=><li key={r.id} id={`reply-${r.id}`}><div className={s.meta}><Link href={`/builders/${enc(r.maker.handle)}`}>{r.maker.name}</Link><time dateTime={r.createdAt}><DateText value={r.createdAt} time/></time></div><p className={s.body} dir={textDirection(r.body)}>{r.body}</p><div className={s.actions}><Action label={`${t('Upvote')} · ${r.votes}`} pressed={r.voted} run={async()=>{await api(`/hub/replies/${enc(r.id)}/vote`,{method:'PUT',body:JSON.stringify({active:!r.voted})});setVersion(v=>v+1);}}/><button className="button" onClick={()=>{setTarget(r.id);document.getElementById(`reply-form-${id}`)?.scrollIntoView({block:'center'});}}>{t('Reply')}</button></div>{depth<30&&branch(r.id,depth+1)}</li>)}</ul>;}
- return <section>{state.error?<LoadError onRetry={()=>setVersion(x=>x+1)}>{fail(state.error)}</LoadError>:!state.data?<Status>{t('Loading…')}</Status>:!state.data.length?<Status>{t('No replies yet.')}</Status>:branch(null)}<div id={`reply-form-${id}`}>{parent&&<p>{t('Replying to')} {parent.maker.name} <button type="button" className="button" onClick={()=>setTarget(null)}>{t('Cancel')}</button></p>}{u.data?<Form key={`${version}:${target}`} label="Post reply" onSubmit={async d=>{await api(`/hub/posts/${enc(id)}/thread`,{method:'POST',body:JSON.stringify({body:d.body,parentId:target})});setVersion(v=>v+1);setTarget(null);onReply?.();}}><Field name="body" label="Your reply" type="textarea" max={2000}/></Form>:<Link href="/login">{t('Sign in to reply')}</Link>}</div></section>;
+ return <section>{state.error?<LoadError onRetry={()=>setVersion(x=>x+1)}>{fail(state.error)}</LoadError>:!state.data?<Status>{t('Loading…')}</Status>:!state.data.length?<Status>{t('No replies yet.')}</Status>:branch(null)}<div id={`reply-form-${id}`}>{parent&&<p>{t('Replying to')} {parent.maker.name} <button type="button" className="button" onClick={()=>setTarget(null)}>{t('Cancel')}</button></p>}{u.data?<Form key={`${version}:${target}`} label="Post reply" onSubmit={async d=>{await api(`/hub/posts/${enc(id)}/thread`,{method:'POST',body:JSON.stringify({body:d.body,parentId:target})});setVersion(v=>v+1);setTarget(null);onReply?.(target);}}><Field name="body" label="Your reply" type="textarea" max={2000}/></Form>:<Link href="/login">{t('Sign in to reply')}</Link>}</div></section>;
 }
 
 export function HubFeed({mode='all',group,compact=false,kind,projectSlug,compose=true,refresh=0}:{mode?:string;group?:string;compact?:boolean;kind?:'discussion'|'help'|'update';projectSlug?:string;compose?:boolean;refresh?:number}) {
@@ -75,7 +76,15 @@ export function HubFeed({mode='all',group,compact=false,kind,projectSlug,compose
  {compose&&!compact&&mode==='all'&&!group&&user.data&&<section><h2>{t('Start a discussion')}</h2><PostEditor kind="discussion" onPublish={()=>setVersion(v=>v+1)}/></section>}
  {!compact&&mode==='board'&&<Link className="button primary" href="/community?tab=updates#compose">{t('Post update')}</Link>}</>;
 }
-export function FeedPage({mode='all'}:{mode?:string}) {const t=useTranslator();const title=mode==='board'?'Build Board':mode==='saved'?'Saved posts':mode==='following'?'Following':'Community feed';return <Page wide title={t(title)} description={t('Share progress, learn from builders, and join the conversation.')}><HubNav/>{mode==='saved'||mode==='following'?<Gate><HubFeed mode={mode}/></Gate>:<HubFeed mode={mode}/>}</Page>;}
+function FollowingFeed() {
+  const [version, setVersion] = useState(0);
+  return <>
+    <ProjectWatchlist onChange={() => setVersion((value) => value + 1)} />
+    <HubFeed mode="following" refresh={version} />
+  </>;
+}
+
+export function FeedPage({mode='all'}:{mode?:string}) {const t=useTranslator();const title=mode==='board'?'Build Board':mode==='saved'?'Saved posts':mode==='following'?'Following':'Community feed';return <Page wide title={t(title)} description={t('Share progress, learn from builders, and join the conversation.')}><HubNav/>{mode==='following'?<Gate><FollowingFeed/></Gate>:mode==='saved'?<Gate><HubFeed mode={mode}/></Gate>:<HubFeed mode={mode}/>}</Page>;}
 
 export function GroupsPage({peer=false}:{peer?:boolean}) {
  const t=useTranslator();const [v,setV]=useState(0),[kind,setKind]=useState(peer?'peer':'topic');const groups=useResource<Group[]>(`/hub/groups${peer?'?kind=peer':''}`,v);

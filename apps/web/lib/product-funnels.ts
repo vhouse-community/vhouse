@@ -17,6 +17,11 @@ export const funnels = {
     { events: ["project_submit_complete"] },
     { events: ["project_publish"] },
   ],
+  testing: [
+    { events: ["test_request_view"] },
+    { events: ["test_demo_opened"] },
+    { events: ["test_feedback_submitted"] },
+  ],
   discovery: [
     { events: ["explore_open"] },
     { events: ["explore_three"] },

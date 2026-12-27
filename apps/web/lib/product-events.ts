@@ -1,6 +1,12 @@
 export type ProductEvent = "sign_up" | "login" | "project_view" | "project_vote" | "project_save"
   | "project_share" | "project_website_click" | "project_submit_start" | "project_submit_complete"
-  | "project_publish" | "explore_swipe" | "explore_open" | "explore_three" | "comment_created"
+  | "project_publish" | "explore_project_open" | "explore_test_open" | "explore_feedback_open"
+  | "iran_directory_action"
+  | "explore_swipe" | "explore_open" | "explore_three" | "comment_created"
+  | "test_request_created" | "test_feedback_submitted" | "test_feedback_marked_helpful"
+  | "test_demo_opened" | "test_request_view" | "owner_reply_posted" | "launch_kit_copy"
+  | "launch_import_apply" | "project_badge_copy" | "project_badge_arrival"
+  | "project_follow" | "weekly_recap_action"
   | "builder_follow" | "pwa_install" | "project_preview" | "feedback_request";
 
 // Queue the same gtag commands in development so tests can inspect them without loading Google.

@@ -10,12 +10,21 @@ import { postTopicLabels, type Maker, type Post, type Reply, type ReplyPage } fr
 import { MakerAvatar, MakerLink, OpenSourceBadge, Status, useResource } from "./shared";
 import styles from "./feature.module.css";
 import { ProjectPreview } from "../home/project-preview";
+import { TestRequestPanel } from "./project-testing";
+import { track } from "../../lib/product-events";
 import { PostActions, ThreadReplies } from "../hub/hub";
 import forum from "./forum.module.css";
 
-function Replies({post,onReply}:{post: Post;session?: Maker|null;returnTo:string;onReply:()=>void;composerFirst?:boolean}) { return <ThreadReplies id={post.id} onReply={onReply}/>; }
+function Replies({ post, session, onReply }: { post: Post; session?: Maker | null; onReply: () => void }) {
+  return <ThreadReplies id={post.id} onReply={(parentId) => {
+    if (parentId && session && post.testRequest?.ownerHandles.includes(session.handle)) {
+      track("owner_reply_posted", { project_id: post.projectSlug ?? undefined });
+    }
+    onReply();
+  }} />;
+}
 
-export function PostCard({ post, session, returnTo, projectPage = false, timeline = false, detail = false }: {
+export function PostCard({ post, session, projectPage = false, timeline = false, detail = false }: {
   post: Post;
   session?: Maker | null;
   returnTo: string;
@@ -27,6 +36,7 @@ export function PostCard({ post, session, returnTo, projectPage = false, timelin
   const t = useTranslator();
   const [hasOpened, setHasOpened] = useState(false);
   const [newReplies, setNewReplies] = useState(0);
+  const [testVersion, setTestVersion] = useState(0);
   const replyCount = (post.replyCount ?? 0) + newReplies;
   const threadHref = `/community/posts/${encodeURIComponent(post.id)}`;
   const Heading = detail ? "h1" : projectPage ? "h3" : "h2";
@@ -73,12 +83,13 @@ export function PostCard({ post, session, returnTo, projectPage = false, timelin
         </div>
         {timeline && title}
         <p className={timeline ? forum.body : styles.longText} dir={textDirection(post.body)}>{post.body}</p>
+        {detail && post.testRequest && <TestRequestPanel post={post} session={session} onSaved={() => setTestVersion((value) => value + 1)} />}
         {project}
         <PostActions id={post.id}/>
         {detail ? (
           <section id="replies" className={forum.threadReplies} aria-labelledby="replies-title">
             <h2 id="replies-title"><MessagesSquare size={19} aria-hidden /> {t("Replies")}{replyCount ? ` (${formatNumber(replyCount)})` : ""}</h2>
-            <Replies post={post} session={session} returnTo={returnTo} composerFirst onReply={() => setNewReplies((value) => value + 1)} />
+            <Replies key={testVersion} post={post} session={session} onReply={() => setNewReplies((value) => value + 1)} />
           </section>
         ) : timeline ? (
           <Link href={`${threadHref}#replies`} className={forum.threadAction} aria-label={t("Replies to {name}", { name: post.title })}>
@@ -89,7 +100,7 @@ export function PostCard({ post, session, returnTo, projectPage = false, timelin
             if (event.currentTarget.open) setHasOpened(true);
           }}>
             <summary><MessagesSquare aria-hidden size={17} />{replyCount ? t("{count} replies", { count: formatNumber(replyCount) }) : t("Replies")}</summary>
-            {hasOpened && <Replies post={post} session={session} returnTo={returnTo} onReply={() => setNewReplies((value) => value + 1)} />}
+            {hasOpened && <Replies post={post} session={session} onReply={() => setNewReplies((value) => value + 1)} />}
           </details>
         )}
       </div>

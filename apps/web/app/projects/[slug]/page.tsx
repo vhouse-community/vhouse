@@ -6,7 +6,7 @@ import { getLocale, getTranslator } from "../../../lib/locale-server";
 import type { Metadata } from "next";
 import { ProjectDetail } from "../../../components/feature/projects";
 import { getProjectPage } from "../../../lib/public-pages";
-import { siteUrl } from "../../../lib/site";
+import { siteOrigin, siteUrl } from "../../../lib/site";
 import { projectIcon, projectScreens, type Project } from "../../../lib/types";
 
 type Props = { params: Promise<{ slug: string }> };
@@ -61,6 +61,6 @@ export default async function ProjectPage({ params }: Props) {
   if (!project && isCollection(path)) return <CollectionPage path={path} />;
   return <>
     {project && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: structuredData(project, locale) }} />}
-    <ProjectDetail key={slug} slug={slug} initialProject={project} />
+    <ProjectDetail key={slug} slug={slug} initialProject={project} badgeOrigin={process.env.NODE_ENV === "production" ? siteOrigin : undefined} />
   </>;
 }

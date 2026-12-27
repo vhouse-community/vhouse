@@ -121,7 +121,10 @@ export class HubController {
       ...(q.group ? { group: { slug: q.group } } : {}),
       ...(q.featured === 'true' ? { featured: true } : {}),
       ...(start ? { createdAt: { gte: start, ...(end ? { lt: end } : {}) } } : {}),
-      ...(q.mode === 'following' ? { maker: { followers: { some: { followerId: user!.id } } } } : {}),
+      ...(q.mode === 'following' ? { AND: [{ OR: [
+        { maker: { followers: { some: { followerId: user!.id } } } },
+        { kind: 'update', project: { watchers: { some: { userId: user!.id } } } },
+      ] }] } : {}),
       ...(q.mode === 'saved' ? { bookmarks: { some: { userId: user!.id } } } : {}),
     }, include: { maker: { select: makerSelect }, group: { select: { name: true, slug: true } }, project: { select: { name: true, slug: true } }, _count: { select: { votes: true, replies: true } }, votes: { where: { userId: user?.id ?? '' }, select: { userId: true } }, bookmarks: { where: { userId: user?.id ?? '' }, select: { userId: true } } }, orderBy: board || q.sort === 'top' ? [{ votes: { _count: 'desc' } }, { createdAt: 'desc' }, { id: 'asc' }] : [{ createdAt: 'desc' }, { id: 'asc' }], take: 200 });
     return { items: posts.map(({ votes, bookmarks, _count, ...post }) => ({ ...post, votes: _count.votes, replyCount: _count.replies, voted: !!votes.length, saved: !!bookmarks.length })), date, closesAt: end, timezone: 'Asia/Tehran' };

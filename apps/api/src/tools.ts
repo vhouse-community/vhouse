@@ -18,6 +18,7 @@ import {
   toolSearchText,
 } from "./tools-directory";
 
+import { findIranReview, iranAccessReviews, iranAccessStatuses, publicIranReview } from "./iran-access";
 import { directorySources } from "./directory/sources";
 
 const categoryValues = [...toolCategorySlugs] as unknown as [string, ...string[]];
@@ -77,6 +78,7 @@ const listToolsQuery = z.object({
   tag: toolTag.optional(),
   pricing: toolPricing.optional(),
   flag: toolFlag.optional(),
+  iran: z.enum(iranAccessStatuses).optional(),
   sort: toolSort.default("top"),
   page: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(100).default(24),
@@ -198,6 +200,7 @@ function toolCardSelect(userId?: string) {
   return {
     slug: true,
     name: true,
+    website: true,
     tagline: true,
     summary: true,
     category: true,
@@ -252,6 +255,8 @@ function toolCardSelect(userId?: string) {
 type RawToolCard = Prisma.ToolGetPayload<{ select: ReturnType<typeof toolCardSelect> }>;
 
 function formatTool<T extends {
+  name: string;
+  website: string;
   category: string;
   voteCount: number;
   votes: unknown[];
@@ -261,9 +266,10 @@ function formatTool<T extends {
   features: Array<{ feature: { slug: string; name: string } }>;
   searchText?: string;
 }>(row: T) {
-  const { voteCount, votes, saves, tags, sourceTags, features, searchText: _searchText, ...tool } = row;
+  const { voteCount, votes, saves, tags, sourceTags, features, website, searchText: _searchText, ...tool } = row;
   return {
     ...tool,
+    iranAccess: findIranReview({ name: row.name, website }),
     tags: tagList(tags),
     sourceTags: tagList(sourceTags),
     features: features.map((link) => ({ slug: link.feature.slug, name: link.feature.name })),
@@ -463,7 +469,10 @@ export class ToolsController {
     const matchingSearch = tokens.length
       ? decorated.filter((entry) => tokens.every((token) => entry.haystack.includes(token)))
       : decorated;
-    const filtered = matchingSearch.filter((entry) => matchesCardFilters(entry, query));
+    const matchingAccess = query.iran
+      ? matchingSearch.filter(({ card }) => (card.iranAccess?.status ?? "unknown") === query.iran)
+      : matchingSearch;
+    const filtered = matchingAccess.filter((entry) => matchesCardFilters(entry, query));
     filtered.sort(compareCards(query.sort, normalizedQuery));
 
     const total = filtered.length;
@@ -487,7 +496,7 @@ export class ToolsController {
         pages,
         hasMore: start + query.limit < total,
       },
-      facets: this.buildFacets(matchingSearch),
+      facets: this.buildFacets(matchingAccess),
       query: {
         q: query.q,
         category: query.category ?? null,
@@ -495,10 +504,38 @@ export class ToolsController {
         tag: query.tag ?? null,
         pricing: query.pricing ?? null,
         flag: query.flag ?? null,
+        iran: query.iran ?? null,
         sort: query.sort,
         page: query.page,
         limit: query.limit,
       },
+    };
+  }
+
+  @Get("iran")
+  async iranDirectory() {
+    const [tools, usage] = await Promise.all([
+      this.database.tool.findMany({
+        where: { status: "approved" },
+        select: { name: true, website: true, slug: true, catalogId: true },
+        orderBy: [{ popularity: "desc" }, { slug: "asc" }],
+      }),
+      projectsByCatalogId(this.database),
+    ]);
+    const reviewTools = new Map<string, (typeof tools)[number]>();
+    for (const tool of tools) {
+      const review = findIranReview(tool);
+      if (review && !reviewTools.has(review.name)) reviewTools.set(review.name, tool);
+    }
+    return {
+      items: iranAccessReviews.map((review) => {
+        const tool = reviewTools.get(review.name);
+        return {
+          ...publicIranReview(review),
+          slug: tool?.slug ?? null,
+          projects: tool?.catalogId ? (usage.get(tool.catalogId) ?? []).slice(0, 3) : [],
+        };
+      }),
     };
   }
 
@@ -855,6 +892,7 @@ export class ToolsController {
       : [];
     return {
       ...formatted,
+      website: tool.website,
       viewCount,
       badge: extras?.badge ?? null,
       discontinued: extras?.discontinued ?? null,

@@ -6,6 +6,8 @@ import Link from "../ui/locale-link";
 import { useState, type CSSProperties } from "react";
 import { stageLabels, type Project } from "../../lib/types";
 import { LoadError, isApiStatus, ProjectOwners, Status, useResource } from "./shared";
+import { WeeklyRecap } from "./project-retention";
+import { FeedbackInbox } from "./project-testing";
 import { FilterSelect } from "../ui/select";
 import styles from "./feature.module.css";
 import dashboard from "./dashboard.module.css";
@@ -101,6 +103,8 @@ function ProjectRow({ project, range }: { project: ProjectStats; range: Range })
         <div><dt>{t("Total votes")}</dt><dd>{formatNumber(project.votes)}</dd></div>
       </dl>
       <div className={styles.actions}>
+        <Link className="button" href={`/projects/${encodeURIComponent(project.slug)}#launch-kit`}>{t("Launch kit")}</Link>
+        <Link className="button" href={`/projects/${encodeURIComponent(project.slug)}#embed-badge`}>{t("Embeddable badge")}</Link>
         <Link className="button" href={`/deployments?project=${encodeURIComponent(project.slug)}`}>{t("Deploy")}</Link>
         <Link className="button" href={`/submit?edit=${encodeURIComponent(project.slug)}`}
           aria-label={t("Edit {name}", { name: project.name })}>{t("Edit")}</Link>
@@ -195,9 +199,13 @@ export function Dashboard() {
           <span>{t("Sign in to view analytics.")}</span>
           <Link href="/login?next=%2Fprofile" className="button primary">{t("Sign in")}</Link>
         </div>
-      ) : error ? <LoadError onRetry={() => setAttempt((value) => value + 1)}>{t("Could not load analytics.")}</LoadError> : !data ? <LoadingIndicator label={t("Loading analytics…")} /> : data.length ? (
-        <Analytics projects={data} />
-      ) : <Status>{t("You have no projects yet. List your first product.")}</Status>}
+      ) : error ? <LoadError onRetry={() => setAttempt((value) => value + 1)}>{t("Could not load analytics.")}</LoadError> : !data ? <LoadingIndicator label={t("Loading analytics…")} /> : (
+        <>
+          <WeeklyRecap />
+          {data.length ? <><FeedbackInbox /><Analytics projects={data} /></>
+            : <Status>{t("You have no projects yet. List your first product.")}</Status>}
+        </>
+      )}
     </section>
   );
 }

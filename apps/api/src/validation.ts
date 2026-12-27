@@ -188,8 +188,23 @@ export const postInput = z.object({
   error: "Choose a topic for discussion posts only.",
 });
 
+const testDetails = z.object({
+  title: text(4, 140, "Enter a test title."),
+  body: text(8, 4000, "Describe what to test."),
+  audience: text(2, 180, "Describe who should test."),
+  demoUrl: website,
+  minutes: z.number().int().min(1).max(30),
+  target: z.number().int().min(1).max(100),
+});
+export const testRequestInput = testDetails.extend({ projectSlug: z.string().trim().min(1).max(120) });
+export const testRequestUpdate = testDetails.partial().extend({ closed: z.literal(true).optional() });
+export const testReviewInput = z.object({ reviewed: z.boolean(), helpful: z.boolean() })
+  .refine(({ reviewed, helpful }) => reviewed || !helpful, { error: "Review feedback before marking it helpful." });
+
 export const replyInput = z.object({
   body: text(2, 2000, "پاسخ باید ۲ تا ۲۰۰۰ نویسه داشته باشد."),
 });
+
+export const testResultInput = replyInput.extend({ edit: z.boolean().optional() });
 
 export const replyCursor = z.string().min(1).max(64);

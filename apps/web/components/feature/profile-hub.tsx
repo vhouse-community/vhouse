@@ -64,6 +64,8 @@ export function ProfileHub({ writing }: { writing: boolean }) {
           )}
         <div className={styles.shortcuts}>
           {maker && <nav className={styles.group} aria-label={t("Builder account")}>
+            <ProfileLink href="#weekly-recap" icon={LayoutDashboard}>{t("Weekly recap")}</ProfileLink>
+            <ProfileLink href="/following#project-watchlist" icon={Bookmark}>{t("Project watchlist")}</ProfileLink>
             <ProfileLink href="#dashboard" icon={LayoutDashboard}>{t("Builder dashboard")}</ProfileLink>
             {writing && <ProfileLink href="/dashboard/blogs" icon={Bookmark}>{t("My blogs")}</ProfileLink>}
             {writing && <ProfileLink href="/dashboard/blogs/new" icon={Pencil}>{t("Write a blog")}</ProfileLink>}

@@ -2,6 +2,8 @@
 
 import { track } from "../../lib/product-events";
 
+import { ProjectTesting } from "./project-testing";
+import { ProjectWatchButton } from "./project-retention";
 import { ProjectActions } from "./project-actions";
 import { ProjectLinkButton } from "./project-links";
 import { suggestDeployment } from "../../lib/deployment-suggestion";
@@ -93,7 +95,7 @@ export function Projects({ initialQuery, initialStage, initialCategory = "", ini
   );
 }
 
-export function ProjectDetail({ slug, initialProject }: { slug: string; initialProject?: Project | null }) {
+export function ProjectDetail({ slug, initialProject, badgeOrigin }: { slug: string; initialProject?: Project | null; badgeOrigin?: string }) {
   const { formatDate, formatNumber } = useFormats();
   const t = useTranslator();
   const segment = encodeURIComponent(slug);
@@ -117,6 +119,9 @@ export function ProjectDetail({ slug, initialProject }: { slug: string; initialP
   useEffect(() => {
     if (!visible || trackedView.current?.segment === segment) return;
     track("project_view", { project_id: slug });
+    if (new URLSearchParams(location.search).get("utm_source") === "vhouse_badge") {
+      track("project_badge_arrival", { project_id: slug });
+    }
     const sent = api(`/projects/${segment}/event`, {
       method: "POST", body: JSON.stringify({ kind: "view" }),
     }).catch(() => {});
@@ -166,6 +171,7 @@ export function ProjectDetail({ slug, initialProject }: { slug: string; initialP
         {owned && !preview && suggestDeployment(project) && <Link className="button primary" href={`/deployments?project=${segment}`}>{t("Deploy this project")}</Link>}
         <Vote key={slug} project={currentProject} variant="wide" onVote={onVote} />
         <ProjectActions project={currentProject} surface="detail" />
+        <ProjectWatchButton key={`watch-${slug}`} slug={slug} />
         {project.githubUrl && <a className="button" href={project.githubUrl} target="_blank" rel="noopener noreferrer">
           <GithubLogoIcon size={17} weight="bold" aria-hidden /><span dir="ltr">GitHub</span>
         </a>}
@@ -173,6 +179,7 @@ export function ProjectDetail({ slug, initialProject }: { slug: string; initialP
         {owned && <Link className="button" href={`/submit?edit=${segment}`}><PencilSimpleIcon size={17} weight="bold" aria-hidden />{t("Edit product")}</Link>}
       </div>}>
       {preview && <p className={styles.previewNote}>{t("Temporary preview until {time} Tehran time", { time: new Date(preview.expiresAt).toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Tehran", hour12: false }) })}</p>}
+      <ProjectTesting key={`testing-${slug}`} project={project} owned={owned} badgeOrigin={badgeOrigin} />
       <dl className={styles.statusStrip} aria-label={t("Launch details")}>
         <div><dt>{t("Votes")}</dt><dd><ArrowFatUpIcon size={18} weight="fill" aria-hidden /><bdi>{formatNumber(currentProject.votes)}</bdi></dd></div>
         <div data-level={level}><dt>{t("Project level")}</dt><dd><TrophyIcon size={18} weight="fill" aria-hidden />{t(getProjectLevel(currentProject.votes).name)}</dd></div>

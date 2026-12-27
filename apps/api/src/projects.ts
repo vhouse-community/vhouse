@@ -1,7 +1,7 @@
 import { randomBytes } from "node:crypto";
 import {
   BadRequestException, Body, Controller, Delete, ForbiddenException, Get, HttpCode, Inject, NotFoundException, Param,
-  Patch, Post, Query, Req, Res, StreamableFile,
+  Patch, Post, Put, Query, Req, Res, StreamableFile,
 } from "@nestjs/common";
 import type { Prisma } from "./generated/prisma/client";
 import type { Request, Response } from "express";
@@ -9,11 +9,15 @@ import { z } from "zod";
 import { Auth } from "./auth";
 import { Database, isConflict, makerSelect } from "./database";
 import { cookieOptions, newToken, readToken, tokenHash, visitorCookie, visitorDuration } from "./identity";
-import { shiftDay, tehranDay } from "./time";
+import { shiftDay, tehranDay, tehranWeekStart } from "./time";
 import { eventInput, projectInput, projectLocale, projectRepository, read, voteInput, type ProjectLocale } from "./validation";
 import { formatProjectText, planTranslations, translationWrites } from "./project-translations";
 import { queueContent } from "./integrations";
 import { sanitizeUploadedImage } from "./media-validation";
+import { inspectProjectLink } from "./project-link-preview";
+import { projectBadge } from "./project-badge";
+
+const watchInput = z.object({ active: z.boolean() });
 
 export function projectOwnedBy(userId: string): Prisma.ProjectWhereInput {
   return { OR: [{ makerId: userId }, { coOwners: { some: { id: userId } } }] };
@@ -102,20 +106,72 @@ export class ProjectsController {
           posts: { where: { hidden: false, kind: "discussion", OR: [{ topic: null }, { topic: { not: "help" } }] } },
         } },
         posts: { where: { hidden: false, topic: "feedback" }, orderBy: { createdAt: "desc" },
-          select: { id: true, title: true, maker: { select: { handle: true } } } },
+          select: { id: true, title: true, maker: { select: { handle: true } }, testRequest: { select: { openProjectId: true, minutes: true } } } },
       },
       orderBy: { createdAt: "desc" },
     });
     return projects.map((project) => {
       const owners = new Set([project.maker.handle, ...project.coOwners.map(owner => owner.handle)]);
       const request = project.posts.find(post => owners.has(post.maker.handle));
+      const test = project.posts.find(post => post.testRequest?.openProjectId === project.id);
       return {
         ...formatProject(project, requestedLocale(locale)),
         viewCount: project._count.events,
         commentCount: project._count.posts,
         feedback: request && { id: request.id, title: request.title },
+        openTest: test?.testRequest ? { id: test.id, title: test.title, minutes: test.testRequest.minutes } : undefined,
       };
     });
+  }
+
+  @Post("link-preview")
+  @HttpCode(200)
+  async linkPreview(@Body() input: unknown, @Req() request: Request) {
+    await this.auth.require(request);
+    const { url } = read(z.object({ url: z.string().trim().min(1).max(2048) }), input);
+    try { return await inspectProjectLink(url); }
+    catch { throw new BadRequestException("Could not import details. You can fill them in manually."); }
+  }
+
+  @Get(":slug/badge.svg")
+  async badge(@Param("slug") slug: string, @Res({ passthrough: true }) response: Response) {
+    const project = await this.database.project.findUnique({ where: { slug }, select: { id: true } });
+    if (!project) throw new NotFoundException("Project not found.");
+    response.setHeader("Cross-Origin-Resource-Policy", "cross-origin");
+    response.setHeader("Cache-Control", "public, max-age=60, must-revalidate");
+    return new StreamableFile(Buffer.from(projectBadge), { type: "image/svg+xml; charset=utf-8" });
+  }
+
+  @Get(":slug/watch")
+  async watchState(@Param("slug") slug: string, @Req() request: Request) {
+    const user = await this.auth.current(request);
+    const project = await this.database.project.findUnique({ where: { slug },
+      select: { watchers: { where: { userId: user?.id ?? "" }, select: { userId: true } } },
+    });
+    if (!project) throw new NotFoundException("Project not found.");
+    return { signedIn: Boolean(user), active: project.watchers.length > 0 };
+  }
+
+  @Put(":slug/watch")
+  async setWatch(@Param("slug") slug: string, @Body() input: unknown, @Req() request: Request) {
+    const user = await this.auth.require(request);
+    const { active } = read(watchInput, input);
+    try {
+      await this.database.$transaction(async tx => {
+        if (/^postgres/.test(process.env.DATABASE_URL ?? "")) {
+          await tx.$queryRaw`SELECT id FROM "Project" WHERE slug = ${slug} FOR KEY SHARE`;
+        }
+        const project = await tx.project.findUnique({ where: { slug }, select: { id: true } });
+        if (!project) throw new NotFoundException("Project not found.");
+        const key = { userId: user.id, projectId: project.id };
+        if (active) await tx.projectWatch.create({ data: key });
+        else await tx.projectWatch.deleteMany({ where: key });
+      });
+    } catch (error) {
+      // The composite key makes an already-present or concurrent follow a success.
+      if (!active || !isConflict(error)) throw error;
+    }
+    return { active, signedIn: true };
   }
 
   @Get(":slug")
@@ -328,6 +384,81 @@ export class DashboardController {
     @Inject(Database) private readonly database: Database,
     @Inject(Auth) private readonly auth: Auth,
   ) {}
+
+  @Get("watchlist")
+  async watchlist(@Req() request: Request) {
+    const user = await this.auth.require(request);
+    const [projects, settings] = await this.database.$transaction([
+      this.database.projectWatch.findMany({ where: { userId: user.id },
+        select: { project: { select: { slug: true, name: true } } },
+        orderBy: [{ createdAt: "desc" }, { projectId: "asc" }],
+      }),
+      this.database.user.findUniqueOrThrow({ where: { id: user.id }, select: { recapWatchedProjects: true } }),
+    ]);
+    return { projects: projects.map(({ project }) => project), includeInRecap: settings.recapWatchedProjects };
+  }
+
+  @Put("watchlist/recap")
+  async setWatchRecap(@Body() input: unknown, @Req() request: Request) {
+    const user = await this.auth.require(request);
+    const { active } = read(watchInput, input);
+    const updated = await this.database.user.update({ where: { id: user.id },
+      data: { recapWatchedProjects: active }, select: { recapWatchedProjects: true },
+    });
+    return { includeInRecap: updated.recapWatchedProjects };
+  }
+
+  @Get("weekly-recap")
+  async weeklyRecap(@Req() request: Request) {
+    const user = await this.auth.require(request);
+    const endDay = tehranWeekStart();
+    const startDay = shiftDay(endDay, -7);
+    const start = new Date(`${startDay}T00:00:00+03:30`);
+    const end = new Date(`${endDay}T00:00:00+03:30`);
+    const owned = projectOwnedBy(user.id);
+
+    return this.database.$transaction(async tx => {
+      const [projects, traffic, feedback, settings] = await Promise.all([
+        tx.project.findMany({ where: owned, select: { id: true, slug: true, name: true, createdAt: true },
+          orderBy: [{ createdAt: "desc" }, { id: "desc" }] }),
+        tx.event.groupBy({ by: ["projectId", "kind"], where: {
+          project: owned, day: { gte: startDay, lt: endDay },
+        }, _count: { _all: true } }),
+        tx.testResult.findMany({ where: { request: { post: { hidden: false, project: owned } },
+          reply: { createdAt: { gte: start, lt: end } } },
+          select: { helpful: true, reviewed: true, request: { select: { post: { select: { projectId: true } } } } },
+        }),
+        tx.user.findUniqueOrThrow({ where: { id: user.id }, select: { recapWatchedProjects: true } }),
+      ]);
+      const activity = new Map(projects.map(({ id }) => [id, { view: 0, click: 0, helpful: 0, pending: 0 }]));
+      for (const row of traffic) {
+        const counts = activity.get(row.projectId);
+        if (counts) counts[row.kind] = row._count._all;
+      }
+      for (const row of feedback) {
+        const counts = activity.get(row.request.post.projectId ?? "");
+        if (counts) {
+          if (row.helpful) counts.helpful++;
+          if (!row.reviewed) counts.pending++;
+        }
+      }
+
+      const watchedUpdates = settings.recapWatchedProjects ? await tx.post.findMany({
+        where: { hidden: false, kind: "update", createdAt: { gte: start, lt: end },
+          project: { watchers: { some: { userId: user.id } } } },
+        select: { id: true, title: true, project: { select: { slug: true, name: true } } },
+        orderBy: [{ createdAt: "desc" }, { id: "desc" }], take: 12,
+      }) : [];
+
+      return { startDay, lastDay: shiftDay(endDay, -1), includeWatched: settings.recapWatchedProjects, watchedUpdates,
+        projects: projects.map(({ id, slug, name, createdAt }) => {
+          const counts = activity.get(id)!;
+          return { slug, name, views: counts.view, clicks: counts.click, helpful: counts.helpful,
+            pending: counts.pending, coverage: createdAt >= end ? "none" : createdAt > start ? "partial" : "full" };
+        }),
+      };
+    });
+  }
 
   @Get()
   async index(@Req() request: Request) {

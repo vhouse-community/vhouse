@@ -38,6 +38,9 @@ enum EventKind {
 }
 
 model User {
+  watchedProjects ProjectWatch[]
+  recapWatchedProjects Boolean @default(false)
+  testResults TestResult[]
   deploymentRequests DeploymentRequest[]
   deploymentConnections DeploymentConnection[]
   deploymentOAuthStates DeploymentOAuthState[]
@@ -132,6 +135,7 @@ model EmailVerification {
 }
 
 model Project {
+  watchers ProjectWatch[]
   deploymentRequests DeploymentRequest[]
   deploymentTargets DeploymentTarget[]
   id          String    @id @default(cuid())
@@ -257,6 +261,7 @@ model Vote {
 }
 
 model Post {
+  testRequest TestRequest?
   groupId String?
   group CommunityGroup? @relation(fields: [groupId], references: [id], onDelete: SetNull)
   votes PostVote[]
@@ -280,6 +285,7 @@ model Post {
 }
 
 model Reply {
+  testResult TestResult?
   parentId String?
   parent Reply? @relation("replyTree", fields: [parentId], references: [id], onDelete: Cascade)
   children Reply[] @relation("replyTree")
@@ -980,4 +986,40 @@ model DeploymentRequest {
   @@unique([userId, requestKey])
   @@index([status, createdAt])
   @@index([userId, createdAt])
+}
+
+model TestRequest {
+  postId String @id
+  post Post @relation(fields: [postId], references: [id], onDelete: Cascade)
+  openProjectId String? @unique
+  audience String
+  demoUrl String
+  minutes Int
+  target Int
+  results TestResult[]
+}
+
+model TestResult {
+  requestId String
+  testerId String
+  replyId String @unique
+  reviewed Boolean @default(false)
+  helpful Boolean @default(false)
+  request TestRequest @relation(fields: [requestId], references: [postId], onDelete: Cascade)
+  tester User @relation(fields: [testerId], references: [id], onDelete: Cascade)
+  reply Reply @relation(fields: [replyId], references: [id], onDelete: Cascade)
+
+  @@id([requestId, testerId])
+  @@index([testerId])
+}
+
+model ProjectWatch {
+  userId String
+  projectId String
+  createdAt DateTime @default(now())
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@id([userId, projectId])
+  @@index([projectId])
 }

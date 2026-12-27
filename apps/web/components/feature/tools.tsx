@@ -11,10 +11,12 @@ import {
 import Link from "../ui/locale-link";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { api, ApiError } from "../../lib/api";
+import { track } from "../../lib/product-events";
+import { IranReviewDetails } from "./iran-directory";
 import { textDirection } from "../../lib/text-direction";
 import {
-  iranAnswers, iranFields, toolCategories, toolFlags, toolPricing, toolSorts, toolTags, toolsPath,
-  type IranAnswer, type Tool, type ToolCategory, type ToolCompareItem,
+  iranAccessLabels, iranAnswers, iranFields, toolCategories, toolFlags, toolPricing, toolSorts, toolTags, toolsPath,
+  type IranAccessStatus, type IranAnswer, type Tool, type ToolCategory, type ToolCompareItem,
   type ToolCompareResult, type ToolDeal, type ToolFacet, type ToolFeatureRef, type ToolFlag,
   type ToolPricing, type ToolSaveResult, type ToolSort, type ToolSummary, type ToolTag,
   type ToolVoteResult, type ToolsMeta, type ToolsPage, type ToolViewer,
@@ -129,13 +131,13 @@ function FlagBadges({ tool }: { tool: ToolSummary }) {
   );
 }
 
-// Only confirmed "yes" answers appear as badges; unknown and no stay out of the card.
+// Website access uses editorial evidence. Payment and language keep their existing fields.
 function IranBadges({ tool }: { tool: ToolSummary }) {
   const t = useTranslator();
-  const confirmed = iranFields.filter(([field]) => tool[field] === "yes");
-  if (!confirmed.length) return null;
+  const confirmed = iranFields.filter(([field]) => field !== "worksFromIran" && tool[field] === "yes");
   return (
-    <ul className={styles.iranBadges} aria-label={t("Available in Iran")}>
+    <ul className={styles.iranBadges} aria-label={t("Access from Iran")}>
+      <li>{t(iranAccessLabels[tool.iranAccess?.status ?? "unknown"])}</li>
       {confirmed.map(([field, label]) => <li key={field}><Check size={13} aria-hidden />{t(label)}</li>)}
     </ul>
   );
@@ -299,11 +301,12 @@ interface ToolBoardInitial {
   feature?: string;
   pricing?: string;
   flag?: string;
+  iran?: string;
   sort?: ToolSort;
   page?: number;
 }
 
-const emptyFilters = { q: "", category: "", feature: "", pricing: "", flag: "" };
+const emptyFilters = { q: "", category: "", feature: "", pricing: "", flag: "", iran: "" };
 type Filters = typeof emptyFilters;
 
 function directoryHref(filters: Filters, sort: ToolSort, page: number) {
@@ -403,7 +406,7 @@ export function ToolsBoard({ initial = {}, initialData, counts, highlights }: {
   const session = useResource<ToolViewer>("/auth/me");
   const meta = useResource<ToolsMeta>("/tools/meta");
   const start: Filters = {
-    q: initial.q ?? "", category: initial.category ?? "", feature: initial.feature ?? "", pricing: initial.pricing ?? "", flag: initial.flag ?? "",
+    q: initial.q ?? "", category: initial.category ?? "", feature: initial.feature ?? "", pricing: initial.pricing ?? "", flag: initial.flag ?? "", iran: initial.iran ?? "",
   };
   const [draft, setDraft] = useState(start.q);
   const [filters, setFilters] = useState<Filters>(start);
@@ -423,7 +426,7 @@ export function ToolsBoard({ initial = {}, initialData, counts, highlights }: {
   if (resource.data && resource.data !== shown) setShown(resource.data);
   const loading = !resource.data && !resource.error;
   const hasFilters = Object.values(filters).some(Boolean);
-  const activeCount = [filters.category, filters.feature, filters.pricing, filters.flag].filter(Boolean).length;
+  const activeCount = [filters.category, filters.feature, filters.pricing, filters.flag, filters.iran].filter(Boolean).length;
 
   function change(patch: Partial<Filters>) {
     setFilters((current) => ({ ...current, ...patch }));
@@ -516,7 +519,7 @@ export function ToolsBoard({ initial = {}, initialData, counts, highlights }: {
             : <kbd aria-hidden>/</kbd>}
         </form>
         <div className={styles.heroLinks}>
-          <Link href="/tools/advisor"><Sparkles size={15} aria-hidden />{t("Not sure? Ask the tool advisor")}</Link>
+          <Link href="/tools/advisor" onClick={filters.iran ? () => track("iran_directory_action", { method: "advisor", surface: "tools_filter" }) : undefined}><Sparkles size={15} aria-hidden />{t("Not sure? Ask the tool advisor")}</Link>
           <Link href="/tools/new">{t("Submit a tool")}<ArrowUpRight size={14} aria-hidden /></Link>
         </div>
       </header>
@@ -528,6 +531,9 @@ export function ToolsBoard({ initial = {}, initialData, counts, highlights }: {
           <SlidersHorizontal size={16} aria-hidden />{activeCount ? t("Filters ({count})", { count: formatNumber(activeCount) }) : t("Filters")}
         </button>
         <aside id="tool-filters" className={styles.panel} data-open={panelOpen || undefined} aria-label={t("Filters")}>
+          <FilterSelect label={t("Access from Iran")} value={filters.iran}
+            onChange={(iran) => change({ iran })}
+            options={[["", "Any access status"], ...Object.entries(iranAccessLabels)]} />
           {visiblePricing.length > 0 && (
             <fieldset className={styles.choices}>
               <legend>{t("Pricing")}</legend>
@@ -562,6 +568,9 @@ export function ToolsBoard({ initial = {}, initialData, counts, highlights }: {
               {shown && !resource.error && (shown.meta.total === 1 ? t("1 tool") : t("{count} tools", { count: formatNumber(shown.meta.total) }))}
               {filters.category && <button type="button" onClick={() => change({ category: "" })} aria-label={t("Remove filter: {name}", { name: t(categoryName) })}>{t(categoryName)}<X size={13} aria-hidden /></button>}
               {filters.pricing && <button type="button" onClick={() => change({ pricing: "" })} aria-label={t("Remove filter: {name}", { name: t(pricingKey(filters.pricing)) })}>{t(pricingKey(filters.pricing))}<X size={13} aria-hidden /></button>}
+              {filters.iran && <button type="button" onClick={() => change({ iran: "" })}>
+                {t(iranAccessLabels[filters.iran as IranAccessStatus])}<X size={13} aria-hidden />
+              </button>}
               {hasFilters && <button type="button" className={styles.clearAll} onClick={clearFilters}>{t("Clear filters")}</button>}
             </p>
             <FilterSelect label={t("Sort by")} value={sort} onChange={(next) => { setSort(next as ToolSort); setPage(1); }} options={sortOptions} />
@@ -850,8 +859,13 @@ export function ToolDetail({ slug, initialTool }: { slug: string; initialTool: T
 
             <section className={styles.entrySection} aria-labelledby="tool-iran">
               <h2 id="tool-iran">{t("Access from Iran")}</h2>
+              <IranReviewDetails review={entry.iranAccess} />
+              <div className={styles.heroLinks}>
+                <Link href="/tools/iran">{t("Works in Iran")}</Link>
+                <Link href="/tools/advisor" onClick={() => track("iran_directory_action", { method: "advisor", surface: "tool_detail" })}>{t("Ask the tool advisor")}</Link>
+              </div>
               <dl className={styles.facts}>
-                {iranFields.map(([field, label]) => (
+                {iranFields.filter(([field]) => field !== "worksFromIran").map(([field, label]) => (
                   <div key={field}>
                     <dt>{t(label)}</dt>
                     <dd data-answer={entry[field]}>{t(iranAnswers[entry[field]])}</dd>
@@ -911,7 +925,7 @@ export function ToolDetail({ slug, initialTool }: { slug: string; initialTool: T
                 <ul className={styles.projectGrid}>
                   {(entry.projects ?? []).map((project) => (
                     <li key={project.slug}>
-                      <Link href={`/projects/${encodeURIComponent(project.slug)}`}>
+                      <Link href={`/projects/${encodeURIComponent(project.slug)}`} onClick={() => track("iran_directory_action", { method: "project", surface: "tool_detail", project_id: project.slug })}>
                         <strong dir="auto">{project.name}</strong>
                         <span dir="auto">{project.tagline}</span>
                       </Link>
@@ -1045,8 +1059,8 @@ export function ToolCompare({ slugs }: { slugs: string[] }) {
                   })}
                 </tr>
                 <tr>
-                  <th scope="row">{t("Works without VPN")}</th>
-                  {resource.data.items.map((tool) => <td key={tool.slug} data-answer={tool.worksFromIran}>{t(iranAnswers[tool.worksFromIran])}</td>)}
+                  <th scope="row">{t("Access from Iran")}</th>
+                  {resource.data.items.map((tool) => <td key={tool.slug}>{t(iranAccessLabels[tool.iranAccess?.status ?? "unknown"])}</td>)}
                 </tr>
                 <tr>
                   <th scope="row">{t("Accepts Iranian cards or crypto")}</th>
