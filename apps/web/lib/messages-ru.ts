@@ -740,6 +740,7 @@ export const russian: Readonly<Record<string, string>> = {
   "All builders": "Все авторы",
   "All categories": "Все категории",
   "Open tests first": "Сначала проекты с открытым тестированием",
+  "Ready to test": "Готовы к тесту",
   "Open tests in these results: {count}": "Открытых тестов в этих результатах: {count}",
   "All collaboration statuses": "Все статусы сотрудничества",
   "All products": "Все проекты",

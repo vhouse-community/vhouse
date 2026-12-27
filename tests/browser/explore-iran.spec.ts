@@ -16,15 +16,19 @@ test("Explore remembers a guest’s category, priority, and reel", async ({ page
   ] }));
 
   await page.goto("/en/explore");
-  const categories = page.getByRole("group", { name: "Category" });
-  const productivity = categories.getByRole("button", { name: "Productivity" });
+  const category = page.getByRole("combobox", { name: "Category" });
+  async function selectCategory(name: string) {
+    await category.click();
+    await page.getByRole("option", { name, exact: true }).click();
+  }
   const priority = page.getByRole("checkbox", { name: "Open tests first" });
   const feed = page.getByRole("region", { name: "Explore projects" });
   const first = feed.getByRole("article", { name: candidates[0].name, exact: true });
   const second = feed.getByRole("article", { name: candidates[1].name, exact: true });
-  await productivity.focus();
+  await category.focus();
   await page.keyboard.press("Space");
-  await expect(productivity).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("option", { name: "Productivity", exact: true }).click();
+  await expect(category).toContainText("Productivity");
   await expect(first).toBeInViewport();
   await expect(priority).toHaveAccessibleDescription("Open tests in these results: 1");
   await priority.check();
@@ -43,13 +47,13 @@ test("Explore remembers a guest’s category, priority, and reel", async ({ page
     .toBe(candidates[0].slug);
   await page.reload({ waitUntil: "domcontentloaded" });
   await expect(priority).toBeChecked();
-  await expect(productivity).toHaveAttribute("aria-pressed", "true");
+  await expect(category).toContainText("Productivity");
   await expect(first).toBeInViewport();
-  await categories.getByRole("button", { name: "AI", exact: true }).click();
+  await selectCategory("AI");
   await expect(priority).toHaveAccessibleDescription("Open tests in these results: 0");
   await expect(feed.getByRole("article").first()).toBeInViewport();
   await expect(first).toHaveCount(0);
-  await productivity.click();
+  await selectCategory("Productivity");
   await expect(first).toBeInViewport();
 });
 

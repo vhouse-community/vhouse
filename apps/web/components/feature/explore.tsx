@@ -17,6 +17,7 @@ import { compareProjectRank, getProjectLevel } from "../../lib/project-ranking";
 import { LevelModel } from "../ranking/level-model";
 import { categoryLabels, projectKindLabels, projectOwners, projectScreens, stageLabels, type Category, type Project } from "../../lib/types";
 import { LoadingIndicator } from "../ui/loading-indicator";
+import { FilterSelect } from "../ui/select";
 import { useFormats, useLocale, useTranslator } from "../ui/locale-provider";
 import { searchableTagline } from "../../lib/project-languages";
 import { MediaViewer } from "./media-viewer";
@@ -80,6 +81,7 @@ export function Explore() {
   const root = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null);
   const allCategories = useRef<HTMLButtonElement>(null);
+  const mobileCategory = useRef<HTMLDivElement>(null);
   const categoryStrip = useRef<HTMLDivElement>(null);
   const testCountId = useId();
   const [frozen, setFrozen] = useState<number>();
@@ -196,6 +198,11 @@ export function Explore() {
         </div>}
       </header>
       <div className={styles.filters}>
+        <div ref={mobileCategory} className={styles.mobileCategory}>
+          <FilterSelect variant="field" label={t("Category")} value={category}
+            onChange={(value) => changePreferences({ category: value })}
+            options={[["", t("All categories")], ...categories.map((key) => [key, t(categoryLabels[key])] as const)]} />
+        </div>
         <div ref={categoryStrip} className={styles.categories} role="group" aria-label={t("Category")}>
           <button ref={allCategories} type="button" aria-pressed={!category} onClick={() => changePreferences({ category: "" })}>
             <LayoutGrid size={16} aria-hidden />{t("All categories")}
@@ -209,7 +216,8 @@ export function Explore() {
         </div>
         <label className={styles.testPriority}>
           <FlaskConical size={17} aria-hidden />
-          <span>{t("Open tests first")}</span>
+          <span className={styles.testLabel}>{t("Open tests first")}</span>
+          <span className={styles.mobileTestLabel}>{t("Ready to test")}</span>
           <input type="checkbox" checked={priority} aria-label={t("Open tests first")}
             aria-describedby={testCount === undefined ? undefined : testCountId}
             onChange={(event) => changePreferences({ priority: event.target.checked })} />
@@ -227,7 +235,8 @@ export function Explore() {
           {(query || category) && <button type="button" onClick={() => {
             closeSearch();
             changePreferences({ category: "", priority: false });
-            allCategories.current?.focus({ preventScroll: true });
+            const categoryTrigger = mobileCategory.current?.querySelector<HTMLButtonElement>("button");
+            (categoryTrigger?.getClientRects().length ? categoryTrigger : allCategories.current)?.focus({ preventScroll: true });
           }}>{t("Clear filters")}</button>}
         </div>
         : <div ref={feed} key={`${positionKey}:${query}`} className={styles.feed} tabIndex={0} role="region" aria-label={t("Explore projects")}
