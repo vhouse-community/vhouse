@@ -16,15 +16,26 @@ test("Explore remembers a guest’s category, priority, and reel", async ({ page
   ] }));
 
   await page.goto("/en/explore");
-  const category = page.getByRole("combobox", { name: "Category" });
+  const categories = page.getByRole("group", { name: "Category" });
+  const productivity = categories.getByRole("button", { name: "Productivity" });
   const priority = page.getByRole("checkbox", { name: "Open tests first" });
   const feed = page.getByRole("region", { name: "Explore projects" });
   const first = feed.getByRole("article", { name: candidates[0].name, exact: true });
   const second = feed.getByRole("article", { name: candidates[1].name, exact: true });
-  await category.selectOption("productivity");
+  await productivity.focus();
+  await page.keyboard.press("Space");
+  await expect(productivity).toHaveAttribute("aria-pressed", "true");
   await expect(first).toBeInViewport();
+  await expect(priority).toHaveAccessibleDescription("Open tests in these results: 1");
   await priority.check();
-  await expect(second.getByRole("link", { name: /Test this project/ })).toHaveAttribute("href", "/en/community/posts/example-request#test-feedback");
+  const request = second.getByRole("link", { name: /Test this project/ });
+  await expect(request).toHaveAttribute("href", "/en/community/posts/example-request#test-feedback");
+  await expect(request).toContainText("5 min");
+  await expect(request).toBeInViewport();
+  await page.setViewportSize({ width: 320, height: 600 });
+  await expect(request).toBeInViewport({ ratio: 1 });
+  await expect(second.getByRole("link", { name: "Details", exact: true })).toBeInViewport({ ratio: 1 });
+  await page.setViewportSize({ width: 390, height: 844 });
   await feed.focus();
   await page.keyboard.press("ArrowDown");
   await expect(first).toBeInViewport();
@@ -32,12 +43,13 @@ test("Explore remembers a guest’s category, priority, and reel", async ({ page
     .toBe(candidates[0].slug);
   await page.reload({ waitUntil: "domcontentloaded" });
   await expect(priority).toBeChecked();
-  await expect(category).toHaveValue("productivity");
+  await expect(productivity).toHaveAttribute("aria-pressed", "true");
   await expect(first).toBeInViewport();
-  await category.selectOption("ai");
+  await categories.getByRole("button", { name: "AI", exact: true }).click();
+  await expect(priority).toHaveAccessibleDescription("Open tests in these results: 0");
   await expect(feed.getByRole("article").first()).toBeInViewport();
   await expect(first).toHaveCount(0);
-  await category.selectOption("productivity");
+  await productivity.click();
   await expect(first).toBeInViewport();
 });
 

@@ -82,8 +82,7 @@ test("desktop Explore filters projects and resets the reel position", async ({ p
   await context.addCookies([{ name: "vhouse-locale", value: "en", url: baseURL! }]);
   await page.setViewportSize({ width: 1280, height: 800 });
   const { first, projects } = await gallery(page);
-  await page.goto("/en");
-  await page.getByRole("navigation", { name: "Main navigation" }).getByRole("link", { name: "Explore" }).click();
+  await page.goto("/en/explore");
   await expect(page.getByRole("progressbar", { name: "Project level progress" })).toBeVisible();
   await page.getByRole("button", { name: "Next project" }).click();
   await expect(page.getByRole("heading", { name: projects[1].name })).toBeInViewport();
@@ -91,6 +90,10 @@ test("desktop Explore filters projects and resets the reel position", async ({ p
   const search = page.getByRole("searchbox");
   await search.fill("nonexistent-query-123456789");
   await expect(page.getByText("No projects match these filters.")).toBeVisible();
+  await page.getByRole("button", { name: "Clear filters" }).click();
+  await expect(page.getByRole("heading", { name: first.name })).toBeInViewport();
+  await expect(page.getByRole("button", { name: "All categories" })).toBeFocused();
+  await page.getByRole("button", { name: "Search projects" }).click();
   await search.fill(first.name);
   await expect(page.getByRole("heading", { name: first.name })).toBeInViewport();
   await page.getByRole("button", { name: "Clear search" }).click();

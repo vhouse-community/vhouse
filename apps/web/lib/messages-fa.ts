@@ -805,6 +805,8 @@ export const persian: Readonly<Record<string, string>> = {
   "All": "همه",
   "All builders": "همهٔ سازنده‌ها",
   "All categories": "همهٔ دسته‌ها",
+  "Open tests first": "اول پروژه‌های آمادهٔ تست",
+  "Open tests in these results: {count}": "تست‌های باز در این نتایج: {count}",
   "All collaboration statuses": "همهٔ وضعیت‌های همکاری",
   "All products": "همهٔ پروژه‌ها",
   "All projects": "همهٔ پروژه‌ها",

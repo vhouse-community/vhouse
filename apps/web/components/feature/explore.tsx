@@ -3,15 +3,19 @@
 import { discoveryOrder, readSlugs, savedKey, seenKey } from "../../lib/discovery";
 import { ProjectActions } from "./project-actions";
 import { openMenuEvent } from "../../lib/sidebar";
-import { ArrowUpRight, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Hand, Info, Menu, Pause, Play, Search, X } from "lucide-react";
+import {
+  ArrowUpRight, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Clock,
+  Code2, FlaskConical, Hand, Info, LayoutGrid, Menu, MessageSquare, Palette,
+  Pause, Play, Search, Shapes, Sparkles, Workflow, X,
+} from "lucide-react";
 import Image from "next/image";
 import Link from "../ui/locale-link";
 import { useReducedMotion } from "motion/react";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { track } from "../../lib/product-events";
 import { compareProjectRank, getProjectLevel } from "../../lib/project-ranking";
 import { LevelModel } from "../ranking/level-model";
-import { categoryLabels, projectKindLabels, projectOwners, projectScreens, stageLabels, type Project } from "../../lib/types";
+import { categoryLabels, projectKindLabels, projectOwners, projectScreens, stageLabels, type Category, type Project } from "../../lib/types";
 import { LoadingIndicator } from "../ui/loading-indicator";
 import { useFormats, useLocale, useTranslator } from "../ui/locale-provider";
 import { searchableTagline } from "../../lib/project-languages";
@@ -22,6 +26,8 @@ import styles from "./explore.module.css";
 
 const preferencesKey = "vhouse:explore-preferences";
 type Preferences = { category: string; priority: boolean; positions: Record<string, string> };
+const categories = Object.keys(categoryLabels) as Category[];
+const categoryIcons = { dev: Code2, productivity: Workflow, design: Palette, ai: Sparkles, other: Shapes };
 
 function readPreferences(): Preferences {
   const fallback = { category: "", priority: false, positions: {} };
@@ -73,6 +79,9 @@ export function Explore() {
   // Keep the reel at its pre-keyboard height so opening search never reflows the page.
   const root = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null);
+  const allCategories = useRef<HTMLButtonElement>(null);
+  const categoryStrip = useRef<HTMLDivElement>(null);
+  const testCountId = useId();
   const [frozen, setFrozen] = useState<number>();
   const leader = useMemo(() => data?.filter(({ votes }) => votes > 0).sort(compareProjectRank)[0]?.slug, [data]);
   const ordered = useMemo(() => data && discoveryOrder(data, readSlugs(seenKey), readSlugs(savedKey)), [data]);
@@ -87,6 +96,17 @@ export function Explore() {
     ].join(" ")).includes(term)));
     return priority ? matches.sort((a, b) => Number(Boolean(b.openTest)) - Number(Boolean(a.openTest))) : matches;
   }, [ordered, query, preferences, category, priority]);
+  const testCount = projects?.filter((project) => project.openTest).length;
+
+  useLayoutEffect(() => {
+    const strip = categoryStrip.current;
+    const selected = strip?.querySelector('[aria-pressed="true"]');
+    if (!strip || !selected) return;
+    const { left, right } = strip.getBoundingClientRect();
+    const selectedBounds = selected.getBoundingClientRect();
+    const offset = Math.min(0, selectedBounds.left - left - 4) + Math.max(0, selectedBounds.right - right + 4);
+    if (offset) strip.scrollBy({ left: offset, behavior: "instant" });
+  }, [category]);
 
   useLayoutEffect(() => {
     const slug = query || resetSearchPosition.current ? undefined : currentPreferences.current?.positions[positionKey];
@@ -176,19 +196,40 @@ export function Explore() {
         </div>}
       </header>
       <div className={styles.filters}>
-        <label>{t("Category")}
-          <select value={category} onChange={(event) => changePreferences({ category: event.target.value })}>
-            <option value="">{t("All categories")}</option>
-            {Object.entries(categoryLabels).map(([key, label]) => <option key={key} value={key}>{t(label)}</option>)}
-          </select>
-        </label>
-        <label><input type="checkbox" checked={priority} onChange={(event) => changePreferences({ priority: event.target.checked })} />
-          {t("Open tests first")}
+        <div ref={categoryStrip} className={styles.categories} role="group" aria-label={t("Category")}>
+          <button ref={allCategories} type="button" aria-pressed={!category} onClick={() => changePreferences({ category: "" })}>
+            <LayoutGrid size={16} aria-hidden />{t("All categories")}
+          </button>
+          {categories.map((key) => {
+            const Icon = categoryIcons[key];
+            return <button key={key} type="button" aria-pressed={category === key} onClick={() => changePreferences({ category: key })}>
+              <Icon size={16} aria-hidden />{t(categoryLabels[key])}
+            </button>;
+          })}
+        </div>
+        <label className={styles.testPriority}>
+          <FlaskConical size={17} aria-hidden />
+          <span>{t("Open tests first")}</span>
+          <input type="checkbox" checked={priority} aria-label={t("Open tests first")}
+            aria-describedby={testCount === undefined ? undefined : testCountId}
+            onChange={(event) => changePreferences({ priority: event.target.checked })} />
+          {testCount !== undefined && <>
+            <span className={styles.testCount} aria-hidden>{formatNumber(testCount)}</span>
+            <span id={testCountId} className={styles.srOnly}>{t("Open tests in these results: {count}", { count: formatNumber(testCount) })}</span>
+          </>}
         </label>
       </div>
       {error ? <LoadError onRetry={() => retry(attempt + 1)}>{t("Could not load projects.")}</LoadError>
         : !projects ? <LoadingIndicator label={t("Loading projects…")} />
-        : !projects.length ? <p role="status">{t(query || category ? "No projects match these filters." : "No projects yet.")}</p>
+        : !projects.length ? <div className={styles.empty}>
+          <Search size={25} aria-hidden />
+          <p role="status">{t(query || category ? "No projects match these filters." : "No projects yet.")}</p>
+          {(query || category) && <button type="button" onClick={() => {
+            closeSearch();
+            changePreferences({ category: "", priority: false });
+            allCategories.current?.focus({ preventScroll: true });
+          }}>{t("Clear filters")}</button>}
+        </div>
         : <div ref={feed} key={`${positionKey}:${query}`} className={styles.feed} tabIndex={0} role="region" aria-label={t("Explore projects")}
           onPointerDown={() => setHint(false)}
           onScroll={({ currentTarget: el }) => {
@@ -341,11 +382,24 @@ function Reel({ project, active, playing, setPlaying, hint, top, onVote }: {
           </div>
           <Vote surface="explore" project={project} variant="compact" className={styles.vote} onVote={onVote} />
         </div>
-        {project.openTest ? <Link className={styles.request} href={`/community/posts/${project.openTest.id}#test-feedback`}
+        {project.openTest ? <Link className={styles.request} data-kind="test" href={`/community/posts/${project.openTest.id}#test-feedback`}
           onClick={() => track("explore_test_open", { project_id: project.slug })}>
-          {t("Test this project")} · <bdi>{project.openTest.title}</bdi>
+          <span className={styles.requestIcon}><FlaskConical size={19} aria-hidden /></span>
+          <span className={styles.requestCopy}>
+            <strong>{t("Test this project")}</strong>
+            <bdi title={project.openTest.title}>{project.openTest.title}</bdi>
+          </span>
+          <span className={styles.requestTime}><Clock size={13} aria-hidden />{t("{minutes} min", { minutes: formatNumber(project.openTest.minutes) })}</span>
+          <ArrowUpRight size={17} className={styles.requestArrow} aria-hidden />
         </Link> : project.feedback ? <Link className={styles.request} href={`/community/posts/${project.feedback.id}`}
-          onClick={() => track("explore_feedback_open", { project_id: project.slug })}>{t("Feedback")} · <bdi>{project.feedback.title}</bdi></Link>
+          onClick={() => track("explore_feedback_open", { project_id: project.slug })}>
+          <span className={styles.requestIcon}><MessageSquare size={19} aria-hidden /></span>
+          <span className={styles.requestCopy}>
+            <strong>{t("Feedback")}</strong>
+            <bdi title={project.feedback.title}>{project.feedback.title}</bdi>
+          </span>
+          <ArrowUpRight size={17} className={styles.requestArrow} aria-hidden />
+        </Link>
           : <p className={styles.tagline} dir="auto">{project.tagline}</p>}
         {project.description !== project.tagline && <p className={styles.description} dir="auto">{project.description}</p>}
         <div className={styles.level} data-level={tier.level}>
