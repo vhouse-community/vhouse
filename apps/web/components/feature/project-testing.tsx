@@ -143,7 +143,7 @@ export function ProjectTesting({ project, owned, badgeOrigin }: { project: Proje
   if (!owned && !active) return null;
   return <section className={owned ? styles.tools : styles.panel} id="project-testing" aria-label={t("Test this project")}>
     {!owned && <h2>{t("Test this project")}</h2>}
-    {state.error && !saved && <LoadError onRetry={() => setAttempt((value) => value + 1)}>{t("Could not load test requests.")}</LoadError>}
+    {Boolean(state.error) && !saved && <LoadError onRetry={() => setAttempt((value) => value + 1)}>{t("Could not load test requests.")}</LoadError>}
     {active && <div className={styles.actions}>
       <Link className="button primary" href={threadPath(active.id)}><bdi>{active.title}</bdi></Link>
       {owned && <button type="button" className="button" disabled={closing || tool === "editor"} onClick={async () => {
