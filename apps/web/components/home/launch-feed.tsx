@@ -1,7 +1,7 @@
 "use client";
 
 import { useFormats, useLocale, useTranslator } from "../ui/locale-provider";
-import { searchableTagline } from "../../lib/project-languages";
+import { searchableText } from "../../lib/project-languages";
 import { Orbit } from "./orbit";
 import { ArrowDown, ArrowRight, ArrowUpRight, ChevronLeft, ChevronRight, Search, X } from "lucide-react";
 import { FireIcon, FlaskIcon, GitBranchIcon, LightbulbIcon, RocketLaunchIcon, SquaresFourIcon, TrophyIcon, type Icon } from "@phosphor-icons/react";
@@ -29,13 +29,13 @@ const tehranMonth = new Intl.DateTimeFormat("en-US-u-ca-persian", { timeZone: "A
 function matches(project: Project, search: string) {
   if (!search) return true;
   const owners = projectOwners(project).flatMap(({ name, handle }) => [name, `@${handle}`]);
-  return normalizeSearch([project.name, searchableTagline(project), ...owners, ...project.tags].join(" ")).includes(search);
+  return normalizeSearch([searchableText(project), ...owners].join(" ")).includes(search);
 }
 
 export function LaunchFeed() {
   const t = useTranslator();
   const { formatNumber } = useFormats();
-  const tests = useResource<Post[]>("/posts/test-requests");
+  const tests = useResource<Post[]>(`/posts/test-requests?locale=${useLocale()}`);
   const allChip = useRef<HTMLButtonElement>(null);
   const locale = useLocale();
   const [feed, setFeed] = useState<FeedState>({ status: "loading" });

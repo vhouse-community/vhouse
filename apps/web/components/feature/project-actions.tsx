@@ -78,7 +78,7 @@ function ShareLinks({ project, surface }: { project: Project; surface: Surface }
 function Comments({ slug }: { slug: string }) {
   const t = useTranslator();
   const session = useResource<Maker | null>("/auth/me");
-  const posts = useResource<Post[]>("/posts?projectSlug=" + encodeURIComponent(slug));
+  const posts = useResource<Post[]>(`/posts?projectSlug=${encodeURIComponent(slug)}&locale=${useLocale()}`);
   const [added, setAdded] = useState<Post[]>([]);
   const comments = [...added, ...(posts.data ?? []).filter(p => p.kind === "discussion" && p.topic !== "help" && !added.some(a => a.id === p.id))];
   return <>

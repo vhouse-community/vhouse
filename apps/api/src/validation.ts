@@ -125,14 +125,33 @@ const projectText = {
   tagline: text(5, 160, "معرفی کوتاه باید ۵ تا ۱۶۰ نویسه داشته باشد."),
   description: text(10, 4000, "توضیحات باید ۱۰ تا ۴۰۰۰ نویسه داشته باشد."),
 };
-const projectTranslation = z.object(projectText).nullable().optional();
+// Translations run longer than the original, so short fields get more room than projectInput gives them.
+export const projectTranslationFields = {
+  name: text(2, 120, "نام ترجمه‌شده باید ۲ تا ۱۲۰ نویسه داشته باشد."),
+  ...projectText,
+  tag: text(1, 60, "طول هر برچسب ترجمه‌شده باید ۱ تا ۶۰ نویسه باشد."),
+  linkLabel: text(1, 100, "عنوان ترجمه‌شدهٔ لینک باید ۱ تا ۱۰۰ نویسه باشد."),
+  skillName: text(1, 120, "نام ترجمه‌شدهٔ مهارت باید ۱ تا ۱۲۰ نویسه باشد."),
+  skillNotes: text(1, 900, "توضیح ترجمه‌شدهٔ مهارت باید ۱ تا ۹۰۰ نویسه باشد."),
+};
+const projectTranslation = z.object({
+  name: projectTranslationFields.name.nullish(),
+  tagline: projectText.tagline.nullish(),
+  description: projectText.description.nullish(),
+  tags: z.array(projectTranslationFields.tag).max(8).nullish().describe("The project's tags in this language: same number, same order."),
+  links: z.array(z.object({ url: website, label: projectTranslationFields.linkLabel })).max(8).nullish()
+    .describe("{url, label} for each project link that has a label, with the label in this language and the url unchanged."),
+  skills: z.array(z.object({
+    id: aiToolInput.shape.id, name: projectTranslationFields.skillName.optional(), notes: projectTranslationFields.skillNotes.optional(),
+  })).max(12).nullish().describe("{id, name, notes} for each skill in aiStack, with the name and notes in this language and the id unchanged."),
+}).nullable().optional();
 
 export const projectInput = z.object({
   name: text(2, 80, "نام پروژه باید ۲ تا ۸۰ نویسه داشته باشد."),
   ...projectText,
-  language: projectLocale.optional().describe("Language of tagline and description: fa (Persian), en (English) or ru (Russian)."),
+  language: projectLocale.optional().describe("Language of the main tagline and description: fa (Persian), en (English) or ru (Russian)."),
   translations: z.object({ fa: projectTranslation, en: projectTranslation, ru: projectTranslation }).optional().describe(
-    "The same tagline and description in the other V-House languages, keyed by locale. Write natural product copy in each language, not a word-for-word translation, and keep product and technology names unchanged. Visitors see the text for their own language.",
+    "The project's name, tagline, description, tags, link labels and agent skills in the other V-House languages, keyed by locale. Write natural product copy in each language, not a word-for-word translation. Keep technology names and names written in Latin letters unchanged. Visitors see the text for their own language.",
   ),
   category: category.default("other"),
   businessModel: z.enum(["free", "advertising", "affiliate", "transactional", "subscription"]).default("free"),

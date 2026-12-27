@@ -1,6 +1,6 @@
 "use client";
 
-import { useTranslator } from "../ui/locale-provider";
+import { useLocale, useTranslator } from "../ui/locale-provider";
 import { LoadingIndicator } from "../ui/loading-indicator";
 import { useState } from "react";
 import type { Maker, Post } from "../../lib/types";
@@ -11,7 +11,8 @@ import forum from "./forum.module.css";
 export function Thread({ id, initialPost }: { id: string; initialPost: Post | null }) {
   const t = useTranslator();
   const [attempt, setAttempt] = useState(0);
-  const state = useResource<Post>(initialPost ? null : `/posts/${encodeURIComponent(id)}`, attempt);
+  const locale = useLocale();
+  const state = useResource<Post>(initialPost ? null : `/posts/${encodeURIComponent(id)}?locale=${locale}`, attempt);
   const session = useResource<Maker | null>("/auth/me");
   const post = state.data ?? initialPost;
   const parent = (post?.kind === "help" || post?.topic === "help") ? "/community?tab=help" : post?.kind === "update" ? "/community?tab=updates" : "/community";

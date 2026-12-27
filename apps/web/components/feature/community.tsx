@@ -15,7 +15,7 @@ import {
   Search,
   X,
 } from "lucide-react";
-import { useFormats, useTranslator } from "../ui/locale-provider";
+import { useFormats, useLocale, useTranslator } from "../ui/locale-provider";
 import { FilterSelect } from "../ui/select";
 import { PostActions } from "../hub/hub";
 import { PostEditor } from "./forms";
@@ -147,7 +147,8 @@ export function Community({ kind: initialKind, projectSlug }: { kind: Kind; proj
     if (query !== window.location.search) window.history.replaceState(null, "", `${window.location.pathname}${query}${window.location.hash}`);
   }, [kind]);
 
-  const feedPath = `/hub/feed?mode=all&period=all&sort=new${projectSlug ? `&project=${encodeURIComponent(projectSlug)}` : ""}`;
+  const locale = useLocale();
+  const feedPath = `/hub/feed?mode=all&period=all&sort=new&locale=${locale}${projectSlug ? `&project=${encodeURIComponent(projectSlug)}` : ""}`;
   const feedState = useResource<FeedData>(feedPath, attempt);
   // Keep the last successful feed on screen while a refresh runs after publishing.
   const lastFeed = useRef<FeedData | undefined>(undefined);

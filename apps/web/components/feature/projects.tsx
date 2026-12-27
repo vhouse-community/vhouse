@@ -8,7 +8,7 @@ import { ProjectActions } from "./project-actions";
 import { ProjectLinkButton } from "./project-links";
 import { suggestDeployment } from "../../lib/deployment-suggestion";
 import { useFormats, useTranslator, useLocale } from "../ui/locale-provider";
-import { languageName, searchableTagline } from "../../lib/project-languages";
+import { languageName, searchableText } from "../../lib/project-languages";
 import { LoadingIndicator } from "../ui/loading-indicator";
 import Link from "../ui/locale-link";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -54,7 +54,7 @@ export function Projects({ initialQuery, initialStage, initialCategory = "", ini
     const search = normalizeSearch(query);
     return rankedProjects.filter((project) => {
       const ownerNames = projectOwners(project).flatMap(({ name, handle }) => [name, `@${handle}`]);
-      const text = normalizeSearch([project.name, searchableTagline(project), ...ownerNames, ...project.tags].join(" "));
+      const text = normalizeSearch([searchableText(project), ...ownerNames].join(" "));
       return (!category || project.category === category) && (!stage || project.stage === stage) && text.includes(search);
     }).sort(sort === "votes" ? compareProjectRank : sort === "updated"
       ? (a, b) => Date.parse(b.updatedAt ?? b.createdAt) - Date.parse(a.updatedAt ?? a.createdAt)
@@ -157,11 +157,11 @@ export function ProjectDetail({ slug, initialProject, badgeOrigin }: { slug: str
     </a>
     : previewLink || <a className="button primary" href="#comments">{t("Leave a comment")}</a>;
   const original = project.original;
-  const text = (showOriginal && original) || project;
+  const shown = showOriginal && original ? { ...project, ...original } : project;
   const onVote = (result: { votes: number; voted: boolean }) => setVote({ slug, ...result });
 
   return (
-    <Page wide title={project.name} description={<span dir="auto" lang={text.language}>{text.tagline}</span>}
+    <Page wide title={shown.name} description={<span dir="auto" lang={shown.language}>{shown.tagline}</span>}
       beforeHeading={<Back href="/projects">{t("All projects")}</Back>}
       icon={<ProjectIcon project={project} size="lg" />}
       label={<><StageChip stage={project.stage} />{project.stage === "open-source" && <OpenSourceBadge />}</>}
@@ -175,7 +175,7 @@ export function ProjectDetail({ slug, initialProject, badgeOrigin }: { slug: str
         {project.githubUrl && <a className="button" href={project.githubUrl} target="_blank" rel="noopener noreferrer">
           <GithubLogoIcon size={17} weight="bold" aria-hidden /><span dir="ltr">GitHub</span>
         </a>}
-        {project.links?.map((link) => <ProjectLinkButton key={link.url} link={link} />)}
+        {shown.links?.map((link) => <ProjectLinkButton key={link.url} link={link} />)}
         {owned && <Link className="button" href={`/submit?edit=${segment}`}><PencilSimpleIcon size={17} weight="bold" aria-hidden />{t("Edit product")}</Link>}
       </div>}>
       {preview && <p className={styles.previewNote}>{t("Temporary preview until {time} Tehran time", { time: new Date(preview.expiresAt).toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Tehran", hour12: false }) })}</p>}
@@ -205,16 +205,16 @@ export function ProjectDetail({ slug, initialProject, badgeOrigin }: { slug: str
                     : t("Translated from {language}", { language: languageName(original.language, locale) })}</span>
                 <button type="button" onClick={() => setShowOriginal((shown) => !shown)}>{showOriginal ? t("Show translation") : t("Show original")}</button>
               </p>}
-              <p className={styles.longText} lang={text.language} dir={textDirection(text.description)}>{text.description}</p>
+              <p className={styles.longText} lang={shown.language} dir={textDirection(shown.description)}>{shown.description}</p>
             </section>
             <ProjectEstimates project={project} />
-            {project.tags.length > 0 && <section className={styles.projectStack} aria-label={t("Technology stack")}>
+            {shown.tags.length > 0 && <section className={styles.projectStack} aria-label={t("Technology stack")}>
               <h2><Code2 size={18} aria-hidden />{t("Technology stack")}</h2>
-              <Tags tags={project.tags} />
+              <Tags tags={shown.tags} />
             </section>}
-            {!!project.aiStack?.length && <section className={styles.projectStack} aria-label={t("AI setup")}>
+            {!!shown.aiStack?.length && <section className={styles.projectStack} aria-label={t("AI setup")}>
               <h2><Sparkles size={18} aria-hidden />{t("AI setup")}</h2>
-              <ProjectSetup value={project.aiStack} />
+              <ProjectSetup value={shown.aiStack} />
             </section>}
           </div>
           {!hasProjectEstimates(project) && <ProjectDemo project={project} />}
@@ -253,13 +253,15 @@ export function ProjectDetail({ slug, initialProject, badgeOrigin }: { slug: str
 function RelatedProjects({ project }: { project: Project }) {
   const t = useTranslator();
   const { data } = useResource<Project[]>(`/projects?locale=${useLocale()}`);
-  const tags = new Set(project.tags.map(normalizeSearch));
+  // Makers' own tags, because one tag can be translated in two ways.
+  const ownTags = (item: Project) => (item.original ?? item).tags.map(normalizeSearch);
+  const tags = new Set(ownTags(project));
   const similar = (data ?? [])
     .filter((item) => item.slug !== project.slug && Date.parse(item.createdAt) <= Date.now())
     .map((item) => ({
       item,
       score: (item.category === project.category ? 3 : 0)
-        + item.tags.filter((tag) => tags.has(normalizeSearch(tag))).length,
+        + ownTags(item).filter((tag) => tags.has(tag)).length,
     }))
     .filter(({ score }) => score > 0)
     .sort((a, b) => b.score - a.score || compareProjectRank(a.item, b.item))
@@ -295,7 +297,7 @@ function ProjectConversation({ slug, session, owned }: { slug: string; session?:
   const t = useTranslator();
   const segment = encodeURIComponent(slug);
   const returnTo = `/projects/${segment}`;
-  const posts = useResource<Post[]>(`/posts?projectSlug=${segment}`);
+  const posts = useResource<Post[]>(`/posts?projectSlug=${segment}&locale=${useLocale()}`);
   const [published, setPublished] = useState<Post[]>([]);
   const feed = [...published, ...(posts.data ?? []).filter((post) => !published.some((item) => item.id === post.id))];
   const requests = feed.filter((post) => post.kind === "help" || post.topic === "help");

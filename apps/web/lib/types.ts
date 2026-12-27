@@ -78,19 +78,27 @@ export interface ProjectEstimate {
   currency: "USD" | "IRR" | "EUR";
 }
 
+/** Everything a maker writes about a project that visitors read. */
 export interface ProjectText {
+  name: string;
   tagline: string;
   description: string;
+  tags: string[];
+  links?: { url: string; label: string }[];
+  aiStack?: ProjectAiTool[];
 }
+export type SkillText = { id: string; name?: string; notes?: string };
+/** A field is null until the maker or the translator writes it. */
+export type ProjectTranslation = { [Field in Exclude<keyof ProjectText, "aiStack">]?: ProjectText[Field] | null } & { skills?: SkillText[] | null };
 
-/** The API translates tagline and description when a page asks for its locale; otherwise it returns the original with every translation. */
+/** The API translates the text when a page asks for its locale; otherwise it returns the original with every translation. */
 export interface Project extends ProjectText {
-  /** Language of the tagline and description in this response. */
+  /** Language of the text in this response. */
   language?: Locale;
   /** Set when they are a translation. "auto" is machine-written. */
   translatedBy?: "maker" | "auto";
   original?: ProjectText & { language: Locale };
-  translations?: Partial<Record<Locale, ProjectText & { source: "maker" | "auto" }>>;
+  translations?: Partial<Record<Locale, ProjectTranslation>>;
   viewCount?: number;
   commentCount?: number;
   feedback?: { id: string; title: string };
@@ -103,17 +111,13 @@ export interface Project extends ProjectText {
   businessCategory?: string;
   updatedAt?: string;
   slug: string;
-  name: string;
   category: Category;
   kind?: ProjectKind | null;
   stage: Stage;
   website: string;
   repositoryUrl?: string | null;
-  links?: { url: string; label: string }[];
   images?: ProjectImage[];
   githubUrl?: string | null;
-  tags: string[];
-  aiStack?: ProjectAiTool[];
   createdAt: string;
   maker: Maker;
   owners?: Maker[];

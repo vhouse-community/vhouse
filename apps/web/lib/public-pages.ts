@@ -34,8 +34,8 @@ export const getProjectPage = cache(async (slug: string) =>
 export const getMakerPage = cache(async (handle: string) =>
   getPageData<MakerPageData>(`/makers/${encodeURIComponent(handle)}?locale=${await getLocale()}`));
 
-export const getPostPage = cache((id: string) =>
-  getPageData<Post>(`/posts/${encodeURIComponent(id)}`));
+export const getPostPage = cache(async (id: string) =>
+  getPageData<Post>(`/posts/${encodeURIComponent(id)}?locale=${await getLocale()}`));
 
 export const getSetupPage = cache((id: string) =>
   getPageData<Setup>(`/setups/${encodeURIComponent(id)}`));
@@ -50,9 +50,9 @@ export type BlogArticle = {
 export const getBlogArticle = cache((slug: string) =>
   getPageData<BlogArticle>(`/hub/articles/${encodeURIComponent(slug)}`));
 
-export const getToolPage = cache((slug: string) =>
-  getPageData<Tool>(`/tools/${encodeURIComponent(slug)}`));
+export const getToolPage = cache(async (slug: string) =>
+  getPageData<Tool>(`/tools/${encodeURIComponent(slug)}?locale=${await getLocale()}`));
 
 export const getToolsPage = (path: string) => getPageData<ToolsPage>(path);
 
-export const getIranDirectory = () => getPageData<IranDirectory>("/tools/iran");
+export const getIranDirectory = async () => getPageData<IranDirectory>(`/tools/iran?locale=${await getLocale()}`);

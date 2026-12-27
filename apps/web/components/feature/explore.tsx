@@ -19,7 +19,7 @@ import { categoryLabels, projectKindLabels, projectOwners, projectScreens, stage
 import { LoadingIndicator } from "../ui/loading-indicator";
 import { FilterSelect } from "../ui/select";
 import { useFormats, useLocale, useTranslator } from "../ui/locale-provider";
-import { searchableTagline } from "../../lib/project-languages";
+import { searchableText } from "../../lib/project-languages";
 import { MediaViewer } from "./media-viewer";
 import { ProjectIcon } from "./project-icon";
 import { LoadError, MakerAvatar, normalizeSearch, useResource, Vote } from "./shared";
@@ -94,7 +94,7 @@ export function Explore() {
     if (!preferences || !ordered) return undefined;
     const term = normalizeSearch(query);
     const matches = ordered.filter((p) => (!category || p.category === category) && (!term || normalizeSearch([
-      p.name, searchableTagline(p), ...p.tags, ...projectOwners(p).flatMap((owner) => [owner.name, owner.handle]),
+      searchableText(p), ...projectOwners(p).flatMap((owner) => [owner.name, owner.handle]),
     ].join(" ")).includes(term)));
     return priority ? matches.sort((a, b) => Number(Boolean(b.openTest)) - Number(Boolean(a.openTest))) : matches;
   }, [ordered, query, preferences, category, priority]);

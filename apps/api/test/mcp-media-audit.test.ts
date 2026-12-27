@@ -22,7 +22,7 @@ test('fictional project gallery and profile avatar MCP audit',{timeout:120000},a
    const result=await client.callTool({name,arguments:args});const block=(result.content as any[])[0];
    let data; try{data=JSON.parse(block.text)}catch{data=block.text;} return {error:!!result.isError,data};
  }
- const payload={name:'Fictional gallery project',tagline:'Local media fixture',description:'Fictional isolated project with media added after draft creation.',stage:'building',tags:['MCP'],language:'en',translations:{fa:{tagline:'نمونهٔ محلی تصویر',description:'پروژهٔ خیالی که تصویرش بعد از پیش‌نویس اضافه می‌شود.'},ru:{tagline:'Локальный пример с изображениями',description:'Вымышленный проект, изображения добавлены после черновика.'}}};
+ const payload={name:'Fictional gallery project',tagline:'Local media fixture',description:'Fictional isolated project with media added after draft creation.',stage:'building',tags:['MCP'],language:'en',translations:{fa:{name:'پروژهٔ گالری خیالی',tags:['MCP'],tagline:'نمونهٔ محلی تصویر',description:'پروژهٔ خیالی که تصویرش بعد از پیش‌نویس اضافه می‌شود.'},ru:{name:'Вымышленная галерея',tags:['MCP'],tagline:'Локальный пример с изображениями',description:'Вымышленный проект, изображения добавлены после черновика.'}}};
  const draft=await call('prepare_project',{requestKey:'media-audit-1',data:payload});
  assert.equal(draft.error,false);assert.equal(draft.data.imageCount,0);assert.equal(draft.data.screenshotCount,0);assert.equal(draft.data.hasIcon,false);
  const blocked=await request('/agent/drafts/'+draft.data.id+'/confirm','POST',{revision:1},cookie);

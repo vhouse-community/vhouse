@@ -33,8 +33,8 @@ test('MCP member project and community drafts publish only after browser approva
       name, tagline: 'Fictional product in isolated review tests', description: 'A fictional project for verifying the MCP and browser review lifecycle.',
       category: 'dev', businessModel: 'subscription', businessCategory: 'developer-tools', stage: 'building', tags: ['fixture'],
       language: 'en', translations: {
-        fa: { tagline: 'محصول خیالی برای آزمون بازبینی', description: 'پروژه‌ای خیالی برای بررسی روند تأیید.' },
-        ru: { tagline: 'Вымышленный продукт для проверки', description: 'Вымышленный проект для проверки процесса одобрения.' },
+        fa: { name: 'پروژهٔ بازبینی خیالی', tags: ['نمونه'], tagline: 'محصول خیالی برای آزمون بازبینی', description: 'پروژه‌ای خیالی برای بررسی روند تأیید.' },
+        ru: { name: 'Вымышленный проект', tags: ['пример'], tagline: 'Вымышленный продукт для проверки', description: 'Вымышленный проект для проверки процесса одобрения.' },
       },
       website: 'https://example.test/', images: [{ data: image, kind: 'cover' }],
     } });

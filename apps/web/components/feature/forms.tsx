@@ -4,13 +4,13 @@ import { track } from "../../lib/product-events";
 
 import { useLocale, useTranslator } from "../ui/locale-provider";
 import { languageNames, type Locale } from "../../lib/locale";
-import { detectProjectLanguage, languageName, projectLocales } from "../../lib/project-languages";
+import { detectProjectLanguage, projectLocales } from "../../lib/project-languages";
 import Link from "../ui/locale-link";
 import { useRouter } from "../../lib/locale-navigation";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { Fragment, useEffect, useRef, useState, type FormEvent } from "react";
 import { ChevronDown, Code2, FileText, Languages, Lightbulb, Link2, Sparkles, UserRoundPlus, Wallet } from "lucide-react";
 import { api, ApiError } from "../../lib/api";
-import { categoryLabels, projectKindLabels, projectOwners, postTopicLabels, stageLabels, type ProjectAiTool, type Maker, type Post, type PostTopic, type Project, type ProjectText } from "../../lib/types";
+import { categoryLabels, projectKindLabels, projectOwners, postTopicLabels, stageLabels, type ProjectAiTool, type Maker, type Post, type PostTopic, type Project, type ProjectTranslation } from "../../lib/types";
 import { Back, Page, Status, useResource } from "./shared";
 import { ProjectSetupEditor } from "./ai-stack";
 import { FilterSelect } from "../ui/select";
@@ -35,6 +35,29 @@ function errorMessage(error: unknown, fallback: string) {
 
 export type SharedProject = { name?: string; tagline?: string; website?: string };
 
+type TranslationDraft = { name: string; tagline: string; description: string; tags: string; links: Record<string, string>; skills: Record<string, { name: string; notes: string }> };
+
+const translationDraft = (text?: ProjectTranslation): TranslationDraft => ({
+  name: text?.name ?? "", tagline: text?.tagline ?? "", description: text?.description ?? "", tags: text?.tags?.join(", ") ?? "",
+  links: Object.fromEntries((text?.links ?? []).map(({ url, label }) => [url, label])),
+  skills: Object.fromEntries((text?.skills ?? []).map(({ id, name = "", notes = "" }) => [id, { name, notes }])),
+});
+
+/** An empty field is sent as null, which leaves it to the automatic translator. */
+function translationPayload(draft: TranslationDraft, links: { url: string }[], skills: ProjectAiTool[]): ProjectTranslation {
+  const tags = draft.tags.split(/[,،]/).map((tag) => tag.trim()).filter(Boolean);
+  const labels = links.flatMap(({ url }) => draft.links[url]?.trim() ? [{ url, label: draft.links[url].trim() }] : []);
+  const skillTexts = skills.flatMap(({ id }) => {
+    const name = draft.skills[id]?.name.trim(), notes = draft.skills[id]?.notes.trim();
+    return name || notes ? [{ id, ...(name && { name }), ...(notes && { notes }) }] : [];
+  });
+  return {
+    name: draft.name.trim() || null, tagline: draft.tagline.trim() || null, description: draft.description.trim() || null,
+    tags: tags.length ? tags : null, links: labels.length ? labels : null,
+    skills: skillTexts.length ? skillTexts : null,
+  };
+}
+
 function ProjectFields({ project, shared, currentHandle, manageOwners = true }: { project?: Project; shared?: SharedProject; currentHandle: string; manageOwners?: boolean }) {
   const t = useTranslator();
   const router = useRouter();
@@ -58,13 +81,15 @@ function ProjectFields({ project, shared, currentHandle, manageOwners = true }: 
   const [aiStack, setAiStack] = useState<ProjectAiTool[]>(project?.aiStack ?? []);
   const [links, setLinks] = useState(project?.links ?? []);
   const locale = useLocale();
-  const [text, setText] = useState<ProjectText>({ tagline: project?.tagline ?? shared?.tagline ?? "", description: project?.description ?? "" });
-  const [translations, setTranslations] = useState<Partial<Record<Locale, ProjectText>>>(() => project?.translations ?? {});
+  const [text, setText] = useState({ tagline: project?.tagline ?? shared?.tagline ?? "", description: project?.description ?? "" });
+  const [translations, setTranslations] = useState(() => Object.fromEntries(projectLocales.map((item) => [item, translationDraft(project?.translations?.[item])])) as Record<Locale, TranslationDraft>);
   const [languagesOpen, setLanguagesOpen] = useState(false);
   const textChanged = text.tagline !== project?.tagline || text.description !== project?.description;
   const language = (!textChanged && project?.language) || (detectProjectLanguage(text) ?? locale);
   const otherLocales = projectLocales.filter((item) => item !== language);
-  const translated = (item: Locale) => ({ tagline: translations[item]?.tagline ?? "", description: translations[item]?.description ?? "" });
+  const translate = (item: Locale, patch: Partial<TranslationDraft>) => setTranslations((current) => ({ ...current, [item]: { ...current[item], ...patch } }));
+  const labelledLinks = links.filter(({ label }) => label);
+  const skills = aiStack.filter((item) => item.kind === "skill" && item.name.trim());
   const offer = !project?.preview && suggestDeployment({ website, repositoryUrl, kind: project?.kind, stage, tags: technologies, links,
     images });
   const deploy = offer && deployAfterSave;
@@ -99,11 +124,6 @@ function ProjectFields({ project, shared, currentHandle, manageOwners = true }: 
       setFailure(t("Use each month once."));
       return;
     }
-    const partial = otherLocales.find((item) => !translated(item).tagline.trim() !== !translated(item).description.trim());
-    if (partial) {
-      setFailure(t("Enter both the short description and the details in {language}, or leave both empty.", { language: languageName(partial, locale) }));
-      return;
-    }
     if (!project && !started.current) {
       started.current = true;
       track("project_submit_start");
@@ -116,7 +136,7 @@ function ProjectFields({ project, shared, currentHandle, manageOwners = true }: 
         method: project ? "PATCH" : "POST",
         body: JSON.stringify({
           ...payload, language,
-          translations: Object.fromEntries(otherLocales.map((item) => [item, translated(item).tagline.trim() ? translated(item) : null])),
+          translations: Object.fromEntries(otherLocales.map((item) => [item, translationPayload(translations[item], labelledLinks, skills)])),
           stage: deploy ? "building" : stage, coOwnerHandles, category, kind: kind || null,
           businessCategory: project?.businessCategory ?? "software", repositoryUrl: payload.repositoryUrl || null,
           monthlyRevenue: monthlyRevenue == null ? undefined : monthlyRevenue === "" ? null : Number(monthlyRevenue),
@@ -172,14 +192,34 @@ function ProjectFields({ project, shared, currentHandle, manageOwners = true }: 
             <p>{t("Leave these empty and vhouse can translate your text automatically. Text you enter here is never replaced.")}</p>
             {languagesOpen && otherLocales.map((item) => <div key={item} role="group" aria-label={languageNames[item]}>
               <strong lang={item}>{languageNames[item]}</strong>
+              <label>{t("Product name")}
+                <input lang={item} dir="auto" minLength={2} maxLength={120} value={translations[item].name} onChange={(event) => translate(item, { name: event.target.value })} />
+              </label>
               <label>{t("Short description")}
-                <input lang={item} dir="auto" maxLength={160} value={translated(item).tagline}
-                  onChange={(event) => setTranslations({ ...translations, [item]: { ...translated(item), tagline: event.target.value } })} />
+                <input lang={item} dir="auto" minLength={5} maxLength={160} value={translations[item].tagline} onChange={(event) => translate(item, { tagline: event.target.value })} />
               </label>
               <label>{t("About the product")}
-                <textarea lang={item} dir="auto" maxLength={4000} value={translated(item).description}
-                  onChange={(event) => setTranslations({ ...translations, [item]: { ...translated(item), description: event.target.value } })} />
+                <textarea lang={item} dir="auto" minLength={10} maxLength={4000} value={translations[item].description} onChange={(event) => translate(item, { description: event.target.value })} />
               </label>
+              {technologies.length > 0 && <label>{t("Tags")} <small>{t("Separate them with commas, in the same order: {tags}", { tags: technologies.join(locale === "fa" ? "، " : ", ") })}</small>
+                <input lang={item} dir="auto" value={translations[item].tags} onChange={(event) => translate(item, { tags: event.target.value })} />
+              </label>}
+              {labelledLinks.map(({ url, label }) => <label key={url}>{t("Link title: {title}", { title: label })}
+                <input lang={item} dir="auto" maxLength={100} value={translations[item].links[url] ?? ""}
+                  onChange={(event) => translate(item, { links: { ...translations[item].links, [url]: event.target.value } })} />
+              </label>)}
+              {skills.map((skill) => {
+                const draft = translations[item].skills[skill.id] ?? { name: "", notes: "" };
+                const set = (patch: Partial<typeof draft>) => translate(item, { skills: { ...translations[item].skills, [skill.id]: { ...draft, ...patch } } });
+                return <Fragment key={skill.id}>
+                  <label>{t("Skill name: {name}", { name: skill.name })}
+                    <input lang={item} dir="auto" maxLength={120} value={draft.name} onChange={(event) => set({ name: event.target.value })} />
+                  </label>
+                  {"notes" in skill && skill.notes && <label>{t("How {name} was used", { name: skill.name })}
+                    <textarea lang={item} dir="auto" rows={2} maxLength={900} value={draft.notes} onChange={(event) => set({ notes: event.target.value })} />
+                  </label>}
+                </Fragment>;
+              })}
             </div>)}
           </details>
         </fieldset>

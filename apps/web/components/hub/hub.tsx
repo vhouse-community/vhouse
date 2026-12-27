@@ -65,7 +65,7 @@ export function ThreadReplies({id,onReply}:{id:string;onReply?:(parentId:string|
 
 export function HubFeed({mode='all',group,compact=false,kind,projectSlug,compose=true,refresh=0}:{mode?:string;group?:string;compact?:boolean;kind?:'discussion'|'help'|'update';projectSlug?:string;compose?:boolean;refresh?:number}) {
  const t=useTranslator();const [period,setPeriod]=useState('all'),[sort,setSort]=useState('top'),[date,setDate]=useState(''),[version,setVersion]=useState(0),[query,setQuery]=useState('');
- const q=new URLSearchParams({mode,period,sort,...(group?{group}:{}),...(kind?{kind}:{}),...(projectSlug?{project:projectSlug}:{}),...(date?{date}:{}),...(mode==='featured'?{featured:'true'}:{})});
+ const locale=useLocale(),q=new URLSearchParams({mode,period,sort,locale,...(group?{group}:{}),...(kind?{kind}:{}),...(projectSlug?{project:projectSlug}:{}),...(date?{date}:{}),...(mode==='featured'?{featured:'true'}:{})});
  const feed=useResource<FeedData>(`/hub/feed?${q}`,version + refresh);const user=useResource<Member|null>('/hub/me');const [now,setNow]=useState(Date.now());
  useEffect(()=>{const timer=setInterval(()=>setNow(Date.now()),1000);return()=>clearInterval(timer);},[]);
  useEffect(()=>{if(feed.data && window.location.hash.startsWith("#post-"))document.getElementById(window.location.hash.slice(1))?.scrollIntoView({block:"start"});},[feed.data]);

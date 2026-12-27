@@ -11,7 +11,7 @@ import { Database, isConflict, makerSelect } from "./database";
 import { cookieOptions, newToken, readToken, tokenHash, visitorCookie, visitorDuration } from "./identity";
 import { shiftDay, tehranDay, tehranWeekStart } from "./time";
 import { eventInput, projectInput, projectLocale, projectRepository, read, voteInput, type ProjectLocale } from "./validation";
-import { formatProjectText, planTranslations, translationWrites } from "./project-translations";
+import { formatProjectText, mentionSelect, mentionText, planTranslations, stackSkills, translationData, translationSelect, translationWrites, type ProjectLink } from "./project-translations";
 import { queueContent } from "./integrations";
 import { sanitizeUploadedImage } from "./media-validation";
 import { inspectProjectLink } from "./project-link-preview";
@@ -28,7 +28,7 @@ export function projectInclude(userId: string | undefined) {
     maker: { select: makerSelect },
     coOwners: { select: makerSelect, orderBy: { handle: "asc" } },
     images: { select: { id: true, kind: true }, orderBy: [{ position: "asc" }, { id: "asc" }] },
-    translations: { select: { locale: true, tagline: true, description: true, source: true } },
+    translations: { select: translationSelect },
     _count: { select: { votes: true } },
     votes: { where: { userId: userId ?? "" }, select: { userId: true } },
   } satisfies Prisma.ProjectInclude;
@@ -40,7 +40,6 @@ export const requestedLocale = (value: unknown) => projectLocale.safeParse(value
 export function formatProject(project: Prisma.ProjectGetPayload<{ include: ReturnType<typeof projectInclude> }>, locale?: ProjectLocale) {
   return {
     slug: project.slug,
-    name: project.name,
     ...formatProjectText(project, locale),
     businessModel: project.businessModel,
     monthlyRevenue: project.monthlyRevenue,
@@ -54,9 +53,6 @@ export function formatProject(project: Prisma.ProjectGetPayload<{ include: Retur
     website: project.website,
     repositoryUrl: project.repositoryUrl,
     githubUrl: projectRepository(project.repositoryUrl, project.website),
-    links: project.links as { url: string; label: string }[],
-    tags: project.tags as string[],
-    aiStack: project.aiStack,
     images: project.images.map(({ id, kind }) => ({ id, kind, url: `/api/projects/${encodeURIComponent(project.slug)}/images/${id}` })),
     art: project.art,
     createdAt: project.createdAt,
@@ -217,13 +213,13 @@ export class ProjectsController {
     }
     const fields = projectFields(input);
     const coOwners = await this.resolveCoOwners(coOwnerHandles, user.handle);
-    const text = planTranslations(undefined, { ...input, language }, translations);
+    const text = planTranslations(undefined, { ...input, links: input.links ?? [], skills: stackSkills(input.aiStack), language }, translations);
     const project = await this.database.$transaction(async (tx) => {
       const saved = await tx.project.create({
         data: {
           ...fields,
           language: text.language,
-          translations: { create: text.save.map((row) => ({ ...row, source: "maker" })) },
+          translations: { create: text.rows.map(translationData) },
           slug: newSlug(fields.name),
           maker: { connect: { id: user.id } },
           coOwners: { connect: coOwners },
@@ -248,7 +244,7 @@ export class ProjectsController {
     const existing = await this.database.project.findUnique({
       where: { slug },
       select: {
-        id: true, makerId: true, kind: true, tagline: true, description: true, language: true, translations: true, images: { select: { id: true, kind: true } },
+        id: true, makerId: true, kind: true, name: true, tagline: true, description: true, tags: true, links: true, aiStack: true, language: true, translations: true, images: { select: { id: true, kind: true } },
         coOwners: { where: { id: user.id }, select: { id: true } },
       },
     });
@@ -273,7 +269,7 @@ export class ProjectsController {
     for (const [position, image] of (images ?? []).entries()) {
       if (!("id" in image)) create.push({ ...await sanitizeUploadedImage(image), kind: image.kind, position });
     }
-    const text = planTranslations(existing, { ...input, language }, translations);
+    const text = planTranslations(existing, { ...input, links: input.links ?? existing.links as ProjectLink[], skills: stackSkills(input.aiStack ?? existing.aiStack), language }, translations);
     const project = await this.database.project.update({
       where: { id: existing.id, AND: projectOwnedBy(user.id) },
       data: {
@@ -386,16 +382,16 @@ export class DashboardController {
   ) {}
 
   @Get("watchlist")
-  async watchlist(@Req() request: Request) {
+  async watchlist(@Req() request: Request, @Query("locale") locale?: string) {
     const user = await this.auth.require(request);
     const [projects, settings] = await this.database.$transaction([
       this.database.projectWatch.findMany({ where: { userId: user.id },
-        select: { project: { select: { slug: true, name: true } } },
+        select: { project: { select: { ...mentionSelect, slug: true } } },
         orderBy: [{ createdAt: "desc" }, { projectId: "asc" }],
       }),
       this.database.user.findUniqueOrThrow({ where: { id: user.id }, select: { recapWatchedProjects: true } }),
     ]);
-    return { projects: projects.map(({ project }) => project), includeInRecap: settings.recapWatchedProjects };
+    return { projects: projects.map(({ project }) => ({ slug: project.slug, name: mentionText(project, requestedLocale(locale)).name })), includeInRecap: settings.recapWatchedProjects };
   }
 
   @Put("watchlist/recap")
@@ -409,7 +405,7 @@ export class DashboardController {
   }
 
   @Get("weekly-recap")
-  async weeklyRecap(@Req() request: Request) {
+  async weeklyRecap(@Req() request: Request, @Query("locale") locale?: string) {
     const user = await this.auth.require(request);
     const endDay = tehranWeekStart();
     const startDay = shiftDay(endDay, -7);
@@ -446,11 +442,14 @@ export class DashboardController {
       const watchedUpdates = settings.recapWatchedProjects ? await tx.post.findMany({
         where: { hidden: false, kind: "update", createdAt: { gte: start, lt: end },
           project: { watchers: { some: { userId: user.id } } } },
-        select: { id: true, title: true, project: { select: { slug: true, name: true } } },
+        select: { id: true, title: true, project: { select: { ...mentionSelect, slug: true } } },
         orderBy: [{ createdAt: "desc" }, { id: "desc" }], take: 12,
       }) : [];
 
-      return { startDay, lastDay: shiftDay(endDay, -1), includeWatched: settings.recapWatchedProjects, watchedUpdates,
+      return { startDay, lastDay: shiftDay(endDay, -1), includeWatched: settings.recapWatchedProjects,
+        watchedUpdates: watchedUpdates.map(({ project, ...update }) => ({
+          ...update, project: project && { slug: project.slug, name: mentionText(project, requestedLocale(locale)).name },
+        })),
         projects: projects.map(({ id, slug, name, createdAt }) => {
           const counts = activity.get(id)!;
           return { slug, name, views: counts.view, clicks: counts.click, helpful: counts.helpful,

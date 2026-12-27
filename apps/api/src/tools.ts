@@ -6,7 +6,8 @@ import { Auth } from "./auth";
 import { Database, isConflict } from "./database";
 import { Prisma } from "./generated/prisma/client";
 import { RbacService } from "./rbac";
-import { read, voteInput } from "./validation";
+import { mentionSelect, mentionText } from "./project-translations";
+import { projectLocale, read, voteInput, type ProjectLocale } from "./validation";
 import {
   normalizeSearchText,
   popularityScore,
@@ -331,16 +332,16 @@ function stackCatalogIds(value: unknown) {
 }
 
 // Maps each AI catalog id to the projects whose aiStack includes it, newest project first.
-async function projectsByCatalogId(database: Database) {
+async function projectsByCatalogId(database: Database, locale?: ProjectLocale) {
   const projects = await database.project.findMany({
-    select: { slug: true, name: true, tagline: true, aiStack: true },
+    select: { ...mentionSelect, slug: true, aiStack: true },
     orderBy: [{ createdAt: "desc" }, { id: "desc" }],
   });
   const usage = new Map<string, ProjectUse[]>();
   for (const { aiStack, ...project } of projects) {
     for (const catalogId of new Set(stackCatalogIds(aiStack))) {
       const uses = usage.get(catalogId) ?? [];
-      uses.push(project);
+      uses.push({ slug: project.slug, ...mentionText(project, locale) });
       usage.set(catalogId, uses);
     }
   }
@@ -513,14 +514,14 @@ export class ToolsController {
   }
 
   @Get("iran")
-  async iranDirectory() {
+  async iranDirectory(@Query("locale") locale?: string) {
     const [tools, usage] = await Promise.all([
       this.database.tool.findMany({
         where: { status: "approved" },
         select: { name: true, website: true, slug: true, catalogId: true },
         orderBy: [{ popularity: "desc" }, { slug: "asc" }],
       }),
-      projectsByCatalogId(this.database),
+      projectsByCatalogId(this.database, projectLocale.safeParse(locale).data),
     ]);
     const reviewTools = new Map<string, (typeof tools)[number]>();
     for (const tool of tools) {
@@ -835,7 +836,7 @@ export class ToolsController {
   }
 
   @Get(":slug")
-  async one(@Param("slug") rawSlug: string, @Req() request: Request) {
+  async one(@Param("slug") rawSlug: string, @Req() request: Request, @Query("locale") locale?: string) {
     if (!toolSlug.safeParse(rawSlug).success) throw new NotFoundException("Tool not found.");
     const user = await this.auth.current(request);
     const row = await this.database.tool.findUnique({
@@ -878,7 +879,7 @@ export class ToolsController {
       });
       viewCount = updated.viewCount;
     }
-    const usageByCatalog = await projectsByCatalogId(this.database);
+    const usageByCatalog = await projectsByCatalogId(this.database, projectLocale.safeParse(locale).data);
     const usage = tool.catalogId ? (usageByCatalog.get(tool.catalogId) ?? []) : [];
     const formatted = formatTool(tool);
     const alternatives = tool.status === "approved"

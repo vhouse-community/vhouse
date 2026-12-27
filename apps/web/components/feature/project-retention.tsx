@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { api, ApiError } from "../../lib/api";
 import { track } from "../../lib/product-events";
 import Link from "../ui/locale-link";
-import { useFormats, useTranslator } from "../ui/locale-provider";
+import { useFormats, useLocale, useTranslator } from "../ui/locale-provider";
 import { LoadError, Status, useResource } from "./shared";
 import styles from "./project-retention.module.css";
 
@@ -67,7 +67,7 @@ export function ProjectWatchButton({ slug }: { slug: string }) {
 export function ProjectWatchlist({ onChange }: { onChange: () => void }) {
   const t = useTranslator();
   const [attempt, setAttempt] = useState(0);
-  const state = useResource<WatchlistData>("/dashboard/watchlist", attempt);
+  const state = useResource<WatchlistData>(`/dashboard/watchlist?locale=${useLocale()}`, attempt);
   const [saved, setSaved] = useState<WatchlistData>();
   const [pending, setPending] = useState<string>();
   const [failed, setFailed] = useState(false);
@@ -117,7 +117,7 @@ export function WeeklyRecap() {
   const t = useTranslator();
   const { formatDay, formatNumber } = useFormats();
   const [attempt, setAttempt] = useState(0);
-  const state = useResource<RecapData>("/dashboard/weekly-recap", attempt);
+  const state = useResource<RecapData>(`/dashboard/weekly-recap?locale=${useLocale()}`, attempt);
   useEffect(() => {
     if (state.data && location.hash === "#weekly-recap") document.getElementById("weekly-recap")?.scrollIntoView();
   }, [state.data]);

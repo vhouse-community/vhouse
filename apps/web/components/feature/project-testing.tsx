@@ -101,7 +101,7 @@ function TestEditor({ project, post, onSaved }: { project: Pick<Project, "slug" 
 export function ProjectTesting({ project, owned, badgeOrigin }: { project: Project; owned: boolean; badgeOrigin?: string }) {
   const t = useTranslator();
   const [attempt, setAttempt] = useState(0);
-  const state = useResource<Post[]>(`/posts/test-requests?projectSlug=${encodeURIComponent(project.slug)}`, attempt);
+  const state = useResource<Post[]>(`/posts/test-requests?projectSlug=${encodeURIComponent(project.slug)}&locale=${useLocale()}`, attempt);
   const request = state.data?.[0];
   const [saved, setSaved] = useState<Post>();
   const active = saved ? saved.testRequest?.open ? saved : undefined : request;

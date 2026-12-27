@@ -1,20 +1,24 @@
 # Project languages
 
-A project's `tagline` and `description` can exist in every site language: Persian (`fa`), English (`en`) and Russian (`ru`). Names and tags are not translated.
+Every text field a maker writes about a project can exist in every site language: Persian (`fa`), English (`en`) and Russian (`ru`). The fields are `name`, `tagline`, `description`, `tags`, the labels in `links`, and the name and notes of each skill in `aiStack`. Models and agents in the AI stack are product names and are not translated. Build updates, discussions and comments stay in their author's language.
 
-`Project.tagline` and `Project.description` hold the original text, and `Project.language` records its language. `ProjectTranslation` holds the other languages, one row each, with a `source`:
+`Project` holds the original text, and `Project.language` records its language. `ProjectTranslation` holds the other languages, one row each:
 
-- `maker`: written by the owner or their assistant. Nothing replaces it automatically.
-- `auto`: written by the translation worker. It is deleted when the original text changes, then written again.
+- A field is null until someone writes it.
+- `makerFields` lists the fields written by the owner or their assistant. Nothing replaces those automatically.
+- The other fields were written by the translation worker. Each is cleared when its original changes, then written again.
+- `complete` is false while a field the project uses is still missing.
+
+Names written in Latin letters stay as they are. Names in another script are written the way they sound, and ordinary words around them are translated.
 
 ## Who has to supply what
 
-- **Website form:** one language is enough. "Other languages" is an optional, collapsed section.
-- **MCP:** `prepare_project` and `publish_deployment_project` need `language` and a translation for each other language. `prepare_project_update` needs them only when the tagline or description changes. Edits made in the browser review are not held to this rule.
+- **Website form:** one language is enough. "Other languages" is an optional, collapsed section, and each field in it can be left empty.
+- **MCP:** `prepare_project` and `publish_deployment_project` need `language` and every field in each other language: the same number of tags in the same order, `{url, label}` for each link that has a label, and `{id, name, notes}` for each skill. `prepare_project_update` needs only the fields it changes. Edits made in the browser review are not held to this rule.
 
 ## Translation worker
 
-`ProjectTranslationWorker` runs inside the API. Every minute it takes up to five projects that lack a language and has them translated through [OpenRouter](https://openrouter.ai). It covers existing projects, new ones entered by hand and `auto` text dropped after an edit.
+`ProjectTranslationWorker` runs inside the API. Every minute it takes up to five projects with a missing field and has only those fields translated through [OpenRouter](https://openrouter.ai). It covers existing projects, new ones entered by hand and automatic text cleared after an edit.
 
 Set `PROJECT_TRANSLATION_OPENROUTER_KEY` to turn it on. In production that is `production.env`; restart the API afterwards. The API logs whether translation is on or off when it starts. Use an ordinary OpenRouter key with a credit limit of 0, never a management key: a zero limit still allows free models and rejects every paid one.
 
@@ -27,11 +31,13 @@ A failed project is retried after 5 minutes, then at growing intervals up to a d
 To see what is missing in production:
 
 ```sql
-SELECT p.slug, p.language, array_agg(t.locale || ':' || t.source) AS translations
+SELECT p.slug, p.language, array_agg(t.locale || ':' || t.complete) AS translations
 FROM "Project" p LEFT JOIN "ProjectTranslation" t ON t."projectId" = p.id
 GROUP BY p.id ORDER BY p."createdAt" DESC;
 ```
 
 ## API
 
-`GET /projects`, `GET /projects/:slug` and `GET /makers/:handle` accept `?locale=fa|en|ru`. With it, `tagline` and `description` are in that language when a translation exists, along with `translatedBy` and `original`. Without it, or with an unknown value, they return the original text and all `translations`, which is what the edit form uses.
+`GET /projects`, `GET /projects/:slug` and `GET /makers/:handle` accept `?locale=fa|en|ru`. With it, the text is in that language once both the tagline and the description exist in it, along with `translatedBy` and `original`. Without it, or with an unknown value, they return the original text and all `translations`, which is what the edit form uses.
+
+Posts, the community feed, AI tool pages, the watchlist and the weekly recap accept `?locale=` too. It translates the names of the projects they mention.

@@ -25,7 +25,7 @@ import { replaceArticleImageReferences } from "./blog-image-references";
 import { reviewBlogSubmission } from "./blog-review";
 import { articleInput, articlePatchInput } from "./hub";
 import { formatProject, projectInclude } from "./projects";
-import { planTranslations, translationWrites } from "./project-translations";
+import { planTranslations, projectText, translationWrites } from "./project-translations";
 import { PERMISSION_CATALOG, RbacService, normalizePermissions, type UserAccess } from "./rbac";
 import { setupInput } from "./setups";
 import { createTool, findDuplicateTool, toolCategory, toolPatchInput, toolStatus } from "./tools";
@@ -618,13 +618,15 @@ export class AdminService {
   async updateProject(idOrSlug: string, rawInput: unknown) {
     const existing = await this.db.project.findFirst({
       where: { OR: [{ id: idOrSlug }, { slug: idOrSlug }] },
-      select: { id: true, tagline: true, description: true, language: true, translations: true },
+      select: { id: true, name: true, tagline: true, description: true, tags: true, links: true, aiStack: true, language: true, translations: true },
     });
     if (!existing) throw new NotFoundException("پروژه مورد نظر پیدا نشد.");
 
     const { stage: nextStage, ...rest } = read(adminProjectUpdateSchema, rawInput);
+    const current = projectText(existing);
     const text = planTranslations(existing, {
-      tagline: rest.tagline ?? existing.tagline, description: rest.description ?? existing.description,
+      name: rest.name ?? current.name, tagline: rest.tagline ?? current.tagline, description: rest.description ?? current.description,
+      tags: rest.tags ?? current.tags, links: current.links, skills: current.skills,
     });
     const updated = await this.db.project.update({
       where: { id: existing.id },

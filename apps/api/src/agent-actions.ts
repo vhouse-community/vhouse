@@ -6,7 +6,7 @@ import { Auth, AuthController, profileUpdate } from './auth';
 import { Database, makerSelect } from './database';
 import { ProjectsController, projectOwnedBy } from './projects';
 import { newProjectImage, projectInput, read } from './validation';
-import { projectLanguage, detectLanguage, requireEveryLanguage } from './project-translations';
+import { changedFields, detectLanguage, projectLanguage, projectText, requireEveryLanguage, stackSkills, type ProjectLink } from './project-translations';
 import { publicOrigin } from './agent-oauth';
 import { communityActionSchemas, isCommunityAction, validateCommunityTarget, prepareReplyPayload, isGeneralPost, prepareGeneralPostPayload, publishCommunityDraft } from './member-draft-actions';
 import { socialActionSchemas, isSocialAction, prepareSocialPayload, publishSocialDraft } from './member-social-actions';
@@ -125,8 +125,8 @@ export class AgentActions {
     if (kind === 'deployment') await this.deploymentPreflight(userId, payload);
     let storedPayload = payload;
     if (kind === 'project') {
-      const { language, translations } = read(projectInput, payload);
-      requireEveryLanguage(language, translations);
+      const { language, translations, links = [], ...project } = read(projectInput, payload);
+      requireEveryLanguage({ ...project, links, skills: stackSkills(project.aiStack) }, language, translations);
     }
     if (kind === 'reply') storedPayload = await prepareReplyPayload(this.db, payload);
     else if (isGeneralPost(kind)) storedPayload = await prepareGeneralPostPayload(this.db,kind,payload);
@@ -148,10 +148,14 @@ export class AgentActions {
       if (!project) throw new ForbiddenException('Only project owners can prepare this change.');
       if (kind === 'project_update') {
         const patch = (payload as { project: unknown }).project;
-        const { tagline, description, language, translations } = read(projectInput, mergeProjectPatch(project, patch));
-        const textChanged = tagline !== project.tagline || description !== project.description;
-        if (textChanged) requireEveryLanguage(language ?? detectLanguage({ tagline, description }), translations);
-        else if (language && language !== projectLanguage(project)) requireEveryLanguage(language, translations);
+        const { language, translations, links, ...input } = read(projectInput, mergeProjectPatch(project, patch));
+        const next = { ...input, links: links ?? project.links as ProjectLink[], skills: stackSkills(input.aiStack) };
+        const changed = changedFields(projectText(project), next);
+        const current = projectLanguage(project);
+        const target = language ?? (changed.includes('tagline') || changed.includes('description') ? detectLanguage(next) : current);
+        // Moving to another language needs every field again, because the stored translations are in the wrong ones.
+        if (target !== current) requireEveryLanguage(next, target, translations);
+        else if (changed.length) requireEveryLanguage(next, target, translations, changed);
         if (project.makerId !== userId && Object.hasOwn(patch as object, 'coOwnerHandles')) throw new ForbiddenException('Only the primary project owner can change co-owners.');
         storedPayload = { slug, project: patch, _baseProjectUpdatedAt: project.updatedAt.toISOString() };
       }

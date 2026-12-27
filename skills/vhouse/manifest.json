@@ -1,6 +1,6 @@
 {
   "name": "vhouse",
-  "version": "6",
+  "version": "7",
   "skill": "SKILL.md",
   "server": {
     "url": "https://vhouse.org/api/mcp",
@@ -47,7 +47,7 @@
     "skill": "compare manifest version; host-native compatible updates require user opt-in; no silent permission expansion"
   },
   "requires": {
-    "mcpServer": "2.4.0",
+    "mcpServer": "2.5.0",
     "fallback": "Discover legacy tools if server manifest unavailable; no unsupported capabilities."
   },
   "bundle": [
@@ -65,11 +65,11 @@
   "filesSha256": {
     "SKILL.md": "9a24f2e29f93acd2267b12e0ea32ee4eab264e04aa30080c739927c2e3f1ff92",
     "references/installation.md": "47e8d627ba767bafe91185d9b11b94efa65ff49041e78b30ca2fe47260724b57",
-    "references/workflows.md": "6d25b677e6b3fcf623ff76d479875a237846586d07fff78511ace0b04a9e85aa",
+    "references/workflows.md": "841dd61f859d9d661122c36a980dc4d28501de1219d1d92d09eea83891987a08",
     "references/signals.md": "e6ccff468a82fe52b3d217abcb216dbe97ca46697c8b3453531b4dd290ca5789",
     "references/host-notifications.md": "1ef4fe1e6332c0d00af31ad39cf71b1350f943f76f5fa0a4edad8ec1f81fa15a",
-    "references/tools-member.md": "d4e9b84db193b5445a61290805cc48e0d20852ccf036118ab9daaa4655b9d8f1",
-    "references/tools-deployment.md": "8db998f9d54d5c51d50caf651e502aef4b1138bad91c631b3605acac89bfd16e",
-    "references/tools-admin.md": "a36e40ac97f6e952fd2be7701d8dee0206077df80290227758b75849df87404e"
+    "references/tools-member.md": "cf1c9893fb916c11898047b7548b6dd7df863104f940ce063729a6d6db53b396",
+    "references/tools-deployment.md": "f89a5d840115b8072e8e2a324c250f00e09df881f280df504fb5c9a9f068ec22",
+    "references/tools-admin.md": "d66d888e98ac18451b41fb0ec6040ac02b3b61ae5637844c59b2ea55f7a26633"
   }
 }

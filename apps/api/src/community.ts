@@ -6,9 +6,10 @@ import type { Request, Response } from "express";
 import { Auth } from "./auth";
 import { Database, makerSelect } from "./database";
 import { formatProject, projectInclude, projectOwnedBy, requestedLocale } from "./projects";
+import { mentionSelect, mentionText } from "./project-translations";
 import { queuePost } from "./integrations";
 import { notifyReply, recordNotification } from "./notifications";
-import { projectRepository, postInput, postKind, read, replyCursor, replyInput, testRequestInput, testRequestUpdate, testResultInput, testReviewInput } from "./validation";
+import { projectRepository, postInput, postKind, read, replyCursor, replyInput, testRequestInput, testRequestUpdate, testResultInput, testReviewInput, type ProjectLocale } from "./validation";
 
 @Controller("makers")
 export class MakersController {
@@ -59,7 +60,7 @@ export class MakersController {
       include: projectInclude(user?.id),
       orderBy: { createdAt: "desc" },
     });
-    return { ...profile, projects: projects.map((project) => formatProject(project, requestedLocale(locale))), posts: posts.map(formatPost) };
+    return { ...profile, projects: projects.map((project) => formatProject(project, requestedLocale(locale))), posts: posts.map((post) => formatPost(post, requestedLocale(locale))) };
   }
 }
 
@@ -71,7 +72,7 @@ const testRequestSelect = {
 const postInclude = {
   testRequest: { select: testRequestSelect },
   maker: { select: makerSelect },
-  project: { select: { slug: true, name: true, category: true, art: true, stage: true, website: true, repositoryUrl: true, maker: { select: { handle: true } }, coOwners: { select: { handle: true } } } },
+  project: { select: { ...mentionSelect, slug: true, category: true, art: true, stage: true, website: true, repositoryUrl: true, maker: { select: { handle: true } }, coOwners: { select: { handle: true } } } },
   _count: { select: { replies: true } },
 } satisfies Prisma.PostInclude;
 
@@ -84,7 +85,7 @@ const replySelect = {
 
 const replyPageSize = 30;
 
-function formatPost(post: Prisma.PostGetPayload<{ include: typeof postInclude }>) {
+function formatPost(post: Prisma.PostGetPayload<{ include: typeof postInclude }>, locale?: ProjectLocale) {
   return {
     id: post.id,
     kind: post.kind,
@@ -95,7 +96,7 @@ function formatPost(post: Prisma.PostGetPayload<{ include: typeof postInclude }>
     maker: post.maker,
     projectSlug: post.project?.slug,
     project: post.project && {
-      slug: post.project.slug, name: post.project.name, category: post.project.category, art: post.project.art,
+      slug: post.project.slug, name: mentionText(post.project, locale).name, category: post.project.category, art: post.project.art,
       openSource: post.project.stage === "open_source",
       githubUrl: projectRepository(post.project.repositoryUrl, post.project.website),
     },
@@ -116,7 +117,7 @@ export class PostsController {
   ) {}
 
   @Get()
-  async list(@Query("kind") rawKind?: string, @Query("projectSlug") projectSlug?: string) {
+  async list(@Query("kind") rawKind?: string, @Query("projectSlug") projectSlug?: string, @Query("locale") locale?: string) {
     const kind = rawKind === undefined ? undefined : read(postKind, rawKind);
     const posts = await this.database.post.findMany({
       where: {
@@ -127,17 +128,17 @@ export class PostsController {
       include: postInclude,
       orderBy: { createdAt: "desc" },
     });
-    return posts.map(formatPost);
+    return posts.map((post) => formatPost(post, requestedLocale(locale)));
   }
 
   @Get("test-requests")
-  async openTests(@Query("projectSlug") projectSlug?: string) {
+  async openTests(@Query("projectSlug") projectSlug?: string, @Query("locale") locale?: string) {
     const posts = await this.database.post.findMany({
       where: { hidden: false, project: { is: projectSlug ? { slug: projectSlug } : {} },
         testRequest: { is: { openProjectId: { not: null } } } },
       include: postInclude, orderBy: [{ createdAt: "desc" }, { id: "desc" }], take: projectSlug ? 1 : 12,
     });
-    return posts.map(formatPost);
+    return posts.map((post) => formatPost(post, requestedLocale(locale)));
   }
 
   @Get("test-inbox")
@@ -251,10 +252,10 @@ export class PostsController {
   }
 
   @Get(":id")
-  async one(@Param("id") id: string) {
+  async one(@Param("id") id: string, @Query("locale") locale?: string) {
     const post = await this.database.post.findUnique({ where: { id, hidden: false }, include: postInclude });
     if (!post) throw new NotFoundException("این نوشته پیدا نشد.");
-    return formatPost(post);
+    return formatPost(post, requestedLocale(locale));
   }
 
   @Post()

@@ -20,8 +20,8 @@ test('MCP project review distinguishes icon from screenshots and allows icon rem
       description: 'A fictional project for verifying the image approval flow.',
       category: 'dev', businessModel: 'subscription', businessCategory: 'developer-tools',
       language: 'en', translations: {
-        fa: { tagline: 'محصول خیالی برای آزمون بازبینی', description: 'پروژه‌ای خیالی برای بررسی روند تأیید.' },
-        ru: { tagline: 'Вымышленный продукт для проверки', description: 'Вымышленный проект для проверки процесса одобрения.' },
+        fa: { name: 'پروژهٔ بازبینی خیالی', tags: ['نمونه'], tagline: 'محصول خیالی برای آزمون بازبینی', description: 'پروژه‌ای خیالی برای بررسی روند تأیید.' },
+        ru: { name: 'Вымышленный проект', tags: ['пример'], tagline: 'Вымышленный продукт для проверки', description: 'Вымышленный проект для проверки процесса одобрения.' },
       },
       stage: 'building', tags: ['fixture'], images: [{ data: icon.toString('base64'), kind: 'icon' }],
     } });

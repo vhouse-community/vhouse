@@ -34,7 +34,9 @@
     ".next-e2e-4350/types/**/*.ts",
     ".next-e2e-4350/dev/types/**/*.ts",
     ".next-e2e-4310/types/**/*.ts",
-    ".next-e2e-4310/dev/types/**/*.ts"
+    ".next-e2e-4310/dev/types/**/*.ts",
+    ".next-e2e-4320/types/**/*.ts",
+    ".next-e2e-4320/dev/types/**/*.ts"
   ],
   "exclude": [
     "node_modules"

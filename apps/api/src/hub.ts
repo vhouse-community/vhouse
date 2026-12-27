@@ -8,7 +8,8 @@ import { validBlogMarkdown } from './blog-markdown';
 import { articlePathFor, saveArticleBySlug } from './article-writes';
 import { Database, makerSelect } from './database';
 import { RbacService } from './rbac';
-import { read } from './validation';
+import { projectLocale, read } from './validation';
+import { mentionSelect, mentionText } from './project-translations';
 import { tehranDay } from './time';
 import { sessionCookie } from './identity';
 import { deviceBadgeEnabled } from './web-push-config';
@@ -126,8 +127,8 @@ export class HubController {
         { kind: 'update', project: { watchers: { some: { userId: user!.id } } } },
       ] }] } : {}),
       ...(q.mode === 'saved' ? { bookmarks: { some: { userId: user!.id } } } : {}),
-    }, include: { maker: { select: makerSelect }, group: { select: { name: true, slug: true } }, project: { select: { name: true, slug: true } }, _count: { select: { votes: true, replies: true } }, votes: { where: { userId: user?.id ?? '' }, select: { userId: true } }, bookmarks: { where: { userId: user?.id ?? '' }, select: { userId: true } } }, orderBy: board || q.sort === 'top' ? [{ votes: { _count: 'desc' } }, { createdAt: 'desc' }, { id: 'asc' }] : [{ createdAt: 'desc' }, { id: 'asc' }], take: 200 });
-    return { items: posts.map(({ votes, bookmarks, _count, ...post }) => ({ ...post, votes: _count.votes, replyCount: _count.replies, voted: !!votes.length, saved: !!bookmarks.length })), date, closesAt: end, timezone: 'Asia/Tehran' };
+    }, include: { maker: { select: makerSelect }, group: { select: { name: true, slug: true } }, project: { select: { ...mentionSelect, slug: true } }, _count: { select: { votes: true, replies: true } }, votes: { where: { userId: user?.id ?? '' }, select: { userId: true } }, bookmarks: { where: { userId: user?.id ?? '' }, select: { userId: true } } }, orderBy: board || q.sort === 'top' ? [{ votes: { _count: 'desc' } }, { createdAt: 'desc' }, { id: 'asc' }] : [{ createdAt: 'desc' }, { id: 'asc' }], take: 200 });
+    return { items: posts.map(({ votes, bookmarks, _count, project, ...post }) => ({ ...post, project: project && { slug: project.slug, name: mentionText(project, projectLocale.safeParse(q.locale).data).name }, votes: _count.votes, replyCount: _count.replies, voted: !!votes.length, saved: !!bookmarks.length })), date, closesAt: end, timezone: 'Asia/Tehran' };
   }
 
   @Get('posts/:id/state')

@@ -1,7 +1,7 @@
 "use client";
 
 import { useLocale, useTranslator } from "../ui/locale-provider";
-import { searchableTagline } from "../../lib/project-languages";
+import { searchableText } from "../../lib/project-languages";
 import { ArrowUpRight, Box, MessageSquare, Search, UserRound, X } from "lucide-react";
 import Link from "../ui/locale-link";
 import { usePathname } from "../../lib/locale-navigation";
@@ -62,7 +62,7 @@ export function CommandSearch({ onClose, trigger }: {
     const options = { signal: controller.signal };
     Promise.allSettled([
       api<Project[]>(`/projects?locale=${locale}`, options).then((projects) => projects.map((project): Result => ({
-        key: project.slug, kind: "project", title: project.name, details: [searchableTagline(project), ...project.tags].join(" "),
+        key: project.slug, kind: "project", title: project.name, details: searchableText(project),
         href: `/projects/${project.slug}`,
         keywords: projectOwners(project).map(({ name, handle }) => `${name} @${handle}`).join(" "),
       }))),

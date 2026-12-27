@@ -90,10 +90,10 @@ test('prompt requests: no project, exact prompt, agent claims, inline answers, p
   assert.equal(resumed.answers[0].answer, answer.answer);
   assert.equal(resumed.prompt, prompt);
   const projectPayload = { name: 'Fictional feedback board', tagline: 'A feedback board for fictional testers', description: 'Public details only. A fictional application for this isolated deployment test.', category: 'dev', stage: 'building', tags: ['feedback'],
-    language: 'en', translations: { fa: { tagline: 'تابلوی بازخورد برای آزمون‌گرهای خیالی', description: 'فقط اطلاعات عمومی. یک برنامهٔ خیالی برای این آزمون.' }, ru: { tagline: 'Доска отзывов для вымышленных тестировщиков', description: 'Только публичные сведения. Вымышленное приложение для теста.' } } };
+    language: 'en', translations: { fa: { name: 'تابلوی بازخورد خیالی', tags: ['MCP'], tagline: 'تابلوی بازخورد برای آزمون‌گرهای خیالی', description: 'فقط اطلاعات عمومی. یک برنامهٔ خیالی برای این آزمون.' }, ru: { name: 'Вымышленная доска отзывов', tags: ['MCP'], tagline: 'Доска отзывов для вымышленных тестировщиков', description: 'Только публичные сведения. Вымышленное приложение для теста.' } } };
   const untranslated = await invoke('publish_deployment_project', { requestId: id, project: { ...projectPayload, translations: {} } });
   assert.equal(untranslated.error, true);
-  assert.match(JSON.stringify(untranslated.data), /Missing: fa, ru/);
+  assert.match(JSON.stringify(untranslated.data), /Missing: fa \(name, tagline, description, tags\); ru \(name, tagline, description, tags\)/);
   const publication = await invoke('publish_deployment_project', { requestId: id, project: projectPayload });
   assert.equal(publication.error, false, JSON.stringify(publication.data));
   const project = publication.data;
