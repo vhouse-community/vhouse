@@ -1,0 +1,41 @@
+.invite {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 16px;
+  min-inline-size: 0;
+  margin-block-end: 1rem;
+  padding: clamp(14px, 2vw, 20px);
+  border: 1px solid color-mix(in srgb, var(--cyan) 28%, var(--line));
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--cyan) 7%, var(--surface));
+}
+
+.icon {
+  color: var(--cyan);
+  flex: none;
+}
+
+.copy {
+  flex: 100 1 9rem;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+  line-height: 1.5;
+}
+
+.copy p {
+  margin: 3px 0 0;
+  font-size: .92rem;
+  color: var(--muted);
+}
+
+.invite .join {
+  flex: 1 1 auto;
+  border-color: color-mix(in srgb, var(--cyan) 55%, var(--line));
+  color: var(--cyan);
+}
+
+.invite .join:hover {
+  border-color: var(--cyan);
+  background: var(--control-hover);
+}

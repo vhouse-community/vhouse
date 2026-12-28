@@ -1,3 +1,4 @@
+import { telegramInvite } from '../project-invitation';
 import { BadRequestException, ConflictException, ForbiddenException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { z } from 'zod';
 import sharp from 'sharp';
@@ -193,7 +194,7 @@ export class DeploymentRequests {
       const published = await new AgentActions(transactionalDb, this.connections).confirm(userId, draft.id, draft.revision) as { slug?: string };
       const project = await tx.project.findFirstOrThrow({ where: { slug: published.slug!, makerId: userId }, select: { id: true, name: true, slug: true, repositoryUrl: true } });
       await tx.deploymentRequest.update({ where: { id }, data: { projectId: project.id } });
-      return project;
+      return { ...project, telegramInvite };
     }, { timeout: 15000 });
   }
 

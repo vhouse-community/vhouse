@@ -1,3 +1,4 @@
+import { telegramInvite } from './project-invitation';
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { requireScopes, type McpServer } from '@modelcontextprotocol/server';
 import { z } from 'zod';
@@ -251,7 +252,10 @@ export function registerMemberMcpTools(server: McpServer, db: Database, userId: 
   server.registerTool('read_draft_status', { ...readOnly, description: 'Check one of your draft statuses and its public result link, if published. Does not approve or publish a draft.', inputSchema: z.object({ draftId: id }) }, async ({ draftId }) => safe(async () => {
     const row = await db.agentDraft.findFirst({ where: { id: draftId, userId }, select: draftSelect });
     if (!row) throw new NotFoundException('Draft not found.');
-    return formatDraft(row);
+    const draft = formatDraft(row);
+    return draft.kind === 'project' && draft.status === 'published' && draft.resultUrl
+      ? { ...draft, telegramInvite }
+      : draft;
   }));
   if (canReadInbox) server.registerTool('read_my_notifications', { ...readOnly, scopeChallenge: requireScopes('vhouse:inbox'), description: 'Read your own V-House notifications; optionally show only unread items. Reading does not mark anything as read.' + untrusted, inputSchema: pagination.extend({ unreadOnly: z.boolean().default(true) }) }, async args => safe(async () => {
     const locale = await notificationLanguage(db, userId);

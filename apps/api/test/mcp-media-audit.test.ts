@@ -25,6 +25,8 @@ test('fictional project gallery and profile avatar MCP audit',{timeout:120000},a
  const payload={name:'Fictional gallery project',tagline:'Local media fixture',description:'Fictional isolated project with media added after draft creation.',stage:'building',tags:['MCP'],language:'en',translations:{fa:{name:'پروژهٔ گالری خیالی',tags:['MCP'],tagline:'نمونهٔ محلی تصویر',description:'پروژهٔ خیالی که تصویرش بعد از پیش‌نویس اضافه می‌شود.'},ru:{name:'Вымышленная галерея',tags:['MCP'],tagline:'Локальный пример с изображениями',description:'Вымышленный проект, изображения добавлены после черновика.'}}};
  const draft=await call('prepare_project',{requestKey:'media-audit-1',data:payload});
  assert.equal(draft.error,false);assert.equal(draft.data.imageCount,0);assert.equal(draft.data.screenshotCount,0);assert.equal(draft.data.hasIcon,false);
+ assert.match(draft.data.nextStep,/read_draft_status/);
+ assert.equal((await call('read_draft_status',{draftId:draft.data.id})).data.telegramInvite,undefined);
  const blocked=await request('/agent/drafts/'+draft.data.id+'/confirm','POST',{revision:1},cookie);
  assert.equal(blocked.status,400);
  const pending=await (await request('/agent/drafts/'+draft.data.id,'GET',undefined,cookie)).json();
@@ -59,6 +61,9 @@ test('fictional project gallery and profile avatar MCP audit',{timeout:120000},a
  assert.equal(privateDraft.payload.images[0].data,cover.toString('base64'),'raw review draft remains unchanged');
  const applied=await request('/agent/drafts/'+draft.data.id+'/confirm','POST',{revision:2},cookie);
  assert.equal(applied.status,201);
+ const published=await call('read_draft_status',{draftId:draft.data.id});
+ assert.equal(published.data.telegramInvite.url,'https://t.me/vhousegroup');
+ assert.match(published.data.telegramInvite.message,/feedback/);
  const appliedData=await applied.json();
  const slug=appliedData.url.split('/').at(-1);
  const project=(await call('read_my_project',{slug})).data;

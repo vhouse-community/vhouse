@@ -1,3 +1,4 @@
+import { telegramGroupUrl } from "../../lib/community-links";
 import { getTranslator } from "../../lib/locale-server";
 import Link from "../ui/locale-link";
 import { Brand } from "./brand";
@@ -17,7 +18,7 @@ export async function SiteFooter() {
         <div className={styles.actions}>
           <Link className="button primary" href="/submit"><RocketLaunchIcon size={19} weight="fill" aria-hidden />{t("Launch your project")}</Link>
           <Link className="button" href="/community?tab=help"><HandHeartIcon size={19} weight="bold" aria-hidden />{t("Ask for help")}</Link>
-          <a className="button" href="https://t.me/vhousegroup" target="_blank" rel="noopener noreferrer"><TelegramLogoIcon size={19} weight="fill" aria-hidden />Telegram</a>
+          <a className="button" href={telegramGroupUrl} target="_blank" rel="noopener noreferrer"><TelegramLogoIcon size={19} weight="fill" aria-hidden />Telegram</a>
         </div>
       </section>
       <div className="shell footer-inner">

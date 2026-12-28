@@ -3,7 +3,7 @@ import { seedDirectoryTools } from "./tool-fixture";
 
 test.setTimeout(75_000);
 
-test("Explore remembers a guest’s category, priority, and reel", async ({ page }) => {
+test("Explore remembers a guest’s category and reel", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.emulateMedia({ reducedMotion: "reduce" });
   const projects = await (await page.request.get("/api/projects")).json();
@@ -21,7 +21,6 @@ test("Explore remembers a guest’s category, priority, and reel", async ({ page
     await category.click();
     await page.getByRole("option", { name, exact: true }).click();
   }
-  const priority = page.getByRole("checkbox", { name: "Open tests first" });
   const feed = page.getByRole("region", { name: "Explore projects" });
   const first = feed.getByRole("article", { name: candidates[0].name, exact: true });
   const second = feed.getByRole("article", { name: candidates[1].name, exact: true });
@@ -30,8 +29,9 @@ test("Explore remembers a guest’s category, priority, and reel", async ({ page
   await page.getByRole("option", { name: "Productivity", exact: true }).click();
   await expect(category).toContainText("Productivity");
   await expect(first).toBeInViewport();
-  await expect(priority).toHaveAccessibleDescription("Open tests in these results: 1");
-  await priority.check();
+  await expect(page.getByRole("checkbox", { name: "Open tests first" })).toHaveCount(0);
+  await feed.focus();
+  await page.keyboard.press("ArrowDown");
   const request = second.getByRole("link", { name: /Test this project/ });
   await expect(request).toHaveAttribute("href", "/en/community/posts/example-request#test-feedback");
   await expect(request).toContainText("5 min");
@@ -40,21 +40,16 @@ test("Explore remembers a guest’s category, priority, and reel", async ({ page
   await expect(request).toBeInViewport({ ratio: 1 });
   await expect(second.getByRole("link", { name: "Details", exact: true })).toBeInViewport({ ratio: 1 });
   await page.setViewportSize({ width: 390, height: 844 });
-  await feed.focus();
-  await page.keyboard.press("ArrowDown");
-  await expect(first).toBeInViewport();
-  await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem("vhouse:explore-preferences") ?? "{}").positions?.["productivity:true"]))
-    .toBe(candidates[0].slug);
+  await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem("vhouse:explore-preferences") ?? "{}").positions?.["productivity:false"]))
+    .toBe(candidates[1].slug);
   await page.reload({ waitUntil: "domcontentloaded" });
-  await expect(priority).toBeChecked();
   await expect(category).toContainText("Productivity");
-  await expect(first).toBeInViewport();
+  await expect(second).toBeInViewport();
   await selectCategory("AI");
-  await expect(priority).toHaveAccessibleDescription("Open tests in these results: 0");
   await expect(feed.getByRole("article").first()).toBeInViewport();
   await expect(first).toHaveCount(0);
   await selectCategory("Productivity");
-  await expect(first).toBeInViewport();
+  await expect(second).toBeInViewport();
 });
 
 test("the Iran directory links evidence and keeps imported claims unverified", async ({ page }) => {

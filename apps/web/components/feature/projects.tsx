@@ -1,5 +1,6 @@
 "use client";
 
+import { TelegramInvite } from "./telegram-invite";
 import { track } from "../../lib/product-events";
 
 import { ProjectTesting } from "./project-testing";
@@ -179,6 +180,7 @@ export function ProjectDetail({ slug, initialProject, badgeOrigin }: { slug: str
         {owned && <Link className="button" href={`/submit?edit=${segment}`}><PencilSimpleIcon size={17} weight="bold" aria-hidden />{t("Edit product")}</Link>}
       </div>}>
       {preview && <p className={styles.previewNote}>{t("Temporary preview until {time} Tehran time", { time: new Date(preview.expiresAt).toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Tehran", hour12: false }) })}</p>}
+      {owned && <TelegramInvite projectName={shown.name} />}
       <ProjectTesting key={`testing-${slug}`} project={project} owned={owned} badgeOrigin={badgeOrigin} />
       <dl className={styles.statusStrip} aria-label={t("Launch details")}>
         <div><dt>{t("Votes")}</dt><dd><ArrowFatUpIcon size={18} weight="fill" aria-hidden /><bdi>{formatNumber(currentProject.votes)}</bdi></dd></div>

@@ -97,6 +97,7 @@ test('prompt requests: no project, exact prompt, agent claims, inline answers, p
   const publication = await invoke('publish_deployment_project', { requestId: id, project: projectPayload });
   assert.equal(publication.error, false, JSON.stringify(publication.data));
   const project = publication.data;
+  assert.equal(project.telegramInvite.url, 'https://t.me/vhousegroup');
   assert.equal((await invoke('publish_deployment_project', { requestId: id, project: projectPayload })).data.id, project.id);
   assert.equal(await db.project.count({ where: { makerId: owner.id } }), 1);
   assert.equal(await db.projectImage.count({ where: { projectId: project.id } }), 1);

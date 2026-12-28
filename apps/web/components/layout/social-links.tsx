@@ -1,8 +1,9 @@
+import { telegramGroupUrl } from "../../lib/community-links";
 import { ArrowUpRight } from "lucide-react";
 import { SiDiscord, SiGithub, SiTelegram, SiX } from "react-icons/si";
 import styles from "./social-links.module.css";
 
-const telegram = { name: "Telegram", handle: "@vhousegroup", href: "https://t.me/vhousegroup", Icon: SiTelegram } as const;
+const telegram = { name: "Telegram", handle: "@vhousegroup", href: telegramGroupUrl, Icon: SiTelegram } as const;
 const channels = [
   { name: "Discord", handle: "discord.gg/Cts3C2aYX", href: "https://discord.gg/Cts3C2aYX", Icon: SiDiscord },
   { name: "X", handle: "@vhousecommunity", href: "https://x.com/vhousecommunity", Icon: SiX },

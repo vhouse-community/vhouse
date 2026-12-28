@@ -1,5 +1,6 @@
 "use client";
 
+import { TelegramInvite } from "./telegram-invite";
 import { useMcpEndpoint } from './use-mcp-endpoint';
 import { useEffect, useRef, useState, type FormEvent, type ComponentProps } from "react";
 import { Check, Copy, Clock3, Globe2, LockKeyhole, Cloud, Github, Rocket, ArrowUpRight, RefreshCw, Unplug, Terminal } from "lucide-react";
@@ -128,6 +129,7 @@ export function Deployments({ initialProject, connectionResult }: { initialProje
         <a className="button primary" href={item.url} target="_blank" rel="noreferrer">{t(expiry ? "Open preview" : "Open live app")}<ArrowUpRight size={16} aria-hidden /></a>
       </div>;
     })}
+    {!picked && requestedProject && <TelegramInvite projectName={requestedProject.name} />}
     <DeploymentWelcome key={requestedProject?.id} projectId={requestedProject?.id ?? ""} loading={Boolean(initialProject && !data && !error)} projectName={requestedProject?.name ?? ""} repositoryUrl={requestedProject?.repositoryUrl ?? ""} />
     {isApiStatus(error, 401) ? <Status><Link href="/login?next=%2Fdeployments">{t("Sign in to manage deployments.")}</Link></Status> : !data ? error ? <LoadError onRetry={() => setAttempt(v => v + 1)}>{t("Could not load deployments.")}</LoadError> : <LoadingIndicator label={t("Loading deployments…")} /> : <>
       {connectionResult && <Status error={connectionResult !== "connected"}>{t(connectionResult === "connected" ? "Account connected. You can now configure a deployment." : connectionResult === "cancelled" ? "Connection cancelled. Your existing connections are unchanged." : failureName(connectionResult) || "Could not connect the account. Start again from V-House.")}</Status>}

@@ -1,3 +1,4 @@
+import { telegramInvite } from './project-invitation';
 import { BadRequestException, ConflictException, ForbiddenException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import type { Request } from 'express';
 import { z } from 'zod';
@@ -178,7 +179,13 @@ export class AgentActions {
     };
     if (kind !== 'project') return result;
     const { images } = draft.payload as { images?: StoredDraftImage[] };
-    return { ...result, ...imageSummary(images) };
+    return {
+      ...result, ...imageSummary(images),
+      ...(draft.status === 'pending' && draft.expiresAt > new Date()
+        ? { nextStep: 'After the member confirms in the browser, call read_draft_status with this draft ID. Share the published project link and any optional community invitation in their language.' }
+        : {}),
+      ...(draft.status === 'published' ? { telegramInvite } : {}),
+    };
   }
 
   async attachProjectImages(userId: string, { draftId, images }: DraftImageUpload) {

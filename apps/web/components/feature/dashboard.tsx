@@ -1,5 +1,6 @@
 "use client";
 
+import { TelegramInvite } from "./telegram-invite";
 import { useFormats, useTranslator } from "../ui/locale-provider";
 import { LoadingIndicator } from "../ui/loading-indicator";
 import Link from "../ui/locale-link";
@@ -201,6 +202,7 @@ export function Dashboard() {
         </div>
       ) : error ? <LoadError onRetry={() => setAttempt((value) => value + 1)}>{t("Could not load analytics.")}</LoadError> : !data ? <LoadingIndicator label={t("Loading analytics…")} /> : (
         <>
+          <TelegramInvite />
           <WeeklyRecap />
           {data.length ? <><FeedbackInbox /><Analytics projects={data} /></>
             : <Status>{t("You have no projects yet. List your first product.")}</Status>}

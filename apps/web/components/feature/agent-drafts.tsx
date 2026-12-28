@@ -1,4 +1,5 @@
 'use client';
+import { TelegramInvite } from "./telegram-invite";
 import { useEffect, useRef, useState } from 'react';
 import Link from "../ui/locale-link";
 import Image from 'next/image';
@@ -221,13 +222,22 @@ export function ReviewAgentDraft({id}:{id:string}) {
    if (avatar !== undefined) payload.avatar = avatar;
    void act('save', payload);
  }
+ const resultLink = useRef<HTMLAnchorElement>(null);
+ const publishedProject = d?.kind === 'project' && d.status === 'published';
+ useEffect(() => {
+   if (publishedProject && v > 0) resultLink.current?.focus();
+ }, [publishedProject, v]);
  const target=d?.result?.url,link=target?.startsWith('/')&&!target.startsWith('//')&&!target.includes('\\')?target:null;
  return (
-  <Page narrow title={t('Review before confirming')} description={t('Nothing is published or sent until you confirm here.')}>
+  <Page narrow title={t(publishedProject ? 'Project published' : 'Review before confirming')} description={!publishedProject && t('Nothing is published or sent until you confirm here.')}>
    <p><Link href="/mcp/drafts">{t('Review agent drafts')}</Link></p>
    {error&&<Status error>{error}</Status>}
    {state.error ? <DraftError error={state.error} retry={()=>setV(x=>x+1)}/> : !d ? <Status>{t('Loading…')}</Status> : (
     <div className={s.stack}>
+     {publishedProject && <>
+      {link && <Link ref={resultLink} className="button primary" href={link}>{t('View result')}</Link>}
+      <TelegramInvite projectName={typeof d.payload.name === 'string' ? d.payload.name : undefined} />
+     </>}
      <section className={s.panel}>
       <h2>{t(`Agent action: ${d.kind}`)}</h2>
       <p className={s.draftAgent}><Bot size={15} aria-hidden />{t('Prepared by')} <bdi>{d.agentName ?? t('MCP client')}</bdi></p>
@@ -270,7 +280,7 @@ export function ReviewAgentDraft({id}:{id:string}) {
        {edit!==null&&<><label className={s.field}>{t('Draft details (JSON)')}<textarea dir="ltr" value={edit} onChange={e=>setEdit(e.target.value)}/></label><button className="button" disabled={busy} onClick={saveDetails}>{t('Save draft changes')}</button><p>{t('Save your changes, then review the updated draft before confirming.')}</p></>}
       </section>
      ) : <Status>{t(d.status==='pending'?'This draft has expired. Ask your assistant to prepare a new one.':d.status==='published'?'This change has already been applied.':'This draft is closed.')}</Status>}
-     {link&&<Link className="button primary" href={link}>{t('View result')}</Link>}
+     {!publishedProject && link&&<Link className="button primary" href={link}>{t('View result')}</Link>}
     </div>
    )}
   </Page>

@@ -11,7 +11,7 @@ import {
 import Image from "next/image";
 import Link from "../ui/locale-link";
 import { useReducedMotion } from "motion/react";
-import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { track } from "../../lib/product-events";
 import { compareProjectRank, getProjectLevel } from "../../lib/project-ranking";
 import { LevelModel } from "../ranking/level-model";
@@ -26,18 +26,17 @@ import { LoadError, MakerAvatar, normalizeSearch, useResource, Vote } from "./sh
 import styles from "./explore.module.css";
 
 const preferencesKey = "vhouse:explore-preferences";
-type Preferences = { category: string; priority: boolean; positions: Record<string, string> };
+type Preferences = { category: string; positions: Record<string, string> };
 const categories = Object.keys(categoryLabels) as Category[];
 const categoryIcons = { dev: Code2, productivity: Workflow, design: Palette, ai: Sparkles, other: Shapes };
 
 function readPreferences(): Preferences {
-  const fallback = { category: "", priority: false, positions: {} };
+  const fallback = { category: "", positions: {} };
   try {
     const saved = JSON.parse(localStorage.getItem(preferencesKey) ?? "null");
     if (!saved) return fallback;
     return {
       category: typeof saved.category === "string" && Object.hasOwn(categoryLabels, saved.category) ? saved.category : "",
-      priority: saved.priority === true,
       positions: saved.positions && typeof saved.positions === "object" ? saved.positions : {},
     };
   } catch { return fallback; }
@@ -62,9 +61,9 @@ export function Explore() {
     try { localStorage.setItem(preferencesKey, JSON.stringify(next)); } catch { /* Continue without storage. */ }
   }
 
-  function changePreferences(change: Partial<Pick<Preferences, "category" | "priority">>) {
+  function changeCategory(category: string) {
     if (!currentPreferences.current) return;
-    const next = { ...currentPreferences.current, ...change };
+    const next = { ...currentPreferences.current, category };
     remember(next);
     setPreferences(next);
     setHint(false);
@@ -83,22 +82,19 @@ export function Explore() {
   const allCategories = useRef<HTMLButtonElement>(null);
   const mobileCategory = useRef<HTMLDivElement>(null);
   const categoryStrip = useRef<HTMLDivElement>(null);
-  const testCountId = useId();
   const [frozen, setFrozen] = useState<number>();
   const leader = useMemo(() => data?.filter(({ votes }) => votes > 0).sort(compareProjectRank)[0]?.slug, [data]);
   const ordered = useMemo(() => data && discoveryOrder(data, readSlugs(seenKey), readSlugs(savedKey)), [data]);
   const category = preferences?.category ?? "";
-  const priority = preferences?.priority ?? false;
-  const positionKey = `${category}:${priority}`;
+  // Keep the existing storage key for the default discovery order.
+  const positionKey = `${category}:false`;
   const projects = useMemo(() => {
     if (!preferences || !ordered) return undefined;
     const term = normalizeSearch(query);
-    const matches = ordered.filter((p) => (!category || p.category === category) && (!term || normalizeSearch([
+    return ordered.filter((p) => (!category || p.category === category) && (!term || normalizeSearch([
       searchableText(p), ...projectOwners(p).flatMap((owner) => [owner.name, owner.handle]),
     ].join(" ")).includes(term)));
-    return priority ? matches.sort((a, b) => Number(Boolean(b.openTest)) - Number(Boolean(a.openTest))) : matches;
-  }, [ordered, query, preferences, category, priority]);
-  const testCount = projects?.filter((project) => project.openTest).length;
+  }, [ordered, query, preferences, category]);
 
   useLayoutEffect(() => {
     const strip = categoryStrip.current;
@@ -200,32 +196,20 @@ export function Explore() {
       <div className={styles.filters}>
         <div ref={mobileCategory} className={styles.mobileCategory}>
           <FilterSelect variant="field" label={t("Category")} value={category}
-            onChange={(value) => changePreferences({ category: value })}
+            onChange={(value) => changeCategory(value)}
             options={[["", t("All categories")], ...categories.map((key) => [key, t(categoryLabels[key])] as const)]} />
         </div>
         <div ref={categoryStrip} className={styles.categories} role="group" aria-label={t("Category")}>
-          <button ref={allCategories} type="button" aria-pressed={!category} onClick={() => changePreferences({ category: "" })}>
+          <button ref={allCategories} type="button" aria-pressed={!category} onClick={() => changeCategory("")}>
             <LayoutGrid size={16} aria-hidden />{t("All categories")}
           </button>
           {categories.map((key) => {
             const Icon = categoryIcons[key];
-            return <button key={key} type="button" aria-pressed={category === key} onClick={() => changePreferences({ category: key })}>
+            return <button key={key} type="button" aria-pressed={category === key} onClick={() => changeCategory(key)}>
               <Icon size={16} aria-hidden />{t(categoryLabels[key])}
             </button>;
           })}
         </div>
-        <label className={styles.testPriority}>
-          <FlaskConical size={17} aria-hidden />
-          <span className={styles.testLabel}>{t("Open tests first")}</span>
-          <span className={styles.mobileTestLabel}>{t("Ready to test")}</span>
-          <input type="checkbox" checked={priority} aria-label={t("Open tests first")}
-            aria-describedby={testCount === undefined ? undefined : testCountId}
-            onChange={(event) => changePreferences({ priority: event.target.checked })} />
-          {testCount !== undefined && <>
-            <span className={styles.testCount} aria-hidden>{formatNumber(testCount)}</span>
-            <span id={testCountId} className={styles.srOnly}>{t("Open tests in these results: {count}", { count: formatNumber(testCount) })}</span>
-          </>}
-        </label>
       </div>
       {error ? <LoadError onRetry={() => retry(attempt + 1)}>{t("Could not load projects.")}</LoadError>
         : !projects ? <LoadingIndicator label={t("Loading projects…")} />
@@ -234,7 +218,7 @@ export function Explore() {
           <p role="status">{t(query || category ? "No projects match these filters." : "No projects yet.")}</p>
           {(query || category) && <button type="button" onClick={() => {
             closeSearch();
-            changePreferences({ category: "", priority: false });
+            changeCategory("");
             const categoryTrigger = mobileCategory.current?.querySelector<HTMLButtonElement>("button");
             (categoryTrigger?.getClientRects().length ? categoryTrigger : allCategories.current)?.focus({ preventScroll: true });
           }}>{t("Clear filters")}</button>}

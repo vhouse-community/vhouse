@@ -438,59 +438,6 @@
   border-color: color-mix(in srgb, var(--lime) 36%, var(--line));
 }
 
-.testPriority {
-  display: inline-flex;
-  align-items: center;
-  justify-content: start;
-  gap: 8px;
-  flex: none;
-  min-block-size: 44px;
-  margin-inline-end: 4px;
-  padding: 4px 10px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: var(--canvas);
-  font-size: .85rem;
-  font-weight: 650;
-  cursor: pointer;
-}
-
-.testPriority:hover, .testPriority:has(:checked) {
-  border-color: color-mix(in srgb, var(--orange) 44%, var(--line));
-  background: color-mix(in srgb, var(--orange) 8%, var(--surface));
-}
-
-.testPriority > svg { flex: none; color: var(--orange); }
-.testPriority input {
-  order: 1;
-  inline-size: 16px;
-  block-size: 16px;
-  margin: 0;
-  accent-color: var(--lime);
-  cursor: inherit;
-}
-
-.testCount {
-  display: grid;
-  place-items: center;
-  min-inline-size: 22px;
-  min-block-size: 22px;
-  padding-inline: 4px;
-  border-radius: 7px;
-  background: color-mix(in srgb, var(--orange) 12%, var(--surface));
-  color: var(--orange);
-  font-variant-numeric: tabular-nums;
-}
-
-.srOnly {
-  position: absolute;
-  inline-size: 1px;
-  block-size: 1px;
-  overflow: hidden;
-  white-space: nowrap;
-  clip-path: inset(50%);
-}
-
 .explore .request {
   --request-tone: var(--violet);
   display: grid;
@@ -566,7 +513,7 @@
   color: var(--lime);
 }
 
-.mobileCategory, .mobileTestLabel { display: none; }
+.mobileCategory { display: none; }
 
 @media (max-width: 850px) {
   .header {
@@ -575,16 +522,14 @@
   }
 
   .filters {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: 8px;
+    display: block;
     margin: 6px 12px 10px;
     padding: 0;
     border: 0;
     background: transparent;
   }
-  .categories, .testLabel { display: none; }
-  .mobileCategory, .mobileTestLabel { display: block; min-inline-size: 0; }
+  .categories { display: none; }
+  .mobileCategory { display: block; min-inline-size: 0; }
   .mobileCategory [data-slot="select-trigger"] {
     justify-content: space-between;
     inline-size: 100%;
@@ -594,19 +539,6 @@
     border-radius: 12px;
     font-weight: 700;
   }
-  .testPriority {
-    box-sizing: border-box;
-    min-width: 0;
-    min-block-size: 44px;
-    margin: 0;
-    padding: 3px 8px;
-    gap: 5px;
-    border-radius: 12px;
-    background: var(--surface);
-    font-size: .79rem;
-  }
-  .testPriority input { inline-size: 14px; block-size: 14px; }
-  .testCount { min-inline-size: 18px; min-block-size: 18px; }
 }
 
 @media (max-width: 850px) and (orientation: portrait) {
@@ -651,7 +583,6 @@
 
 @media (max-width: 350px) {
   .header { padding-inline: 6px; }
-  .testPriority > svg,
   .requestTime svg { display: none; }
 }
 
