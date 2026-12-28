@@ -60,6 +60,7 @@ services:
       NODE_ENV: development
       DATABASE_URL: postgresql://vhouse:vhouse_local_only@postgres:5432/vhouse_dev
       APP_ORIGIN: http://localhost:${WEB_PORT:-3100}
+      VIBE_START_DATE: ${VIBE_START_DATE:-2026-12-26}
       ADMIN_ORIGIN: http://localhost:${ADMIN_PORT:-3102}
       COOKIE_SECURE: "false"
       RESEND_API_KEY: ${RESEND_API_KEY:-}

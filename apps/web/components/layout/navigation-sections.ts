@@ -11,6 +11,7 @@ export const navigationGroups: { id: string; title: string; items: NavigationIte
   { id: "projects", title: "Projects and builders", items: [
     { href: "/projects", label: "Products", icon: LayoutGrid },
     { href: "/launches/weekly", label: "This week's launches", icon: CalendarDays },
+    { href: "/vibe", label: "Vibe Coding Cup", icon: Trophy },
     { href: "/explore", label: "Explore", icon: Clapperboard },
     { href: "/builders", label: "Builders", icon: Users },
   ] },
@@ -64,7 +65,7 @@ const pick = (...hrefs: string[]) => hrefs.map(href => sections.get(href)!);
 
 /** Quieter sidebar groups. A section left out here is still in the directory under "All sections". */
 export const sidebarGroups: { id: string; title: string; items: NavigationItem[] }[] = [
-  { id: "discover", title: "More to explore", items: pick("/launches/weekly", "/builders", "/blog", "/community?tab=help", "/mcp") },
+  { id: "discover", title: "More to explore", items: pick("/vibe", "/launches/weekly", "/builders", "/blog", "/community?tab=help", "/mcp") },
   { id: "ai", title: "AI directory", items: pick("/tools/advisor", "/tools/benchmarks", "/tools/leaderboard", "/tools/models", "/tools/skills", "/tools/news") },
   { id: "workspace", title: "Your workspace", items: pick("/notifications", "/messages", "/saved", "/following") },
 ];

@@ -1,0 +1,48 @@
+.wrap { container-type:inline-size; margin-block-end:18px; }
+.banner {
+  display:grid;
+  grid-template-columns:clamp(90px,11cqw,136px) minmax(0,1fr) auto auto;
+  align-items:center;
+  gap:clamp(12px,2.4cqw,32px);
+  padding:4px clamp(14px,2cqw,28px);
+  padding-inline-start:8px;
+  color:#fafafa;
+  background:
+    radial-gradient(#bdd77920 1px, transparent 1px) 0 0/14px 14px,
+    radial-gradient(ellipse 32% 240% at var(--origin,8%) 50%, #303f19, transparent),
+    #111510;
+  border:1px solid #495333;
+  border-radius:18px;
+  overflow-wrap:anywhere;
+}
+.banner:dir(rtl) { --origin:92%; }
+.banner:hover, .banner:focus-visible { border-color:#c5e962; }
+.banner > svg { width:100%; filter:drop-shadow(0 0 10px #d5fa6230); }
+.info, .clock { display:grid; gap:3px; }
+.info { font-size:.96rem; line-height:1.55; color:#e7ebdf; }
+.info strong { font-size:1.35rem; line-height:1.35; color:#d5fa62; font-weight:800; }
+.clock { font-size:.8rem; color:#d2d7cd; }
+.clock [role=timer] { display:flex; gap:12px; color:#d5fa62; }
+.clock [role=timer] span { display:flex; align-items:baseline; gap:3px; }
+.clock b { font:600 1.17rem/1.3 var(--mono),var(--body-font); font-variant-numeric:tabular-nums; color:#fff; }
+.cta { display:flex; justify-content:center; align-items:center; gap:8px; padding:9px 16px; min-height:44px; font-size:.95rem; font-weight:700; color:#12160d; background:#d5fa62; border-radius:9px; }
+.cta:dir(rtl) svg { transform:scaleX(-1); }
+.banner:hover .cta { background:#e5ff9b; }
+@container (max-width:780px) {
+  .banner { grid-template-columns:minmax(0,1fr) auto; gap:12px; padding:14px 18px; }
+  .banner > svg { grid-area:1/2; width:94px; justify-self:end; }
+  .info { grid-area:1/1; }
+  .clock [role=timer] { flex-wrap:wrap; gap:4px 9px; }
+}
+@container (max-width:470px) {
+  .banner { padding:12px; gap:10px 6px; grid-template-columns:minmax(0,1fr) 104px; }
+  .banner > svg { width:84px; }
+  .info { font-size:.84rem; }
+  .info strong { font-size:1.12rem; }
+  .clock { font-size:.73rem; }
+  .clock [role=timer] { gap:3px 6px; }
+  .clock [role=timer] span { flex-direction:column; align-items:center; gap:0; }
+  .clock b { font-size:1rem; }
+  .cta { font-size:.82rem; padding:6px 3px; gap:3px; }
+  .cta svg { flex:none; }
+}

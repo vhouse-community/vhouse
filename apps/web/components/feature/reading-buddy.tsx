@@ -28,7 +28,7 @@ function area() {
 export function ReadingBuddy() {
   // The floating launcher would obscure the benchmark axes and values.
   const path = usePathname();
-  return path === "/tools/benchmarks" ? null : <Buddy />;
+  return path === "/tools/benchmarks" || path === "/vibe" ? null : <Buddy />;
 }
 
 function Buddy() {

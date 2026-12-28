@@ -38,6 +38,8 @@ enum EventKind {
 }
 
 model User {
+  vibeEntries VibeEntry[]
+  vibeVotes VibeVote[]
   watchedProjects ProjectWatch[]
   recapWatchedProjects Boolean @default(false)
   testResults TestResult[]
@@ -135,6 +137,7 @@ model EmailVerification {
 }
 
 model Project {
+  vibeEntries VibeEntry[]
   watchers ProjectWatch[]
   deploymentRequests DeploymentRequest[]
   deploymentTargets DeploymentTarget[]
@@ -1034,4 +1037,29 @@ model ProjectWatch {
 
   @@id([userId, projectId])
   @@index([projectId])
+}
+
+model VibeEntry {
+  id         String     @id @default(cuid())
+  round      String
+  projectId  String
+  ownerId    String
+  enteredAt  DateTime   @default(now())
+  project    Project    @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  owner      User       @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  votes      VibeVote[]
+
+  @@unique([round, ownerId])
+  @@unique([round, projectId])
+}
+
+model VibeVote {
+  entryId    String
+  userId     String
+  createdAt  DateTime  @default(now())
+  entry      VibeEntry @relation(fields: [entryId], references: [id], onDelete: Cascade)
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([entryId, userId])
+  @@index([userId])
 }

@@ -1,3 +1,4 @@
+import { VibeController } from "./vibe";
 import { ContentCoverController } from "./content-covers";
 import { DeploymentsController } from "./deployments/controller";
 import { DeploymentRequests } from "./deployments/requests";
@@ -53,6 +54,7 @@ class HealthController {
 
 @Module({
   controllers: [
+    VibeController,
     BlogDraftsController, BlogImageReadController, BlogImageUploadController,
     DeploymentsController, AdminController, ContentCoverController, IntegrationsController, McpController, HubController, WebPushController, AuthController, SocialAuthController, DashboardController, ProjectsController, MakersController, PostsController, SetupsController, AiDirectoryController, ToolsController, CatalogController, HealthController,
   ],

@@ -1,4 +1,9 @@
 export const russian: Readonly<Record<string, string>> = {
+  "Vibe Coding Cup": "Кубок вайбкодинга",
+  "Top 3 makers win $20 cash each · $60 total": "Три победителя получат по 20 $ · Призовой фонд 60 $",
+  "Starts in": "До начала",
+  "Ends in": "До конца",
+  "View cup": "К турниру",
   "Start from a website": "Начать с адреса сайта",
   "Website to import": "Адрес сайта для импорта",
   "Reading website…": "Читаем сайт…",

@@ -58,7 +58,7 @@ function translationPayload(draft: TranslationDraft, links: { url: string }[], s
   };
 }
 
-function ProjectFields({ project, shared, currentHandle, manageOwners = true }: { project?: Project; shared?: SharedProject; currentHandle: string; manageOwners?: boolean }) {
+function ProjectFields({ cup, project, shared, currentHandle, manageOwners = true }: { cup?: boolean; project?: Project; shared?: SharedProject; currentHandle: string; manageOwners?: boolean }) {
   const t = useTranslator();
   const router = useRouter();
   const [pending, setPending] = useState(false);
@@ -90,7 +90,7 @@ function ProjectFields({ project, shared, currentHandle, manageOwners = true }: 
   const translate = (item: Locale, patch: Partial<TranslationDraft>) => setTranslations((current) => ({ ...current, [item]: { ...current[item], ...patch } }));
   const labelledLinks = links.filter(({ label }) => label);
   const skills = aiStack.filter((item) => item.kind === "skill" && item.name.trim());
-  const offer = !project?.preview && suggestDeployment({ website, repositoryUrl, kind: project?.kind, stage, tags: technologies, links,
+  const offer = !cup && !project?.preview && suggestDeployment({ website, repositoryUrl, kind: project?.kind, stage, tags: technologies, links,
     images });
   const deploy = offer && deployAfterSave;
   const needsWebsite = !deploy && stage !== "idea" && stage !== "building";
@@ -151,7 +151,7 @@ function ProjectFields({ project, shared, currentHandle, manageOwners = true }: 
         track("project_submit_complete");
         track("project_publish", { project_id: saved.slug });
       }
-      router.push(deploy ? `/deployments?project=${encodeURIComponent(saved.slug)}` : `/projects/${encodeURIComponent(saved.slug)}`);
+      router.push(cup ? `/vibe?project=${encodeURIComponent(saved.slug)}` : deploy ? `/deployments?project=${encodeURIComponent(saved.slug)}` : `/projects/${encodeURIComponent(saved.slug)}`);
     } catch (error) {
       setFailure(errorMessage(error, t("Could not save the project. Check your details and try again.")));
     } finally {
@@ -289,11 +289,12 @@ function EditProject({ slug, maker }: { slug: string; maker: Maker }) {
   return <ProjectFields key={slug} project={project.data} currentHandle={maker.handle} manageOwners={project.data.maker.handle === maker.handle} />;
 }
 
-export function Submit({ edit, shared }: { edit: string; shared?: SharedProject }) {
+export function Submit({ cup, edit, shared }: { cup?: boolean; edit: string; shared?: SharedProject }) {
   const t = useTranslator();
   const router = useRouter();
   const session = useResource<Maker | null>("/auth/me");
   const share = new URLSearchParams();
+  if (cup) share.set("cup", "vibe");
   if (shared?.name) share.set("title", shared.name);
   if (shared?.tagline) share.set("text", shared.tagline);
   if (shared?.website) share.set("url", shared.website);
@@ -307,8 +308,9 @@ export function Submit({ edit, shared }: { edit: string; shared?: SharedProject 
 
   return (
     <Page wide agentTask={edit ? "project_update" : "project"} title={edit ? t("Edit product") : t("List a product")} description={edit ? undefined : t("Share an idea, show what you are building, or launch a product.")}>
+      {cup && !edit && <p>{t("After publishing, confirm your entry in the Vibe Coding Cup.")}</p>}
       {edit && <Back href="/profile">{t("Back to profile")}</Back>}
-      {session.error ? <Status error>{t("Could not load your account. Refresh the page.")}</Status> : session.data === null && !edit ? <section><p>{t("Sign in to list a product. You will come back to this page.")}</p><Link className="button primary" href={loginHref}>{t("Sign in to continue")}</Link></section> : session.data === undefined || session.data === null ? <Status>{t("Checking your account…")}</Status> : edit ? <EditProject slug={edit} maker={session.data} /> : <ProjectFields shared={shared} currentHandle={session.data.handle} />}
+      {session.error ? <Status error>{t("Could not load your account. Refresh the page.")}</Status> : session.data === null && !edit ? <section><p>{t("Sign in to list a product. You will come back to this page.")}</p><Link className="button primary" href={loginHref}>{t("Sign in to continue")}</Link></section> : session.data === undefined || session.data === null ? <Status>{t("Checking your account…")}</Status> : edit ? <EditProject slug={edit} maker={session.data} /> : <ProjectFields cup={cup} shared={shared} currentHandle={session.data.handle} />}
     </Page>
   );
 }

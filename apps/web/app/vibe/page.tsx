@@ -1,0 +1,26 @@
+import type { Metadata } from "next";
+import { siteUrl } from "../../lib/site";
+import { VibeCup } from "../../components/feature/vibe-cup";
+
+import { getTranslator } from "../../lib/locale-server";
+
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslator();
+  const title = t("Vibe Coding Cup");
+  const description = t("Enter your vibe-coded project or vote live. The top three makers win $20 each.");
+  const url = siteUrl("/vibe");
+  const images = [{ url: siteUrl("/vibe-cup.png"), width: 1200, height: 630, alt: title }];
+
+  return {
+    title, description,
+    alternates: { canonical: url },
+    openGraph: { type: "website", siteName: "vhouse", title, description, url, images },
+    twitter: { card: "summary_large_image", title, description, images },
+  };
+}
+
+type Params = { project?: string; enter?: string; pick?: string };
+export default async function CupPage({ searchParams }: { searchParams: Promise<Params> }) {
+  const { project, enter, pick } = await searchParams;
+  return <VibeCup project={typeof project === "string" ? project : ""} enter={enter === "1"} pick={typeof pick === "string" ? pick : ""} />;
+}

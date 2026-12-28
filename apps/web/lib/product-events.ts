@@ -1,4 +1,4 @@
-export type ProductEvent = "sign_up" | "login" | "project_view" | "project_vote" | "project_save"
+export type ProductEvent = "vibe_withdraw" | "vibe_replace" | "vibe_banner_click" | "vibe_view" | "vibe_entry" | "vibe_vote" | "vibe_share" | "vibe_enter_click" | "sign_up" | "login" | "project_view" | "project_vote" | "project_save"
   | "project_share" | "project_website_click" | "project_submit_start" | "project_submit_complete"
   | "project_publish" | "explore_project_open" | "explore_test_open" | "explore_feedback_open"
   | "iran_directory_action"

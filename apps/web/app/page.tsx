@@ -4,6 +4,7 @@ import Link from "../components/ui/locale-link";
 import { ArrowRight, ArrowUpRight, HandHelping, MessageCircle, Users } from "lucide-react";
 import { HomeCommunity } from "../components/hub/hub";
 import { LaunchFeed } from "../components/home/launch-feed";
+import { CupBanner } from "../components/home/cup-banner";
 import { StageWorld } from "../components/home/stage-world";
 import { CommunitySocial } from "../components/home/community-social";
 import { stageLabels, type Stage } from "../lib/types";
@@ -45,6 +46,7 @@ export default async function Home() {
   const t = await getTranslator();
   return (
     <div className={styles.home}>
+      <CupBanner />
       <LaunchFeed />
       <HomeCommunity />
       <section className={`shell ${styles.worlds}`} aria-labelledby="worlds-title">

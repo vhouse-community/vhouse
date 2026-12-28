@@ -7,7 +7,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t("List a product"), robots: { index: false } };
 }
 
-type Params = Record<"edit" | "title" | "text" | "url", string | string[] | undefined>;
+type Params = Record<"cup" | "edit" | "title" | "text" | "url", string | string[] | undefined>;
 const one = (value: string | string[] | undefined) => (typeof value === "string" ? value.trim() : "");
 
 // The installed app's share target sends title, text and url here (see app/manifest.ts).
@@ -22,5 +22,5 @@ function sharedProject(params: Params): SharedProject | undefined {
 
 export default async function SubmitPage({ searchParams }: { searchParams: Promise<Params> }) {
   const params = await searchParams;
-  return <Submit edit={one(params.edit)} shared={sharedProject(params)} />;
+  return <Submit cup={params.cup === "vibe"} edit={one(params.edit)} shared={sharedProject(params)} />;
 }
