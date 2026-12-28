@@ -288,3 +288,28 @@ test("project discovery recovers failures and distinguishes an empty catalog", a
   await expect(page.getByRole("status")).toContainText("No projects yet.");
   await expect(page.getByRole("button", { name: "Clear filters" })).toHaveCount(0);
 });
+
+for (const locale of ["fa", "en"]) {
+  test(`opening dropdowns preserves the ${locale} sidebar inset and content position`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto(`/${locale}/projects`);
+    await expect(page.locator("article[data-level]").first()).toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
+    const trigger = page.locator("main [data-slot=select-trigger]").first();
+    const geometry = () => trigger.evaluate(el => {
+      const main = document.querySelector("main")!.getBoundingClientRect();
+      return [main.x, main.width, el.getBoundingClientRect().x];
+    });
+    for (const width of [1872, 920, 390]) {
+      await page.setViewportSize({ width, height: 800 });
+      await trigger.scrollIntoViewIfNeeded();
+      const before = await geometry();
+      await trigger.click();
+      await expect(page.locator("body[data-scroll-locked]")).toHaveCount(1);
+      expect(await geometry()).toEqual(before);
+      await page.keyboard.press("Escape");
+      await expect(page.locator("body[data-scroll-locked]")).toHaveCount(0);
+      expect(await geometry()).toEqual(before);
+    }
+  });
+}
