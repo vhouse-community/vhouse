@@ -30,6 +30,28 @@ export function requireOpen({ startsAt, endsAt }: ReturnType<typeof cupRound>, n
   return now;
 }
 
+// Credit follows the maker for this round, even if an entry changes or a tester
+// reviews a project outside the cup. Never publish comment bodies in the board.
+type Review = {
+  body: string;
+  project: { slug: string; makerId: string; coOwners: { id: string }[] } | null;
+};
+
+export function reviewedProjects(ownerId: string, posts: Review[]) {
+  const projects = new Set<string>();
+  const texts = new Set<string>();
+  for (const { body, project } of posts) {
+    if (!project || project.makerId === ownerId || project.coOwners.some(o => o.id === ownerId)) continue;
+    const text = body.normalize("NFKC").replace(/[\p{Cf}]/gu, "").trim().replace(/\s+/gu, " ").toLowerCase();
+    if (Array.from(text).length < 40) continue;
+    const key = text.replace(/[^\p{L}\p{N}]/gu, "");
+    if (!key || texts.has(key)) continue;
+    texts.add(key);
+    projects.add(project.slug);
+  }
+  return projects;
+}
+
 @Controller("vibe")
 export class VibeController {
   private readonly cup = cupRound();
@@ -59,13 +81,34 @@ export class VibeController {
         where: { round },
         orderBy: [{ enteredAt: "asc" }, { id: "asc" }],
         select: {
-          id: true, ownerId: true,
-          owner: { select: { name: true, handle: true } },
+          id: true, ownerId: true, enteredAt: true,
+          owner: { select: {
+            name: true, handle: true,
+            posts: {
+              where: {
+                kind: "discussion", hidden: false, groupId: null, projectId: { not: null },
+                topic: null, createdAt: { gte: this.cup.startsAt, lt: this.cup.endsAt },
+              },
+              orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+              select: { body: true, project: { select: {
+                slug: true, makerId: true, coOwners: { select: { id: true } },
+              } } },
+            },
+          } },
           _count: { select: { votes: true } },
           votes: { where: { userId: viewer.id }, select: { userId: true } },
           project: { select: {
             slug: true, name: true, tagline: true, art: true,
-            coOwners: { where: viewer, select: { id: true } },
+            coOwners: { select: { id: true } },
+            posts: {
+              where: {
+                hidden: false, groupId: null, kind: "discussion",
+                OR: [{ topic: null }, { topic: "feedback" }],
+                createdAt: { gte: this.cup.startsAt, lt: this.cup.endsAt },
+              },
+              orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+              select: { makerId: true, topic: true, body: true },
+            },
             images: { orderBy: [{ position: "asc" }, { id: "asc" }], take: 1, select: { id: true } },
           } },
         },
@@ -76,16 +119,30 @@ export class VibeController {
     ]);
 
     // Stable sort preserves entry order for ties. Never include demo or lifetime votes.
-    const entries = rows.map(({ id, project, owner, ownerId, votes, _count }) => {
-      const { images, coOwners, ...details } = project;
+    const reviewed = new Set<string>();
+    const entries = rows.map(({ id, project, owner, ownerId, enteredAt, votes, _count }) => {
+      const { images, coOwners, posts: discussions, ...details } = project;
+      const team = new Set([ownerId, ...coOwners.map(person => person.id)]);
+      const request = discussions.find(post => post.topic === "feedback" && post.makerId === ownerId);
+      const testers = new Set(discussions.filter(post => !post.topic && !team.has(post.makerId)).map(post => post.makerId));
       const mine = ownerId === userId;
+      const { posts, ...maker } = owner;
+      const feedback = reviewedProjects(ownerId, posts);
+      if (mine) feedback.forEach(slug => reviewed.add(slug));
       return {
-        ...details, maker: owner, mine, entryId: mine ? id : undefined, votes: _count.votes, voted: votes.length > 0,
-        canVote: !mine && !coOwners.length && !votes.length,
+        testPrompt: request ? Array.from(request.body).slice(0, 180).join("") : null,
+        testerCount: testers.size,
+        ...details, enteredAt, maker, mine, feedbackCount: Math.min(feedback.size, 2),
+        eligible: feedback.size >= 2, entryId: mine ? id : undefined, votes: _count.votes, voted: votes.length > 0,
+        canVote: !team.has(viewer.id) && !votes.length,
         imageUrl: images.length ? `/api/projects/${encodeURIComponent(project.slug)}/images/${images[0].id}` : null,
       };
     }).sort((a, b) => b.votes - a.votes);
-    return { ...this.schedule(), signedIn: !!userId, entries, choices };
+    const leader = entries.find(entry => entry.eligible && entry.votes > 0);
+    return {
+      ...this.schedule(), signedIn: !!userId, choices, leaderSlug: leader?.slug ?? null,
+      entries: entries.map(entry => ({ ...entry, reviewed: reviewed.has(entry.slug) })),
+    };
   }
 
   @Post("entries")

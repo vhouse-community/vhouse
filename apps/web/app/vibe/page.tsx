@@ -7,7 +7,7 @@ import { getTranslator } from "../../lib/locale-server";
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslator();
   const title = t("Vibe Coding Cup");
-  const description = t("Enter your vibe-coded project or vote live. The top three makers win $20 each.");
+  const description = t("Find testers for your AI-built project. Review two others to qualify for the prize.") + " " + t("The eligible project with the most votes wins $20");
   const url = siteUrl("/vibe");
   const images = [{ url: siteUrl("/vibe-cup.png"), width: 1200, height: 630, alt: title }];
 

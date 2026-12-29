@@ -2,7 +2,7 @@ import "reflect-metadata";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Database } from "../src/database";
-import { cupRound, requireOpen } from "../src/vibe";
+import { cupRound, requireOpen, reviewedProjects } from "../src/vibe";
 import { tehranWeekStart } from "../src/time";
 import { registerAccount, verificationMailbox } from "./auth-helpers";
 import { startTestApp } from "./test-app";
@@ -71,6 +71,41 @@ test("cup entries and votes are owner-checked, unique, ranked and isolated", asy
   assert.deepEqual(board.choices, []);
   assert.equal(await db.vote.count(), 0);
 
+  // The earlier tied entry is still ranked first, but has not qualified.
+  assert.equal(board.leaderSlug, null);
+  const review = async (slug: string, body: string, createdAt = new Date()) => db.post.create({
+    data: { kind: "discussion", title: "Test feedback", body, createdAt,
+      maker: { connect: { id: b.id } }, project: { connect: { slug } } },
+  });
+  const firstText = "I exported the file but the progress bar stayed at zero.";
+  const secondText = "I tried signing in on mobile and the keyboard covered the form.";
+  await review("first", firstText, cupRound().startsAt);
+  await review("third", firstText.toUpperCase()+"!");
+  await review("third", secondText, cupRound().endsAt);
+  const progress = async () => (await fetch(base+"/vibe", { headers: { cookie: b.cookie } })).json();
+  assert.equal((await progress()).entries[1].feedbackCount, 1);
+  const valid = await review("third", secondText);
+  await db.post.create({ data: {
+    kind: "discussion", topic: "feedback", title: "Test request", body: "Can you find the export button?",
+    maker: { connect: { id: a.id } }, project: { connect: { slug: "first" } },
+  } });
+  await db.post.create({ data: {
+    kind: "discussion", topic: "feedback", title: "Fake request", body: "Do not replace an owner request.",
+    maker: { connect: { id: b.id } }, project: { connect: { slug: "first" } },
+  } });
+  const qualified = await progress();
+  assert.equal(qualified.entries[0].testerCount, 1);
+  assert.equal(qualified.entries[0].testPrompt, "Can you find the export button?");
+  assert.equal(qualified.entries[0].posts, undefined);
+  assert.equal(qualified.entries[0].canVote, false);
+  assert.equal(qualified.entries[1].testerCount, 0);
+  assert.equal(qualified.leaderSlug, "second");
+  assert.equal(qualified.entries[0].reviewed, true);
+  assert.equal(qualified.entries[1].eligible, true);
+  assert.equal(qualified.entries[1].maker.posts, undefined);
+  await db.post.update({ where: { id: valid.id }, data: { hidden: true } });
+  assert.equal((await progress()).leaderSlug, null);
+
   const own = await (await fetch(base + "/vibe", { headers: { cookie: a.cookie } })).json();
   const entryId = own.entries[0].entryId;
   assert.ok(entryId);
@@ -104,4 +139,15 @@ test("cup entries and votes are owner-checked, unique, ranked and isolated", asy
   assert.equal(reentered.entries[1].votes, 0);
   assert.equal((await change(withdraw, a.cookie)).status, 409);
   assert.equal(await db.vote.count({ where: { projectId: original.id } }), 1);
+});
+
+test("only distinct external projects with substantive comments count", () => {
+  const post = (slug: string, body: string, makerId = "other", coOwners: { id: string }[] = []) =>
+    ({ body, project: { slug, makerId, coOwners } });
+  const long = "I tried uploading a large photo and the preview never appeared.";
+  assert.deepEqual([...reviewedProjects("me", [
+    post("self", long, "me"), post("shared", long, "other", [{ id: "me" }]),
+    post("short", "nice!"), post("a", long), post("b", long+"!"),
+    post("a", "The retry control was hidden when I opened the page on mobile."),
+  ])], ["a"]);
 });

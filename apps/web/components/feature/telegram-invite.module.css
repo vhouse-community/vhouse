@@ -39,3 +39,5 @@
   border-color: var(--cyan);
   background: var(--control-hover);
 }
+
+.invite:has(button) { margin-block: 16px 0; }

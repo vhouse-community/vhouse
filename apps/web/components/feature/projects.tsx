@@ -96,10 +96,11 @@ export function Projects({ initialQuery, initialStage, initialCategory = "", ini
   );
 }
 
-export function ProjectDetail({ slug, initialProject, badgeOrigin }: { slug: string; initialProject?: Project | null; badgeOrigin?: string }) {
+export function ProjectDetail({ slug, initialProject, badgeOrigin, cup }: { cup?: boolean; slug: string; initialProject?: Project | null; badgeOrigin?: string }) {
   const { formatDate, formatNumber } = useFormats();
   const t = useTranslator();
   const segment = encodeURIComponent(slug);
+  const cupLink = <Link className="button" href={"/vibe?pick="+segment}>{t("Back to cup")}</Link>;
   const session = useResource<Maker | null>("/auth/me");
   const [attempt, setAttempt] = useState(0);
   const locale = useLocale();
@@ -131,7 +132,7 @@ export function ProjectDetail({ slug, initialProject, badgeOrigin }: { slug: str
 
   if (!project) {
     return (
-      <Page wide title={t("Project")} beforeHeading={<Back href="/projects">{t("All projects")}</Back>}>
+      <Page wide title={t("Project")} beforeHeading={cup ? cupLink : <Back href="/projects">{t("All projects")}</Back>}>
         {isApiStatus(state.error, 404) ? <Status error>{t("Project not found.")}</Status> :
           state.error ? <LoadError onRetry={() => setAttempt((value) => value + 1)}>{t("Could not load this project.")}</LoadError>
             : <LoadingIndicator label={t("Loading project…")} />}
@@ -163,14 +164,14 @@ export function ProjectDetail({ slug, initialProject, badgeOrigin }: { slug: str
 
   return (
     <Page wide title={shown.name} description={<span dir="auto" lang={shown.language}>{shown.tagline}</span>}
-      beforeHeading={<Back href="/projects">{t("All projects")}</Back>}
+      beforeHeading={cup ? cupLink : <Back href="/projects">{t("All projects")}</Back>}
       icon={<ProjectIcon project={project} size="lg" />}
       label={<><StageChip stage={project.stage} />{project.stage === "open-source" && <OpenSourceBadge />}</>}
       action={<div className={styles.productActions}>
         {visit}
         {project.website && preview?.url !== project.website && previewLink}
         {owned && !preview && suggestDeployment(project) && <Link className="button primary" href={`/deployments?project=${segment}`}>{t("Deploy this project")}</Link>}
-        <Vote key={slug} project={currentProject} variant="wide" onVote={onVote} />
+        {cup ? <a href="#comments" className="button">{t("Comments")}</a> : <Vote key={slug} project={currentProject} variant="wide" onVote={onVote} />}
         <ProjectActions project={currentProject} surface="detail" />
         <ProjectWatchButton key={`watch-${slug}`} slug={slug} />
         {project.githubUrl && <a className="button" href={project.githubUrl} target="_blank" rel="noopener noreferrer">
@@ -242,10 +243,10 @@ export function ProjectDetail({ slug, initialProject, badgeOrigin }: { slug: str
           </Link>
         </aside>
       </div>
-      <ProjectConversation key={slug} slug={slug} session={session.data} owned={owned} />
+      <ProjectConversation makerHandle={project.maker.handle} cup={cup} key={slug} slug={slug} session={session.data} owned={owned} />
       <RelatedProjects project={project} />
       <div className={styles.mobileActions}>
-        <Vote project={currentProject} variant="wide" onVote={onVote} />
+        {cup ? cupLink : <Vote project={currentProject} variant="wide" onVote={onVote} />}
         {visit}
       </div>
     </Page>
@@ -294,11 +295,11 @@ function ProjectCreators({ project }: { project: Project }) {
   );
 }
 
-function ProjectConversation({ slug, session, owned }: { slug: string; session?: Maker | null; owned: boolean }) {
+function ProjectConversation({ slug, session, owned, cup, makerHandle }: { makerHandle: string; cup?: boolean; slug: string; session?: Maker | null; owned: boolean }) {
   const { formatNumber } = useFormats();
   const t = useTranslator();
   const segment = encodeURIComponent(slug);
-  const returnTo = `/projects/${segment}`;
+  const returnTo = `/projects/${segment}` + (cup ? "?cup=vibe" : "");
   const posts = useResource<Post[]>(`/posts?projectSlug=${segment}&locale=${useLocale()}`);
   const [published, setPublished] = useState<Post[]>([]);
   const feed = [...published, ...(posts.data ?? []).filter((post) => !published.some((item) => item.id === post.id))];
@@ -306,7 +307,10 @@ function ProjectConversation({ slug, session, owned }: { slug: string; session?:
   const history = feed.filter((post) => post.kind === "update");
   const comments = feed.filter((post) => post.kind === "discussion" && post.topic !== "help");
 
+  const prompt = cup && !owned && comments.find(post => post.topic === "feedback" && post.maker.handle === makerHandle);
+
   function addPost(post: Post) {
+    if (cup && post.kind === "discussion") track("vibe_comment_posted", { project_id: slug, method: owned ? "owner" : "tester" });
     setPublished((current) => [post, ...current]);
   }
 
@@ -320,6 +324,13 @@ function ProjectConversation({ slug, session, owned }: { slug: string; session?:
     ))}</div>;
   }
 
+  const commentForm = session ? <details className={styles.replyDetails} open={cup && !owned ? true : undefined}>
+          <summary>{t("Leave a comment")}</summary>
+          <div className={styles.feedbackEditor}>
+            <PostEditor kind="discussion" projectSlug={slug} cupReview={cup && !owned} fixedProject onPublish={addPost} />
+          </div>
+        </details> : session === null && <Link className="button" href={`/login?next=${encodeURIComponent(`${returnTo}#comments`)}`}>{t("Sign in to comment")}</Link>;
+
   return (
     <>
       <section className={`${styles.projectHistory} ${styles.projectComments}`} aria-labelledby="comments-title" id="comments" tabIndex={-1}>
@@ -328,19 +339,18 @@ function ProjectConversation({ slug, session, owned }: { slug: string; session?:
           <h2 id="comments-title"><ChatsCircleIcon size={20} weight="bold" aria-hidden />{t("Comments")}</h2>
           {comments.length > 0 && <small>{formatNumber(comments.length)}</small>}
         </header>
+        {prompt && <blockquote dir="auto"><bdi>@{makerHandle}</bdi> · {Array.from(prompt.body).slice(0, 180).join("")}</blockquote>}
+        {cup && <p>{t(owned ? "Ask testers to try one specific task." : "Try a task and describe the result in a new public comment of at least 40 characters.")}{" "}
+          <Link className="button" href={"/vibe?pick="+segment}>{t("Back to cup")}</Link></p>}
         {owned && <details className={styles.replyDetails}>
           <summary>{t("Request feedback")}</summary>
           <PostEditor kind="discussion" projectSlug={slug} feedbackRequest onPublish={addPost} />
         </details>}
+        {cup && commentForm}
         {comments.length > 0 && cards(comments)}
         {posts.error ? <Status error>{t("Could not load comments.")}</Status> : !posts.data ? <Status>{t("Loading comments…")}</Status> :
           !comments.length && <Status>{t("No comments yet.")}</Status>}
-        {session ? <details className={styles.replyDetails}>
-          <summary>{t("Leave a comment")}</summary>
-          <div className={styles.feedbackEditor}>
-            <PostEditor kind="discussion" projectSlug={slug} fixedProject onPublish={addPost} />
-          </div>
-        </details> : session === null && <Link className="button" href={`/login?next=${encodeURIComponent(`${returnTo}#comments`)}`}>{t("Sign in to comment")}</Link>}
+        {!cup && commentForm}
       </section>
       {(owned || requests.length > 0) && <section className={styles.projectHistory} aria-labelledby="project-help-title">
         <h2 className={styles.subheading} id="project-help-title">{t("Collaboration requests")} <small className={styles.sectionCount}>{formatNumber(requests.length)}</small></h2>

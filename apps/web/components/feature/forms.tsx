@@ -7,7 +7,7 @@ import { languageNames, type Locale } from "../../lib/locale";
 import { detectProjectLanguage, projectLocales } from "../../lib/project-languages";
 import Link from "../ui/locale-link";
 import { useRouter } from "../../lib/locale-navigation";
-import { Fragment, useEffect, useRef, useState, type FormEvent } from "react";
+import { Fragment, useEffect, useEffectEvent, useRef, useState, type FormEvent } from "react";
 import { ChevronDown, Code2, FileText, Languages, Lightbulb, Link2, Sparkles, UserRoundPlus, Wallet } from "lucide-react";
 import { api, ApiError } from "../../lib/api";
 import { categoryLabels, projectKindLabels, projectOwners, postTopicLabels, stageLabels, type ProjectAiTool, type Maker, type Post, type PostTopic, type Project, type ProjectTranslation } from "../../lib/types";
@@ -23,6 +23,7 @@ import { TechnologyPicker } from "./technology-picker";
 import { suggestDeployment } from "../../lib/deployment-suggestion";
 import { ProjectLinksEditor } from "./project-links";
 import { LaunchImport, type LaunchSuggestion } from "./launch-import";
+import { clearProjectDraft, loadProjectDraft, saveDraftFields, saveDraftImages, type ProjectDraftFields, type StoredProject } from "./project-draft";
 
 function formValues(event: FormEvent<HTMLFormElement>) {
   event.preventDefault();
@@ -43,6 +44,8 @@ const translationDraft = (text?: ProjectTranslation): TranslationDraft => ({
   skills: Object.fromEntries((text?.skills ?? []).map(({ id, name = "", notes = "" }) => [id, { name, notes }])),
 });
 
+type KeptProject = StoredProject<ProjectDraftFields & { translations: Record<Locale, TranslationDraft>; estimates: ReturnType<typeof estimateDrafts> }>;
+
 /** An empty field is sent as null, which leaves it to the automatic translator. */
 function translationPayload(draft: TranslationDraft, links: { url: string }[], skills: ProjectAiTool[]): ProjectTranslation {
   const tags = draft.tags.split(/[,،]/).map((tag) => tag.trim()).filter(Boolean);
@@ -58,31 +61,46 @@ function translationPayload(draft: TranslationDraft, links: { url: string }[], s
   };
 }
 
-function ProjectFields({ cup, project, shared, currentHandle, manageOwners = true }: { cup?: boolean; project?: Project; shared?: SharedProject; currentHandle: string; manageOwners?: boolean }) {
+function ProjectFields({ cup, project, shared, share = "", kept, loginHref = "/login", currentHandle, manageOwners = true, onClear }: {
+  cup?: boolean;
+  project?: Project;
+  shared?: SharedProject;
+  /** The shared values as a query string, to recognise the draft they started. */
+  share?: string;
+  /** A project kept on this device, usually from before signing in. */
+  kept?: KeptProject | null;
+  loginHref?: string;
+  /** Empty for visitors. They can fill in everything and sign in to publish. */
+  currentHandle?: string;
+  manageOwners?: boolean;
+  onClear?: () => void;
+}) {
   const t = useTranslator();
   const router = useRouter();
   const [pending, setPending] = useState(false);
   const [failure, setFailure] = useState("");
-  const started = useRef(false);
-  const [category, setCategory] = useState(project?.category ?? "other");
-  const [kind, setKind] = useState(project?.kind ?? "");
-  const [businessModel, setBusinessModel] = useState(project?.businessModel ?? "free");
+  const guest = !currentHandle;
+  const draft = kept?.fields;
+  const started = useRef(Boolean(draft));
+  const [category, setCategory] = useState(draft?.category ?? project?.category ?? "other");
+  const [kind, setKind] = useState<string>(draft?.kind ?? project?.kind ?? "");
+  const [businessModel, setBusinessModel] = useState<string>(draft?.businessModel ?? project?.businessModel ?? "free");
   const [currency, setCurrency] = useState(project?.revenueCurrency ?? "USD");
-  const [estimates, setEstimates] = useState(() => estimateDrafts(project?.monthlyEstimates));
-  const [technologies, setTechnologies] = useState(project?.tags ?? []);
-  const [stage, setStage] = useState(project?.stage ?? "idea");
-  const [name, setName] = useState(project?.name ?? shared?.name ?? "");
-  const [website, setWebsite] = useState(project?.website ?? shared?.website ?? "");
-  const [repositoryUrl, setRepositoryUrl] = useState(project?.repositoryUrl ?? "");
-  const [deployAfterSave, setDeployAfterSave] = useState(false);
-  const [images, setImages] = useState<ImageDraft[]>(() => (project?.images ?? []).map((image) => ({ ...image, key: image.id })));
+  const [estimates, setEstimates] = useState(() => draft?.estimates.map((estimate, id) => ({ ...estimate, id })) ?? estimateDrafts(project?.monthlyEstimates));
+  const [technologies, setTechnologies] = useState(draft?.technologies ?? project?.tags ?? []);
+  const [stage, setStage] = useState(draft?.stage ?? project?.stage ?? "idea");
+  const [name, setName] = useState(draft?.name ?? project?.name ?? shared?.name ?? "");
+  const [website, setWebsite] = useState(draft?.website ?? project?.website ?? shared?.website ?? "");
+  const [repositoryUrl, setRepositoryUrl] = useState(draft?.repositoryUrl ?? project?.repositoryUrl ?? "");
+  const [deployAfterSave, setDeployAfterSave] = useState(draft?.deployAfterSave ?? false);
+  const [images, setImages] = useState<ImageDraft[]>(() => kept?.images ?? (project?.images ?? []).map((image) => ({ ...image, key: image.id })));
   const [processing, setProcessing] = useState(false);
-  const [coOwners, setCoOwners] = useState<Maker[]>(() => project ? projectOwners(project).filter(({ handle }) => handle !== project.maker.handle) : []);
-  const [aiStack, setAiStack] = useState<ProjectAiTool[]>(project?.aiStack ?? []);
-  const [links, setLinks] = useState(project?.links ?? []);
+  const [coOwners, setCoOwners] = useState<Maker[]>(() => draft?.coOwners.filter(({ handle }) => handle !== currentHandle) ?? (project ? projectOwners(project).filter(({ handle }) => handle !== project.maker.handle) : []));
+  const [aiStack, setAiStack] = useState<ProjectAiTool[]>(draft?.aiStack ?? project?.aiStack ?? []);
+  const [links, setLinks] = useState(draft?.links ?? project?.links ?? []);
   const locale = useLocale();
-  const [text, setText] = useState({ tagline: project?.tagline ?? shared?.tagline ?? "", description: project?.description ?? "" });
-  const [translations, setTranslations] = useState(() => Object.fromEntries(projectLocales.map((item) => [item, translationDraft(project?.translations?.[item])])) as Record<Locale, TranslationDraft>);
+  const [text, setText] = useState({ tagline: draft?.tagline ?? project?.tagline ?? shared?.tagline ?? "", description: draft?.description ?? project?.description ?? "" });
+  const [translations, setTranslations] = useState(() => draft?.translations ?? Object.fromEntries(projectLocales.map((item) => [item, translationDraft(project?.translations?.[item])])) as Record<Locale, TranslationDraft>);
   const [languagesOpen, setLanguagesOpen] = useState(false);
   const textChanged = text.tagline !== project?.tagline || text.description !== project?.description;
   const language = (!textChanged && project?.language) || (detectProjectLanguage(text) ?? locale);
@@ -94,6 +112,40 @@ function ProjectFields({ cup, project, shared, currentHandle, manageOwners = tru
     images });
   const deploy = offer && deployAfterSave;
   const needsWebsite = !deploy && stage !== "idea" && stage !== "building";
+
+  // Keep an unpublished project on this device from the first change, so any way of signing in leads back to it.
+  const [draftId] = useState(() => kept?.id ?? String(Date.now()));
+  const snapshot = JSON.stringify({ name, ...text, website, repositoryUrl, category, kind, stage, businessModel, technologies, aiStack, links, coOwners, deployAfterSave, translations, estimates });
+  const opened = useRef({ snapshot, images });
+  const changed = useRef(Boolean(kept));
+  const keeping = !project && (guest || Boolean(kept));
+  const [unsaved, setUnsaved] = useState<"images" | "all">();
+  const unsavedNotice = useRef<HTMLDivElement>(null);
+  useEffect(() => { if (unsaved) unsavedNotice.current?.focus(); }, [unsaved]);
+  const keepFields = () => saveDraftFields({ id: draftId, share, savedAt: Date.now(), imageCount: images.length, fields: JSON.parse(snapshot) });
+  const keepImages = () => saveDraftImages({ id: draftId, images });
+  const keepChanges = useEffectEvent((part: "fields" | "images") => {
+    const { current } = opened;
+    changed.current ||= snapshot !== current.snapshot || images !== current.images;
+    if (keeping && changed.current) void (part === "fields" ? keepFields() : keepImages());
+  });
+  useEffect(() => keepChanges("fields"), [snapshot, images.length]);
+  useEffect(() => keepChanges("images"), [images]);
+
+  /** Leave for sign-in only once the form is safely stored, or after saying what would be lost. */
+  async function signIn() {
+    setUnsaved(undefined);
+    if (changed.current) {
+      setPending(true);
+      const [fieldsKept, imagesKept] = await Promise.all([keepFields(), keepImages()]);
+      setPending(false);
+      if (!fieldsKept || (!imagesKept && images.length)) {
+        setUnsaved(fieldsKept ? "images" : "all");
+        return;
+      }
+    }
+    router.push(loginHref);
+  }
 
   function applyLaunchImport(url: string, suggestion?: LaunchSuggestion) {
     if (!started.current) {
@@ -128,6 +180,11 @@ function ProjectFields({ cup, project, shared, currentHandle, manageOwners = tru
       started.current = true;
       track("project_submit_start");
     }
+    if (guest) {
+      setFailure("");
+      await signIn();
+      return;
+    }
     const coOwnerHandles = manageOwners ? coOwners.map(({ handle }) => handle) : undefined;
     setPending(true);
     setFailure("");
@@ -148,6 +205,7 @@ function ProjectFields({ cup, project, shared, currentHandle, manageOwners = tru
         }),
       });
       if (!project) {
+        if (kept) await clearProjectDraft();
         track("project_submit_complete");
         track("project_publish", { project_id: saved.slug });
       }
@@ -159,8 +217,23 @@ function ProjectFields({ cup, project, shared, currentHandle, manageOwners = tru
     }
   }
 
+  const missingImages = kept ? Math.max(0, kept.imageCount - kept.images.length) : 0;
+
   return (<>
-    {!project && <LaunchImport initialUrl={shared?.website} disabled={pending} onApply={applyLaunchImport} />}
+    {guest && <section className={styles.recovery}>
+      <p>{t("Fill in the form without an account. Sign in when you are ready to publish. Your form stays on this device.")}</p>
+      <button className="button" type="button" disabled={pending || processing} onClick={signIn}>{t("I already have an account")}</button>
+    </section>}
+    {kept && <section className={styles.recovery}>
+      <p role="status">{guest ? t("We kept your project on this device.") : t("Your project is still here. Check it, then publish it yourself.")}
+        {missingImages > 0 && <> {t("Your browser could not keep the images. Add them again.")}</>}</p>
+      <button className="button" type="button" disabled={pending || processing} onClick={async () => {
+        if (!window.confirm(t("Clear this form and start again?"))) return;
+        await clearProjectDraft();
+        onClear?.();
+      }}>{t("Clear the form")}</button>
+    </section>}
+    {!project && !guest && <LaunchImport initialUrl={draft?.website || shared?.website} disabled={pending} onApply={applyLaunchImport} />}
     <form method="post" onSubmit={submit} onChangeCapture={() => {
       if (!project && !started.current) {
         started.current = true;
@@ -243,7 +316,7 @@ function ProjectFields({ cup, project, shared, currentHandle, manageOwners = tru
               <span>{t("Get a public link after saving")}</span></label>
             <small>{t("Save as in development, then send the deployment request to your assistant. Visitors can open the verified preview from this project.")}</small>
           </div>}
-          <ProjectLinksEditor initial={project?.links ?? []} onChange={setLinks} disabled={pending} />
+          <ProjectLinksEditor initial={links} onChange={setLinks} disabled={pending} />
         </fieldset>
       </div>
       <div className={styles.editorColumn}>
@@ -269,13 +342,20 @@ function ProjectFields({ cup, project, shared, currentHandle, manageOwners = tru
             </div>
           </details>}
         </fieldset>
-        {manageOwners && <fieldset className={styles.editorSection}>
+        {manageOwners && !guest && <fieldset className={styles.editorSection}>
           <legend><span><UserRoundPlus size={17} aria-hidden />{t("Project owners")}</span></legend>
-          <ProjectOwnerPicker primaryHandle={project?.maker.handle ?? currentHandle} selected={coOwners} onChange={setCoOwners} disabled={pending} />
+          <ProjectOwnerPicker primaryHandle={project?.maker.handle ?? currentHandle ?? ""} selected={coOwners} onChange={setCoOwners} disabled={pending} />
         </fieldset>}
       </div>
       {failure && <Status error>{failure}</Status>}
-      <button className="button primary" type="submit" disabled={pending || processing || !images.some(({ kind }) => kind !== "icon")}>{pending ? t("Saving…") : deploy ? t("Save and continue to deployment") : project ? t("Save changes") : t("Publish product")}</button>
+      {unsaved && <div className={`${styles.recovery} ${styles.editorNotice}`} role="alert" ref={unsavedNotice} tabIndex={-1}>
+        <p className={styles.error}>{unsaved === "images"
+          ? t("Your text is saved, but this browser could not keep your images. You will need to add them again after signing in.")
+          : t("This browser could not keep your form. Copy your text before signing in, or it will be lost.")}</p>
+        <button className="button" type="button" onClick={() => router.push(loginHref)}>{t("Sign in anyway")}</button>
+      </div>}
+      {guest && <p className={styles.editorNotice}>{t("Next you sign in and come back to this form. Nothing is published until you confirm.")}</p>}
+      <button className="button primary" type="submit" disabled={pending || processing || !images.some(({ kind }) => kind !== "icon")}>{pending ? t("Saving…") : guest ? t("Sign in to publish") : deploy ? t("Save and continue to deployment") : project ? t("Save changes") : t("Publish product")}</button>
     </form>
   </>);
 }
@@ -294,14 +374,24 @@ export function Submit({ cup, edit, shared }: { cup?: boolean; edit: string; sha
   const router = useRouter();
   const session = useResource<Maker | null>("/auth/me");
   const share = new URLSearchParams();
-  if (cup) share.set("cup", "vibe");
   if (shared?.name) share.set("title", shared.name);
   if (shared?.tagline) share.set("text", shared.tagline);
   if (shared?.website) share.set("url", shared.website);
-  const destination = edit ? `/submit?edit=${encodeURIComponent(edit)}` : share.size ? `/submit?${share}` : "/submit";
+  const shareKey = share.toString();
+  const query = [cup && "cup=vibe", shareKey].filter(Boolean).join("&");
+  const destination = edit ? `/submit?edit=${encodeURIComponent(edit)}` : query ? `/submit?${query}` : "/submit";
   const loginHref = `/login?next=${encodeURIComponent(destination)}`;
 
-  // New visitors see why they are asked to sign in instead of being sent away silently. Edits still redirect.
+  const [kept, setKept] = useState<KeptProject | null>();
+  const [formKey, setFormKey] = useState(0);
+  useEffect(() => {
+    if (edit) return;
+    let active = true;
+    void loadProjectDraft<KeptProject["fields"]>(shareKey).then((found) => { if (active) setKept(found); });
+    return () => { active = false; };
+  }, [edit, shareKey]);
+
+  // Visitors can fill in a new project before signing in. Editing always needs the owner's account.
   useEffect(() => {
     if (session.data === null && edit) router.replace(loginHref);
   }, [session.data, loginHref, router, edit]);
@@ -310,7 +400,11 @@ export function Submit({ cup, edit, shared }: { cup?: boolean; edit: string; sha
     <Page wide agentTask={edit ? "project_update" : "project"} title={edit ? t("Edit product") : t("List a product")} description={edit ? undefined : t("Share an idea, show what you are building, or launch a product.")}>
       {cup && !edit && <p>{t("After publishing, confirm your entry in the Vibe Coding Cup.")}</p>}
       {edit && <Back href="/profile">{t("Back to profile")}</Back>}
-      {session.error ? <Status error>{t("Could not load your account. Refresh the page.")}</Status> : session.data === null && !edit ? <section><p>{t("Sign in to list a product. You will come back to this page.")}</p><Link className="button primary" href={loginHref}>{t("Sign in to continue")}</Link></section> : session.data === undefined || session.data === null ? <Status>{t("Checking your account…")}</Status> : edit ? <EditProject slug={edit} maker={session.data} /> : <ProjectFields cup={cup} shared={shared} currentHandle={session.data.handle} />}
+      {session.error ? <Status error>{t("Could not load your account. Refresh the page.")}</Status>
+        : session.data === undefined || (edit ? !session.data : kept === undefined) ? <Status>{t("Checking your account…")}</Status>
+        : edit && session.data ? <EditProject slug={edit} maker={session.data} />
+        : <ProjectFields key={`${shareKey}:${formKey}`} cup={cup} shared={shared} share={shareKey} kept={kept} loginHref={loginHref} currentHandle={session.data?.handle}
+          onClear={() => { setKept(null); setFormKey((value) => value + 1); }} />}
     </Page>
   );
 }
@@ -320,9 +414,10 @@ const prompts = [
   { topic: "feedback", icon: Lightbulb, question: "What feedback would help your idea?", title: "I'd like feedback on my idea", body: "Who is this for, and what problem does it solve?\nWhat would I like feedback on?" },
 ] as const;
 
-export function PostEditor({ kind, projectSlug, fixedProject = false, feedbackRequest = false, showPrompts = false, onPublish }: {
+export function PostEditor({ kind, projectSlug, cupReview = false, fixedProject = false, feedbackRequest = false, showPrompts = false, onPublish }: {
   kind: "discussion" | "help" | "update";
   projectSlug?: string;
+  cupReview?: boolean;
   fixedProject?: boolean;
   feedbackRequest?: boolean;
   showPrompts?: boolean;
@@ -363,6 +458,13 @@ export function PostEditor({ kind, projectSlug, fixedProject = false, feedbackRe
     const payload = Object.fromEntries(formValues(event));
     if (!payload.projectSlug) delete payload.projectSlug;
     if (!payload.topic) delete payload.topic;
+    if (cupReview) {
+      const text = String(payload.body).normalize("NFKC").replace(/\p{Cf}/gu, "").trim().replace(/\s+/gu, " ");
+      if (Array.from(text).length < 40 || !/[\p{L}\p{N}]/u.test(text)) {
+        setFailure(t("Describe your test in at least 40 characters."));
+        return;
+      }
+    }
     if (feedbackRequest) payload.topic = "feedback";
     setPending(true);
     setFailure("");
@@ -407,11 +509,13 @@ export function PostEditor({ kind, projectSlug, fixedProject = false, feedbackRe
           {dashboard.error ? <small>{t("Could not load projects.")}</small> : !dashboard.data ? <small>{t("Loading projects…")}</small> : !dashboard.data.length && <small><Link className={styles.textLink} href="/submit">{t("Publish a project first.")}</Link></small>}
         </label>
       )}
-      <label>{t("Title")}
+      {cupReview ? <input type="hidden" name="title" value={t("Cup feedback")}/> : <label>{t("Title")}
         <input ref={titleField} name="title" dir="auto" minLength={4} maxLength={140} required />
-      </label>
+      </label>}
       <label>{kind === "help" ? t("What help do you need?") : projectComment ? t("Your comment") : t("Body")}
-        <textarea ref={bodyField} name="body" dir="auto" minLength={8} maxLength={4000} required />
+        <textarea ref={bodyField} name="body" dir="auto"
+          placeholder={cupReview ? t("I tried exporting on mobile. The download button was hidden behind the keyboard.") : undefined}
+          minLength={cupReview ? 40 : 8} maxLength={4000} required />
       </label>
       {failure && <Status error>{failure}</Status>}
       {notice && <p className={styles.success} role="status">{notice}</p>}

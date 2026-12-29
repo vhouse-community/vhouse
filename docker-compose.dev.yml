@@ -20,7 +20,7 @@ services:
       - web_node_modules:/app/node_modules
       - web_workspace_modules:/app/apps/web/node_modules
       - api_workspace_modules:/app/apps/api/node_modules
-      - web_next:/app/apps/web/.next
+      - ${VHOUSE_WEB_NEXT:-web_next}:/app/apps/web/.next
     networks: [backend]
     depends_on:
       api:

@@ -65,7 +65,7 @@ export function CupBanner() {
       <CupArt/>
       <span className={styles.info}>
         <strong>{t("Vibe Coding Cup")}</strong>
-        <span>{t("Top 3 makers win $20 cash each · $60 total")}</span>
+        <span>{t("Find testers. Compete for $20.")}</span>
       </span>
       <span className={styles.clock}>
         {t(upcoming ? "Starts in" : "Ends in")}

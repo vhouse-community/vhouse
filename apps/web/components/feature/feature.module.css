@@ -1000,9 +1000,10 @@
 .stackField > span { font-weight: 600; }
 .stackField > small { color: var(--muted); }
 .projectEditor > button { min-height: 46px; border-radius: 10px; }
+.editorNotice { margin: 0; padding-block: 0; max-width: 70ch; color: var(--muted); }
 @media (min-width: 880px) {
   .projectEditor { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); }
-  .projectEditor > :is(button, p) { grid-column: 1 / -1; }
+  .projectEditor > :is(button, p, .editorNotice) { grid-column: 1 / -1; }
 }
 .postExcerpt {
   display: -webkit-box;

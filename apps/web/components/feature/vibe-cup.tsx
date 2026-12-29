@@ -1,9 +1,10 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { motion, useReducedMotion } from "motion/react";
-import { ArrowUp, ArrowUpRight, Check, Link2, Plus, Trophy } from "lucide-react";
+import { ArrowUp, ArrowUpRight, Check, Link2, Plus, Trophy, MessageSquare, ArrowDown, LogIn } from "lucide-react";
 import { api, ApiError } from "../../lib/api";
+import { localePath } from "../../lib/locale-path";
 import { useRouter } from "../../lib/locale-navigation";
 import { useFormats, useLocale, useTranslator } from "../ui/locale-provider";
 import { track } from "../../lib/product-events";
@@ -11,22 +12,30 @@ import Link from "../ui/locale-link";
 import { FilterSelect } from "../ui/select";
 import { LoadError } from "./shared";
 import { ProjectIcon } from "./project-icon";
+import { TelegramInvite } from "./telegram-invite";
 import { CupArt } from "./cup-art";
+import { CupSpotlight, CupSteps } from "./cup-journey";
 import { countdownParts } from "../../lib/cup-countdown";
 import s from "./vibe-cup.module.css";
 
 type Choice = { slug: string; name: string };
 type Entry = Choice & {
   tagline: string; imageUrl: string | null; maker: { name: string; handle: string };
-  entryId?: string; votes: number; voted: boolean; mine: boolean; canVote: boolean;
+  testPrompt: string | null; testerCount: number;
+  eligible: boolean; reviewed: boolean; feedbackCount: number;
+  enteredAt: string; entryId?: string; votes: number; voted: boolean; mine: boolean; canVote: boolean;
 };
 type Board = {
   startsAt: string; endsAt: string; now: string; signedIn: boolean;
-  entries: Entry[]; choices: Choice[];
+  leaderSlug: string | null; entries: Entry[]; choices: Choice[];
 };
 const tehran = new Intl.DateTimeFormat("en-GB", {
   day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Tehran",
 });
+const enterPath = "/login?next=%2Fvibe%3Fenter%3D1";
+// First place is always the project that would win now. The API already orders by votes, then entry time.
+const qualifies = (entry: Entry) => entry.eligible && entry.votes > 0;
+const byStanding = (a: Entry, b: Entry) => Number(!!qualifies(b)) - Number(!!qualifies(a));
 const pickPath = (slug: string) => "/vibe?pick=" + encodeURIComponent(slug);
 
 function Clock({ target, now, label }: { target: number; now: number; label: string }) {
@@ -35,29 +44,35 @@ function Clock({ target, now, label }: { target: number; now: number; label: str
   const { formatDateTime, formatNumber } = useFormats();
   const units = fa ? ["روز", "ساعت", "دقیقه", "ثانیه"] : ["d", "h", "m", "s"];
   const parts = countdownParts(target, now);
-  return <div className={s.clock}>
-    {label !== "Ended" && <div role="timer">{parts.map((n,i) => <span key={i}>{formatNumber(n).padStart(2, fa ? "۰" : "0")}<small>{units[i]}</small></span>)}</div>}
-    <time dateTime={new Date(target).toISOString()}>{t(label)} {fa ? formatDateTime(new Date(target).toISOString()) : tehran.format(target)} {t("Tehran")}</time>
+  const starting = label === "Starts";
+  // The round closes at midnight. Name the last open minute so nobody plans for the day after.
+  const shown = new Date(starting ? target : target - 60_000).toISOString();
+  return <div className={s.clock} data-urgent={!starting && target > now && target - now < 86_400_000}>
+    {label !== "Voting ended" && <div role="timer">{parts.map((n,i) => <span key={i}>
+      <b key={n}>{formatNumber(n).padStart(2, fa ? "۰" : "0")}</b><small>{units[i]}</small>
+    </span>)}</div>}
+    <time dateTime={new Date(target).toISOString()} title={t("Tehran")}>{t(label)} {fa ? formatDateTime(shown) : tehran.format(new Date(shown))}</time>
   </div>;
 }
 
 function Share({ entry, full }: { entry?: Entry; full?: boolean }) {
   const t = useTranslator();
+  const locale = useLocale();
   const [copied, setCopied] = useState(false);
   useEffect(() => {
     if (!copied) return;
     const timeout = setTimeout(() => setCopied(false), 2400);
     return () => clearTimeout(timeout);
   }, [copied]);
-  const label = copied ? t("Link copied") : entry ? t("Copy voting link for {name}", { name: entry.name }) : t("Copy cup link");
+  const label = copied ? t("Link copied") : entry ? t("Copy cup link for {name}", { name: entry.name }) : t("Copy cup link");
   return <button aria-label={label} title={label} className={s.share} onClick={async () => {
-    const url = location.origin + (entry ? pickPath(entry.slug) : "/vibe");
+    const url = location.origin + localePath(entry ? pickPath(entry.slug) : "/vibe", locale);
     try {
       await navigator.clipboard.writeText(url);
       setCopied(true);
       track("vibe_share", { project_id: entry?.slug });
     } catch { window.prompt(t("Copy link"), url); }
-  }}>{copied ? <Check size={18}/> : <Link2 size={18}/>}{full && (entry && !copied ? t("Copy voting link") : label)}</button>;
+  }}>{copied ? <Check size={18}/> : <Link2 size={18}/>}{full && (entry && !copied ? t("Copy project link") : label)}</button>;
 }
 
 function useScoreboard() {
@@ -67,6 +82,7 @@ function useScoreboard() {
   const [offline, setOffline] = useState(false);
   const [pending, setPending] = useState("");
   const [message, setMessage] = useState("");
+  const [votedSlug, setVotedSlug] = useState("");
   const router = useRouter();
   const clockOffset = useRef(0);
   const loading = useRef(false);
@@ -113,6 +129,7 @@ function useScoreboard() {
     revision.current++;
     setPending(slug);
     setMessage("");
+    setVotedSlug("");
     try {
       const changing = action === "replace" || action === "withdraw";
       const body = changing ? { action, entryId, slug: action === "replace" ? slug : undefined } : { slug };
@@ -124,10 +141,11 @@ function useScoreboard() {
       track(events[action], { project_id: slug });
       const messages = {
         votes: "Your vote is in.",
-        entries: "You’re in! Share your voting link.",
-        replace: "Project changed. Share your new voting link.",
+        entries: "Your project is in the cup!",
+        replace: "Project changed. Share your new cup link.",
         withdraw: "You left the cup. Your project is still published.",
       };
+      if (action === "votes") setVotedSlug(slug);
       setMessage(t(messages[action]));
       if (changing) router.replace("/vibe", { scroll: false });
       return true;
@@ -139,19 +157,99 @@ function useScoreboard() {
       setPending("");
     }
   }
-  return { board, now, offline, refresh, submit, pending, message };
+  return { board, now, offline, refresh, submit, pending, message, votedSlug };
+}
+
+function TestRequest({ entry, refresh }: { entry: Entry; refresh: () => Promise<void> }) {
+  const t = useTranslator();
+  const [submitted, setSubmitted] = useState("");
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState("");
+  const question = entry.testPrompt || submitted;
+  useEffect(() => {
+    if (entry.testPrompt) setSubmitted("");
+  }, [entry.testPrompt]);
+  if (question) return <div className={s.request}>
+    <strong>{t("Your test request")}</strong>
+    <p dir="auto">{question}</p>
+    <Link href={"/projects/" + encodeURIComponent(entry.slug) + "?cup=vibe#comments"}>
+      {t("View comments")} <ArrowUpRight size={16}/>
+    </Link>
+  </div>;
+  return <form className={s.request} onSubmit={async event => {
+    event.preventDefault();
+    if (pending) return;
+    const body = String(new FormData(event.currentTarget).get("brief")).trim();
+    if (body.length < 8) return setError(t("Use at least 8 characters."));
+    setPending(true);
+    setError("");
+    try {
+      await api("/posts", { method:"POST", body:JSON.stringify({
+        projectSlug:entry.slug, kind:"discussion", topic:"feedback", title:t("Request feedback"), body,
+      }) });
+      setSubmitted(body);
+      track("feedback_request", { project_id: entry.slug, surface:"vibe" });
+      await refresh();
+    } catch (e) {
+      setError(e instanceof ApiError ? e.message : t("Could not publish your post. Try again."));
+    } finally { setPending(false); }
+  }}>
+    <label htmlFor="test-brief">{t("What should testers try?")}</label>
+    <textarea id="test-brief" name="brief" dir="auto" required minLength={8} maxLength={180} rows={2}
+      placeholder={t("Try exporting a PDF on mobile. Where did you get stuck?")}/>
+    <small>{t("Testers see this on the cup page and in your comments.")}</small>
+    {error && <span role="alert">{error}</span>}
+    <button className="button" disabled={pending}>{t(pending ? "Publishing…" : "Post test request")}</button>
+  </form>;
+}
+
+function CupInvite({ entry }: { entry: Entry }) {
+  const t = useTranslator();
+  const locale = useLocale();
+  const [copied, setCopied] = useState(false);
+  useEffect(() => {
+    if (!copied) return;
+    const timer = setTimeout(() => setCopied(false), 2500);
+    return () => clearTimeout(timer);
+  }, [copied]);
+  async function copyInvite() {
+    const link = location.origin + localePath(pickPath(entry.slug), locale);
+    const message = [t("Can you test {name}?", { name: entry.name }), entry.testPrompt || entry.tagline, link].join("\n");
+    try {
+      await navigator.clipboard.writeText(message);
+      setCopied(true);
+      track("vibe_invite_copy", { project_id: entry.slug });
+    } catch { window.prompt(t("Copy message"), message); }
+  }
+  const key = "vhouse:vibe:telegram:" + entry.entryId;
+  const [visible, setVisible] = useState(false);
+  useEffect(() => {
+    try { setVisible(!localStorage.getItem(key)); }
+    catch { setVisible(true); }
+  }, [key]);
+  function dismiss() {
+    setVisible(false);
+    try { localStorage.setItem(key, "dismissed"); } catch { /* Storage is optional. */ }
+    track("vibe_telegram_dismiss", { project_id: entry.slug });
+  }
+  if (!visible) return null;
+  return <TelegramInvite projectName={entry.name} onCopy={copyInvite} copied={copied} onDismiss={dismiss}
+    onJoin={() => track("vibe_telegram_click", { project_id: entry.slug })} />;
 }
 
 export function VibeCup({ project, enter, pick }: { project: string; enter: boolean; pick: string }) {
   const t = useTranslator();
-  const { board, now, offline, refresh, submit, pending, message } = useScoreboard();
-  const fa = useLocale() === "fa";
+  const { board, now, offline, refresh, submit, pending, message, votedSlug } = useScoreboard();
   const { formatNumber } = useFormats();
+  const fa = useLocale() === "fa";
+  const [sort, setSort] = useState<"votes" | "newest" | "feedback">("votes");
   const [open, setOpen] = useState(enter || !!project);
   const [choice, setChoice] = useState(project);
   const [change, setChange] = useState<{ id: string; action: "replace" | "withdraw" }>();
+  // The server cannot know this preference, so motion waits for the board and hydration stays in sync.
   const reduced = useReducedMotion();
-  const focused = useRef(false);
+  const focused = useRef("");
+  const panel = useRef<HTMLElement>(null);
   const mine = board?.entries.find(e => e.mine);
   const start = Date.parse(board?.startsAt ?? "");
   const end = Date.parse(board?.endsAt ?? "");
@@ -159,7 +257,22 @@ export function VibeCup({ project, enter, pick }: { project: string; enter: bool
   const closed = now >= end;
   const active = !!board && !upcoming && !closed;
   const choices = board?.choices.filter(e => e.slug !== mine?.slug) ?? [];
-  const selected = choices.some(e => e.slug === choice) ? choice : "";
+  const selected = choices.some(e => e.slug === choice) ? choice : !choice && choices.length === 1 ? choices[0].slug : "";
+  const standings = board?.entries.slice().sort(byStanding);
+  const byNeed = board?.entries.slice().sort((a,b) =>
+    a.testerCount - b.testerCount || a.votes - b.votes || Date.parse(a.enteredAt) - Date.parse(b.enteredAt));
+  const entries = sort === "feedback" ? byNeed : sort === "newest"
+    ? board?.entries.slice().sort((a,b) => Date.parse(b.enteredAt) - Date.parse(a.enteredAt)) : standings;
+  const leader = board?.entries.find(entry => entry.slug === board.leaderSlug);
+  const waiting = byNeed?.filter(entry => !entry.mine && !entry.reviewed && (entry.canVote || entry.voted)) ?? [];
+  const place = mine ? standings!.indexOf(mine) : -1;
+  const above = place > 0 ? standings![place - 1] : undefined;
+  // Tests come first: votes alone cannot lift a project past one that already qualifies.
+  const testsFirst = !!mine && !!above && !mine.eligible && !!qualifies(above);
+  const votesToPass = !mine || !above ? 0 : qualifies(above) || !mine.eligible ? above.votes - mine.votes + 1 : 1;
+  const mostVotes = Math.max(1, ...(board?.entries.map(entry => entry.votes) ?? []));
+  const podium = sort === "votes" && (entries?.length ?? 0) > 2;
+  const projectPath = (slug: string) => "/projects/" + encodeURIComponent(slug) + "?cup=vibe";
   const mode = mine && change?.id === mine.entryId ? change?.action : undefined;
   const showForm = mine ? mode === "replace" : open;
 
@@ -173,6 +286,16 @@ export function VibeCup({ project, enter, pick }: { project: string; enter: bool
     }
   }, [board, mine, project, selected]);
 
+  function showEntry() {
+    setOpen(true);
+    track("vibe_enter_click");
+    // The panel can open off screen, below the hero on a phone or far above the board.
+    requestAnimationFrame(() => {
+      panel.current?.focus({ preventScroll: true });
+      panel.current?.scrollIntoView({ block: "center", behavior: reduced ? "auto" : "smooth" });
+    });
+  }
+
   async function confirm(action: "entries" | "replace" | "withdraw") {
     if (action !== "entries" && !mine?.entryId) return;
     if (await submit(action, action === "withdraw" ? mine!.slug : selected, mine?.entryId)) {
@@ -182,31 +305,63 @@ export function VibeCup({ project, enter, pick }: { project: string; enter: bool
     }
   }
   useEffect(() => {
-    if (pick && board && !focused.current) {
+    if (pick && board && focused.current !== pick) {
       const row = document.getElementById("cup-" + pick);
       row?.focus({ preventScroll: true });
       row?.scrollIntoView({ block: "center" });
-      focused.current = true;
+      focused.current = pick;
     }
   }, [board, pick]);
 
   return <div className={`shell ${s.cup}`}>
     <header className={s.hero}>
-      <div className={s.art}><CupArt/></div>
-      <div className={s.kicker}><Trophy size={15}/> {t("VHOUSE / COMMUNITY CHALLENGE")}</div>
-      <h1>{fa ? <>جام <em>وایب‌کد</em></> : <>Vibe Coding <em>Cup</em></>}</h1>
-      <p>{fa ? <>۳ سازندهٔ برتر، هر کدام <strong>۲۰ دلار نقدی</strong> · مجموعاً ۶۰ دلار</> : <>Top 3 makers win <strong>$20&nbsp;each</strong> · $60 total</>}</p>
-      {board && <Clock target={upcoming ? start : end} now={now} label={upcoming ? "Starts" : closed ? "Ended" : "Ends"}/>}
-      <div className={s.actions}>
-        {active && (mine ? <a href={"#cup-"+mine.slug} className={s.primary}>{t("Your entry ↓")}</a> :
-          !board.signedIn ? <Link className={s.primary} href="/login?next=%2Fvibe%3Fenter%3D1" onClick={()=>track("vibe_enter_click")}><Plus size={18}/>{t("Enter a project")}</Link> :
-          <button className={s.primary} aria-expanded={open} onClick={()=>{setOpen(!open); track("vibe_enter_click");}}>{open ? t("Cancel") : <><Plus size={18}/>{t("Enter a project")}</>}</button>)}
-        <Share entry={mine} full/>
+      <div className={s.top}>
+        <div className={s.art}><CupArt live={!!board && !reduced}/></div>
+        <div className={s.intro}>
+          <h1>{t("Vibe Coding Cup")}</h1>
+          <p className={s.pitch}>{t("Bring your project. Tell us what to test.")}</p>
+        </div>
+      </div>
+      <div className={s.scoreboard}>
+        <p className={s.prize}><strong>{t("$20")}</strong><span>{t("for first place")}</span></p>
+        {board ? <Clock target={upcoming ? start : end} now={now}
+          label={upcoming ? "Starts" : closed ? "Voting ended" : "Until"}/> : <div className={s.clockSpace} aria-hidden="true"/>}
+        <div className={s.actions}>
+          {active && (mine ? <a href={"#cup-"+mine.slug} className={s.primary}>{t("Your entry ↓")}</a> :
+            <button className={s.primary} aria-expanded={open} onClick={() => open ? setOpen(false) : showEntry()}>{open ? t("Cancel") : <><Plus size={18}/>{t("Enter a project")}</>}</button>)}
+          {!mine && !!entries?.length && <a className={s.browse} href="#cup-board">{t("Browse projects")} <ArrowDown size={16}/></a>}
+          {board && (mine || !active || !entries?.length) && <Share entry={mine} full/>}
+        </div>
       </div>
     </header>
-    {active && board.signedIn && (mine?.entryId || open) && <section className={s.join}>
+    <p role="status" className={s.message}>{votedSlug ? "" : message}</p>
+    {active && !board.signedIn && open && <section className={s.join} ref={panel} tabIndex={-1} aria-labelledby="cup-entry">
+      <h2 id="cup-entry">{t("Is your project on vhouse yet?")}</h2>
+      <div className={s.paths}>
+        <Link href="/submit?cup=vibe">
+          <Plus size={22} aria-hidden/>
+          <strong>{t("Not yet, I’ll add it now")}</strong>
+          <span>{t("Start without an account.")}</span>
+        </Link>
+        <Link href={enterPath}>
+          <LogIn size={22} aria-hidden/>
+          <strong>{t("Yes, it’s already here")}</strong>
+          <span>{t("Sign in and choose it.")}</span>
+        </Link>
+      </div>
+    </section>}
+    {active && board.signedIn && (mine?.entryId || open) && <section className={s.join} ref={panel} tabIndex={-1}>
       {mine?.entryId ? <>
-        <h2><bdi>{mine.name}</bdi> · {formatNumber(mine.votes)} {t("votes")}</h2>
+        <div className={s.standing}>
+          <span className={s.place} role="img" aria-label={t("Rank {rank}", { rank: formatNumber(place + 1) })}>{formatNumber(place + 1)}</span>
+          <div>
+            <h2><bdi>{mine.name}</bdi> · {formatNumber(mine.votes)} {t("votes")}</h2>
+            {above && <p>{testsFirst ? t("Finish your two tests to move up") : t("{count} more votes to pass {name}", {
+              count: formatNumber(votesToPass), name: `\u2068${above.name}\u2069`,
+            })}</p>}
+          </div>
+        </div>
+        {!mode && <TestRequest key={mine.entryId} entry={mine} refresh={refresh}/>}
         <div className={s.manage}>
           {mode ? <button className="button" disabled={!!pending} onClick={() => setChange(undefined)}>
             {t("Keep my entry")}
@@ -227,7 +382,6 @@ export function VibeCup({ project, enter, pick }: { project: string; enter: bool
         </button>}
       </> : <>
         <h2>{t("Enter one vibe-coded project")}</h2>
-        <p>{t("Choose an existing project or publish a new one. Every entry starts with zero cup votes.")}</p>
       </>}
       {showForm && <>
         {!!choices.length && <form key={mine?.entryId ?? "new"} onSubmit={e => {
@@ -242,40 +396,80 @@ export function VibeCup({ project, enter, pick }: { project: string; enter: bool
         <Link href="/submit?cup=vibe">{t("Publish a new project")} <ArrowUpRight size={16}/></Link>
       </>}
     </section>}
-    <details className={s.rules}>
+    {board && !closed && <CupSteps mine={mine && { feedbackCount: mine.feedbackCount ?? 0, eligible: mine.eligible }}/>}
+    {active && !mode && <CupSpotlight waiting={waiting} path={projectPath}/>}
+    {mine?.entryId && active && !mode && <CupInvite key={mine.entryId} entry={mine}/>}
+    <div id="cup-board" className={s.heading}><h2>{t("Leaderboard")}</h2>
+      {!!board?.entries.length && <small>{formatNumber(board.entries.length)} {t(board.entries.length === 1 ? "project" : "projects")}</small>}
+      {active && !offline && <span title={t("Updates every 5 seconds")}>{fa ? "زنده" : "Live"}</span>}
+      {!!entries?.length && <div className={s.sort} role="group" aria-label={t("Sort projects")}>
+        <button aria-pressed={sort==="votes"} onClick={()=>setSort("votes")}>{t("Ranking")}</button>
+        <button aria-pressed={sort==="feedback"} onClick={()=>setSort("feedback")}>{t("Least feedback")}</button>
+        <button aria-pressed={sort==="newest"} onClick={()=>setSort("newest")}>{t("Newest")}</button>
+      </div>}
+    </div>
+    {process.env.NODE_ENV === "development" && entries?.some(e=>e.slug.startsWith("demo-") && e.maker.handle.endsWith("_demo")) &&
+      <small className={s.demo}>{t("Local preview · Sample projects and votes")}</small>}
+    {closed && <p className={s.result}>{leader ? <><Trophy size={16}/> {t("Provisional winner")} · <strong><bdi>{leader.name}</bdi></strong></> : t("No qualifying entry with votes.")}</p>}
+    {closed && <p>{t("Voting has closed. Standings are subject to review.")}</p>}
+    {offline ? <LoadError onRetry={refresh}>{t("Standings unavailable or out of date.")}</LoadError> : !board && <p role="status">{t("Loading standings…")}</p>}
+    {board && pick && !board.entries.some(e=>e.slug===pick) && <p role="status">{t("This entry is no longer in the cup.")}</p>}
+    {board && !board.entries.length && !active && <p className={s.empty}>{t("No entries yet.")}</p>}
+    <ol className={s.board} data-podium={podium}>{entries?.map((entry,i) => {
+      const { slug, name, imageUrl, maker, voted, votes, canVote } = entry;
+      const title = voted ? t("Voted") : !canVote ? t("Own project") : t("Vote");
+      const leads = slug === board?.leaderSlug;
+      const given = entry.feedbackCount ?? 0;
+      // Enough votes for first place, held back only by the maker's own tests.
+      const held = active && !entry.eligible && votes > (leader?.votes ?? mostVotes - 1);
+      return <motion.li layout={reduced ? false : "position"} transition={{ duration: .35 }} key={slug} id={"cup-"+slug} tabIndex={-1}
+        data-place={sort==="votes" && votes > 0 && i < 3 ? i+1 : undefined} data-leader={leads} data-picked={pick===slug} className={podium && i < 3 ? `${s.row} ${s.winner}` : s.row}
+        style={{ "--share": votes / mostVotes } as CSSProperties}>
+        <div className={s.rank}>{sort==="votes" ? formatNumber(i+1) : "·"}</div>
+        <Link className={s.project} href={projectPath(slug)} onClick={()=>track("vibe_project_open",{project_id:slug})}>
+          <ProjectIcon size="sm" project={{name,slug,images:imageUrl ? [{id:slug,url:imageUrl,kind:"icon"}] : []}}/>
+          <div><bdi>{name}</bdi><small><bdi>@{maker.handle}</bdi></small><p dir="auto">{entry.tagline}</p></div>
+        </Link>
+        <div className={s.facts}>
+          {leads && !closed && <strong className={s.leads}><Trophy size={14} aria-hidden/>{t("On track for the $20")}</strong>}
+          <small className={s.qualification} data-ready={entry.eligible} data-held={held}>
+            <span className={s.pips} aria-hidden="true">{[0,1].map(n => <i key={n} data-on={n < given}/>)}</span>
+            {entry.eligible ? t("Eligible") : held ? t("Tests left to take first place: {count}", {count:formatNumber(2-given)}) : t("Reviews given: {count}/2", {count:formatNumber(given)})}
+          </small>
+        </div>
+        <div className={s.rowActions}>
+          <button className={s.vote} data-unit={t("votes")} data-voted={voted} data-fresh={votedSlug===slug} aria-label={`${title} · ${name} · ${formatNumber(votes)} ${t("votes")}`} title={title} aria-disabled={!active || !canVote || !!pending}
+            onClick={()=>{ if (active && canVote && !pending) submit("votes",slug); }}>
+            {voted ? <Check size={17}/> : <ArrowUp size={17}/>} {pending===slug ? "…" : formatNumber(votes)}
+          </button>
+          <Link className={s.feedback} aria-label={[t(entry.mine ? "Request feedback" : "Give feedback"), name, t("Reviewers: {count}", {count:formatNumber(entry.testerCount ?? 0)})].join(" · ")}
+            data-done={entry.reviewed} href={projectPath(slug)+"#comments"} onClick={()=>track("vibe_feedback_open",{project_id:slug,method:entry.mine?"owner":"tester"})}>
+            {entry.reviewed ? <Check size={16}/> : <MessageSquare size={16}/>}{t("Feedback")}{!!entry.testerCount && <b>{formatNumber(entry.testerCount)}</b>}
+          </Link>
+          <Share entry={entry}/>
+        </div>
+        {votedSlug === slug && voted && <small className={s.thanks} role="status">{message}</small>}
+      </motion.li>;
+    })}
+      {active && !offline && !mine && board.entries.length < 3 && <li className={s.open}>
+        <span className={s.rank} aria-hidden="true">{formatNumber(board.entries.length+1)}</span>
+        <p>{t(board.entries.length ? "This spot is open for your project." : "Be the first to enter your project.")}</p>
+        <button className="button" onClick={showEntry}>{t("Claim this spot")}</button>
+      </li>}
+    </ol>
+    <details className={s.rules} id="cup-rules">
       <summary>{t("How to enter & vote")}</summary>
       <ul>
         <li>{t("Sign in as the primary owner. Enter one project built with AI coding tools, new or already published.")}</li>
         <li>{t("Cast one permanent vote per project here. Owners can’t vote for their own projects. Regular product votes don’t count.")}</li>
         <li>{t("Entry and voting close together. Earlier entries win ties. Fake votes and duplicate accounts are disallowed.")}</li>
         <li>{t("You can withdraw or change projects until the deadline. Cup votes and entry time do not carry over.")}</li>
-        <li>{t("After review, each of the top three projects’ primary owners receives $20 cash.")}</li>
+        <li>{t("During cup week, leave a new public comment on each of two different vhouse projects. Projects outside the cup count. Your own and co-owned projects do not.")}</li>
+        <li>{t("Describe what you tested and the result in at least 40 characters per comment. Replies, duplicate text, hidden comments and spam do not count.")}</li>
+        <li>{t("After verification, the eligible primary owner with the most valid votes wins $20. At least one vote is required. If nobody qualifies, there is no winner.")}</li>
+        <li>{t("Projects whose maker finished both tests rank above the rest. Votes decide the order after that.")}</li>
+        <li>{t("Telegram is optional and gives no extra votes.")}</li>
       </ul>
     </details>
-    <div className={s.heading}><h2>{t("Leaderboard")}</h2>
-      {active && !offline && <span title={t("Updates every 5 seconds")}>{fa ? "زنده" : "Live"}</span>}
-      {board && <small>{formatNumber(board.entries.length)} {t(board.entries.length === 1 ? "project" : "projects")}</small>}
-    </div>
-    {closed && <p>{t("Voting has closed. Standings are subject to review.")}</p>}
-    {offline ? <LoadError onRetry={refresh}>{t("Standings unavailable or out of date.")}</LoadError> : !board && <p role="status">{t("Loading standings…")}</p>}
-    {board && !board.entries.length && <p className={s.empty}>{active ? t("Be the first to enter your project.") : t("No entries yet.")}</p>}
-    <p role="status" className={s.message}>{message}</p>
-    <ol className={s.board}>{board?.entries.map((entry,i) => {
-      const { slug, name, imageUrl, maker, voted, votes, canVote } = entry;
-      const title = voted ? t("Voted") : !canVote ? t("Own project") : t("Vote");
-      return <motion.li layout={reduced ? false : "position"} transition={{ duration: .35 }} key={slug} id={"cup-"+slug} tabIndex={-1} data-picked={pick===slug} className={s.row}>
-        <div className={s.rank}>{formatNumber(i+1)}</div>
-        <Link className={s.project} href={"/projects/"+encodeURIComponent(slug)}>
-          <ProjectIcon size="sm" project={{name,slug,images:imageUrl ? [{id:slug,url:imageUrl,kind:"icon"}] : []}}/>
-          <div><bdi>{name}</bdi><small><bdi>@{maker.handle}</bdi></small><p dir="auto">{entry.tagline}</p></div>
-        </Link>
-        <Share entry={entry}/>
-        <button className={s.vote} data-voted={voted} aria-label={`${title} · ${name} · ${formatNumber(votes)} ${t("votes")}`} title={title} aria-disabled={!active || !canVote || !!pending}
-          onClick={()=>{ if (active && canVote && !pending) submit("votes",slug); }}>
-          {voted ? <Check size={15}/> : <ArrowUp size={15}/>} {pending===slug ? "…" : formatNumber(votes)}
-        </button>
-        {i===2 && board.entries.length>3 && <div className={s.cut}>{t("Prize cutoff")}</div>}
-      </motion.li>;
-    })}</ol>
   </div>;
 }

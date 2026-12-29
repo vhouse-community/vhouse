@@ -110,3 +110,158 @@ test("owner can cancel, replace and withdraw a cup entry in Persian", async ({ p
     { action: "withdraw", entryId: "entry-1" },
   ]);
 });
+
+test("entry invites testers without blocking progress or awarding Telegram votes", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 820 });
+  let joined = false;
+  const entry = { slug: "orbit", name: "Orbit", tagline: "Demo", maker: { handle: "sam" },
+    entryId: "demo", votes: 0, mine: true, reviewed: false, feedbackCount: 0, eligible: false,
+    testerCount: 1, testPrompt: "" };
+  const question = "Could you export a PDF on mobile?";
+  await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.route("**/api/posts", async route => {
+    expect(route.request().postDataJSON()).toEqual({
+      projectSlug: "orbit", kind: "discussion", topic: "feedback", title: "Request feedback", body: question,
+    });
+    entry.testPrompt = question;
+    await route.fulfill({ json: { id: "request" } });
+  });
+  const others = [
+    { ...entry, name: "Mint", slug: "mint", votes: 5, mine: false, canVote: true, testerCount: 3 },
+    { ...entry, name: "Nova", slug: "nova", votes: 1, mine: false, canVote: true, testerCount: 0 },
+  ];
+  await page.route(/\/api\/vibe(?:\/entries)?$/, async route => {
+    if (route.request().method() === "POST") {
+      expect(route.request().postDataJSON()).toEqual({ slug: "orbit" });
+      joined = true;
+    }
+    await route.fulfill({ json: {
+      startsAt: "2026-12-25T20:30:00Z", endsAt: "2027-01-01T20:30:00Z", now: "2026-12-28T08:00:00Z",
+      signedIn: true, choices: [{ name: "Orbit", slug: "orbit" }], entries: joined ? [...others, entry] : others,
+    } });
+  });
+  await page.goto("/en/vibe");
+  const join = page.getByRole("link", { name: "Join the Telegram group" });
+  await expect(page.getByRole("button", { name: "Enter a project" })).toBeVisible();
+  await expect(join).toHaveCount(0);
+  await page.getByRole("button", { name: "Enter a project" }).click();
+  await page.getByRole("checkbox", { name: /vibe-coded/ }).check();
+  await page.getByRole("button", { name: "Confirm entry" }).click();
+  await expect(join).toHaveAttribute("href", "https://t.me/vhousegroup");
+  await expect(join).toHaveAttribute("target", "_blank");
+  await expect(page.getByRole("progressbar")).toHaveAttribute("value", "0");
+  await expect(page.getByRole("link", { name: "Test Nova" })).toHaveAttribute("href", "/en/projects/nova?cup=vibe");
+  await page.getByRole("button", { name: "Least feedback" }).click();
+  await expect(page.locator("li[id^=cup-]").first()).toHaveId("cup-nova");
+  await page.getByLabel("What should testers try?").fill(question);
+  await page.getByRole("button", { name: "Post test request" }).click();
+  await expect(page.getByText("Your test request").locator("..")).toContainText(question);
+  await page.getByRole("button", { name: "Copy test invitation" }).click();
+  await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toContain(question + "\n" + new URL("/en/vibe?pick=orbit", page.url()).href);
+  await page.getByRole("button", { name: "Not now" }).click();
+  await page.reload();
+  await expect(page.locator("#cup-orbit")).toBeVisible();
+  await expect(join).toHaveCount(0);
+  await expect(page.locator("#cup-orbit")).toContainText("Reviews given: 0/2");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+});
+
+test("the provisional winner ranks first even when another entry has more votes", async ({ page }) => {
+  const entry = (slug: string, day: number, votes: number, feedbackCount: number) => ({
+    slug, name: slug, tagline: "Test", maker: { handle: slug, name: slug }, eligible: feedbackCount >= 2, feedbackCount,
+    testerCount: slug === "orbit" ? 0 : 3, enteredAt: `2026-12-${day}T08:00:00Z`, votes, voted: false, canVote: true, mine: false, imageUrl: null,
+  });
+  await page.route("**/api/vibe", route => route.fulfill({ json: {
+    startsAt: "2026-12-25T20:30:00Z", endsAt: "2027-01-01T20:30:00Z", now: "2027-01-03T08:00:00Z",
+    signedIn: false, choices: [], leaderSlug: "mint", entries: [entry("orbit", 26, 9, 1), entry("mint", 29, 4, 2)],
+  } }));
+  await page.goto("/en/vibe");
+  await expect(page.getByText(/Provisional winner/)).toContainText("mint");
+  await expect(page.locator("li[id^=cup-]").first()).toHaveId("cup-mint");
+  await expect(page.locator("#cup-mint button[aria-label^='Vote']")).toHaveAttribute("aria-disabled", "true");
+  await page.getByRole("button", { name: "Least feedback", exact: true }).click();
+  await expect(page.locator("li[id^=cup-]").first()).toHaveId("cup-orbit");
+  await page.getByRole("button", { name: "Newest", exact: true }).click();
+  await expect(page.locator("li[id^=cup-]").first()).toHaveId("cup-mint");
+  await expect(page.locator("#cup-mint a[href*='comments']")).toHaveAttribute("href", "/en/projects/mint?cup=vibe#comments");
+});
+
+test("visitors without a project get one to test, starting with the least reviewed", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const hydration: string[] = [];
+  page.on("console", message => { if (/hydrat/i.test(message.text())) hydration.push(message.text()); });
+  const entry = (slug: string, votes: number, testerCount: number) => ({
+    slug, name: slug, tagline: "Test", maker: { handle: slug, name: slug }, enteredAt: "2026-12-27T08:00:00Z",
+    eligible: false, feedbackCount: 1, votes, testerCount, testPrompt: "Try " + slug,
+    voted: false, canVote: true, mine: false, reviewed: false, imageUrl: null,
+  });
+  await page.route("**/api/vibe", route => route.fulfill({ json: {
+    startsAt: "2026-12-25T20:30:00Z", endsAt: "2027-01-01T20:30:00Z", now: "2026-12-28T08:00:00Z",
+    signedIn: false, choices: [], leaderSlug: null, entries: [entry("mint", 5, 2), entry("nova", 1, 0)],
+  } }));
+  await page.goto("/en/vibe");
+  const card = page.getByRole("region", { name: "Looking for a tester" });
+  await expect(card).toContainText("Try nova");
+  await card.getByRole("button", { name: "Show another" }).click();
+  await expect(card.getByRole("link", { name: "Test mint" })).toHaveAttribute("href", "/en/projects/mint?cup=vibe");
+  // The round closes at midnight, so the page names the last open minute of the final day.
+  await expect(page.locator("main time").first()).toContainText("1 Jan 2027, 23:59");
+  // New makers reach the form first. Returning makers sign in, so they do not publish a duplicate.
+  await page.getByRole("button", { name: "Claim this spot" }).click();
+  const choice = page.getByRole("region", { name: "Is your project on vhouse yet?" });
+  await expect(choice).toBeFocused();
+  await expect(choice).toBeInViewport();
+  await expect(choice.getByRole("link", { name: /already here/ })).toHaveAttribute("href", "/en/login?next=%2Fvibe%3Fenter%3D1");
+  await expect(choice.getByRole("link", { name: /add it now/ })).toHaveAttribute("href", "/en/submit?cup=vibe");
+  await page.getByRole("button", { name: "Cancel" }).click();
+  await expect(choice).toHaveCount(0);
+  await page.getByRole("button", { name: "Enter a project" }).click();
+  await expect(choice).toBeFocused();
+  expect(hydration).toEqual([]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+});
+
+test("the steps follow an entry from testing to collecting votes", async ({ page }) => {
+  let done = false;
+  await page.route("**/api/vibe", route => route.fulfill({ json: {
+    startsAt: "2026-12-25T20:30:00Z", endsAt: "2027-01-01T20:30:00Z", now: "2026-12-28T08:00:00Z",
+    signedIn: true, choices: [], leaderSlug: null, entries: [
+      { slug: "mint", name: "Mint", votes: 6, mine: false, canVote: true },
+      { slug: "orbit", name: "Orbit", votes: 2, mine: true, canVote: false, entryId: "entry" },
+    ].map(item => ({ ...item, tagline: "Test", maker: { handle: item.slug, name: item.name }, imageUrl: null, voted: false,
+      enteredAt: "2026-12-27T08:00:00Z", testerCount: 0, testPrompt: "Try it", reviewed: false,
+      feedbackCount: item.mine && done ? 2 : 1, eligible: item.mine && done })),
+  } }));
+  await page.goto("/en/vibe");
+  const current = page.getByRole("list", { name: "How the cup works" }).locator("[aria-current=step]");
+  await expect(current).toContainText("Test two projects");
+  await expect(page.getByRole("progressbar")).toHaveAttribute("value", "1");
+  await expect(page.getByText(/5 more votes to pass/)).toContainText("Mint");
+  done = true;
+  await expect(current).toContainText("Collect votes", { timeout: 12_000 });
+  await expect(page.getByRole("progressbar")).toHaveCount(0);
+});
+
+test("finishing both tests moves the most voted entry to first place", async ({ page }) => {
+  let tested = 1;
+  const entry = (slug: string, votes: number, feedbackCount: number, mine = false) => ({
+    slug, name: slug, tagline: "Test", maker: { handle: slug, name: slug }, eligible: feedbackCount >= 2, feedbackCount,
+    enteredAt: "2026-12-27T08:00:00Z", votes, voted: false, canVote: !mine, mine, imageUrl: null, testerCount: 0,
+    testPrompt: "Try it", reviewed: false, entryId: mine ? "entry" : undefined,
+  });
+  await page.route("**/api/vibe", route => route.fulfill({ json: {
+    startsAt: "2026-12-25T20:30:00Z", endsAt: "2027-01-01T20:30:00Z", now: "2026-12-28T08:00:00Z", signedIn: true, choices: [],
+    leaderSlug: tested > 1 ? "orbit" : "mint", entries: [entry("orbit", 9, tested, true), entry("mint", 4, 2), entry("nova", 1, 0)],
+  } }));
+  await page.goto("/en/vibe");
+  const first = page.locator("li[id^=cup-]").first();
+  await expect(first).toHaveId("cup-mint");
+  await expect(first).toContainText("On track for the $20");
+  await expect(page.locator("#cup-orbit")).toContainText("Tests left to take first place: 1");
+  await expect(page.getByRole("img", { name: "Rank 2" })).toBeVisible();
+  await expect(page.getByText("Finish your two tests to move up")).toBeVisible();
+  tested = 2;
+  await expect(first).toHaveId("cup-orbit", { timeout: 12_000 });
+  await expect(first).toContainText("On track for the $20");
+});
