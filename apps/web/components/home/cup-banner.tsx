@@ -10,7 +10,7 @@ import Link from "../ui/locale-link";
 import { useFormats, useLocale, useTranslator } from "../ui/locale-provider";
 import styles from "./cup-banner.module.css";
 
-type Schedule = { now: string; startsAt: string; endsAt: string };
+type Schedule = { enabled?: boolean; now: string; startsAt: string; endsAt: string };
 const units = { fa: ["روز","ساعت","دقیقه","ثانیه"], en: ["d","h","m","s"], ru: ["д","ч","м","с"] };
 
 export function CupBanner() {
@@ -31,6 +31,7 @@ export function CupBanner() {
       try {
         const data = await api<Schedule>("/vibe/schedule", { signal });
         if (signal.aborted) return;
+        if (data.enabled === false) return setClock(undefined);
         const start = Date.parse(data.startsAt);
         const end = Date.parse(data.endsAt);
         const offset = Date.parse(data.now) - Date.now();

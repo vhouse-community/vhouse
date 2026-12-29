@@ -1048,6 +1048,11 @@ model VibeEntry {
   project    Project    @relation(fields: [projectId], references: [id], onDelete: Cascade)
   owner      User       @relation(fields: [ownerId], references: [id], onDelete: Cascade)
   votes      VibeVote[]
+  /// Keyed hashes used to spot duplicate accounts. Cleared 30 days after the round.
+  device     String?
+  network    String?
+  disqualifiedAt     DateTime?
+  disqualifiedReason String?
 
   @@unique([round, ownerId])
   @@unique([round, projectId])
@@ -1059,7 +1064,63 @@ model VibeVote {
   createdAt  DateTime  @default(now())
   entry      VibeEntry @relation(fields: [entryId], references: [id], onDelete: Cascade)
   user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// counted, held (waiting for a person) or excluded.
+  status     String    @default("counted")
+  reason     String?
+  /// Set once a person decides, so automatic checks never override them.
+  reviewed   Boolean   @default(false)
+  device     String?
+  network    String?
 
   @@id([entryId, userId])
   @@index([userId])
+}
+
+/// Dates and visibility of a round, set in the admin panel. The newest row is the current round.
+model VibeCampaign {
+  round     String   @id
+  enabled   Boolean
+  startsAt  DateTime
+  endsAt    DateTime
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+/// The confirmed outcome of a round. No winner when nobody qualified.
+model VibeResult {
+  round       String    @id
+  entryId     String?
+  ownerId     String?
+  slug        String?
+  name        String?
+  handle      String?
+  votes       Int       @default(0)
+  confirmedAt DateTime  @default(now())
+  confirmedBy String
+  paidAt      DateTime?
+  paidNote    String    @default("")
+}
+
+/// Standings, votes and decisions as they were at the deadline (closed) and at confirmation (confirmed).
+model VibeSnapshot {
+  round     String
+  kind      String
+  data      Json
+  createdAt DateTime @default(now())
+
+  @@id([round, kind])
+}
+
+/// A record of every manual cup decision. It outlives the entry and vote for appeals.
+model VibeDecision {
+  id        String   @id @default(cuid())
+  round     String
+  action    String
+  project   String
+  voter     String?
+  note      String   @default("")
+  admin     String
+  createdAt DateTime @default(now())
+
+  @@index([round, createdAt])
 }

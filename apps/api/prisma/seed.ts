@@ -44,6 +44,19 @@ async function seed() {
     },
   });
 
+  // A newcomer with no project, vote or comment, for trying the first-visit flows.
+  await database.user.upsert({
+    where: { handle: "nora-tazeh" },
+    update: {},
+    create: {
+      name: "نورا تازه",
+      handle: "nora-tazeh",
+      email: "newcomer@vhouse.local",
+      passwordHash: await hashPassword("VHouse-demo-2026"),
+      emailVerifiedAt: new Date(),
+    },
+  });
+
   const participants = await database.$transaction([
     { handle: "roya-mehr", name: "رویا مهر", bio: "طراح محصول و عاشق امتحان کردن ابزارهای سفر." },
     { handle: "arman-sadeghi", name: "آرمان صادقی", bio: "توسعه‌دهندهٔ مستقل و طرف‌دار بازی‌های معمایی." },

@@ -144,6 +144,8 @@
 .hintDetails summary::-webkit-details-marker { display:none; }
 .hintDetails summary:hover { color:var(--ink); }
 .hintChevron { inline-size:13px; }
+.hintNote { margin:0 0 16px; margin-inline-start:56px; font-size:.78rem; }
+.hintNote a { color:var(--lime); text-underline-offset:3px; text-decoration:underline; }
 .hintDetails[open] .hintChevron { transform:rotate(180deg); }
 .hintRequest { padding:0 0 18px; }
 .hintPrompt { white-space:pre-wrap; overflow-wrap:anywhere; background:var(--surface); border-inline-start:2px solid var(--line); padding:16px; margin:0 0 14px; font-size:.83rem; line-height:1.95; }
@@ -158,6 +160,7 @@
   .hintIdentity h2 { font-size:.87rem; }
   .hintConnect { margin-inline-start:52px; font-size:.74rem; min-block-size:40px; padding-inline:10px; }
   .hintDetails { margin-inline-start:52px; }
+  .hintNote { margin-inline-start:52px; }
   .hintDetails summary { font-size:.7rem; }
   .hintRequestActions { align-items:start; flex-direction:column; }
 }

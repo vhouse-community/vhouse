@@ -336,3 +336,57 @@ test("the cup turns, answers a press and leaves the page still", async ({ page }
   await cup.press("Enter");
   expect(await frame()).not.toBe(still);
 });
+
+test("held votes and removed projects are explained to the people they concern", async ({ page }) => {
+  let voted = false, removed = false;
+  const mint = { slug: "mint", name: "Mint", tagline: "Test", maker: { handle: "mint", name: "Mint" }, eligible: false, feedbackCount: 0,
+    enteredAt: "2026-12-27T08:00:00Z", votes: 4, mine: false, imageUrl: null, testerCount: 0, testPrompt: null, reviewed: false };
+  await page.route(/\/api\/vibe(?:\/votes)?$/, async route => {
+    if (route.request().method() === "POST") voted = true;
+    await route.fulfill({ json: { startsAt: "2026-12-25T20:30:00Z", endsAt: "2027-01-01T20:30:00Z", now: "2026-12-28T08:00:00Z",
+      signedIn: true, choices: [], leaderSlug: null, entries: [{ ...mint, voted, checking: voted, canVote: !voted }],
+      removed: removed ? { name: "Orbit", reason: "Votes came from the owner's accounts." } : null } });
+  });
+  await page.goto("/en/vibe");
+  await page.getByRole("button", { name: /^Vote · Mint/ }).click();
+  await expect(page.getByText("Your vote is saved. We check it before it counts.")).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Vote being checked · Mint · 4 votes/ })).toBeVisible();
+
+  removed = true;
+  await page.reload();
+  await expect(page.getByRole("heading", { name: /Orbit.* was removed from the cup/ })).toBeVisible();
+  await expect(page.getByText("Votes came from the owner's accounts.")).toBeVisible();
+  // Entering again would only fail, so it is not offered.
+  await expect(page.getByRole("button", { name: "Enter a project" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Claim this spot" })).toHaveCount(0);
+});
+
+test("a closed cup names the winner only after an admin confirms it", async ({ page }) => {
+  let result: object | null = null;
+  const entry = { slug: "mint", name: "Mint", tagline: "Test", maker: { handle: "mint", name: "Mint" }, eligible: true, feedbackCount: 2,
+    enteredAt: "2026-12-27T08:00:00Z", votes: 4, voted: false, canVote: true, mine: false, imageUrl: null, testerCount: 0, testPrompt: null, reviewed: false };
+  await page.route("**/api/vibe", route => route.fulfill({ json: { startsAt: "2026-12-25T20:30:00Z", endsAt: "2027-01-01T20:30:00Z",
+    now: "2027-01-02T08:00:00Z", signedIn: false, choices: [], leaderSlug: "mint", entries: [entry], result } }));
+  await page.goto("/en/vibe");
+  await expect(page.getByText("Provisional winner")).toBeVisible();
+  await expect(page.getByText("Voting has closed. Standings are subject to review.")).toBeVisible();
+  result = { slug: "mint", name: "Mint" };
+  await page.reload();
+  await expect(page.getByText(/^\s*Winner · Mint/)).toBeVisible();
+  await expect(page.getByText("Standings are subject to review")).toHaveCount(0);
+});
+
+test("home shows no cup banner while the cup is switched off", async ({ page }) => {
+  const asked = page.waitForResponse("**/api/vibe/schedule");
+  await page.route("**/api/vibe/schedule", route => route.fulfill({ json: { enabled: false } }));
+  await page.goto("/en");
+  await asked;
+  await expect(page.locator("[data-vibe-banner]")).toHaveCount(0);
+});
+
+test("a deadline at another hour is shown as it is", async ({ page }) => {
+  await page.route("**/api/vibe", route => route.fulfill({ json: { startsAt: "2026-12-25T20:30:00Z", endsAt: "2027-01-01T15:00:00Z",
+    now: "2026-12-29T08:00:00Z", signedIn: false, choices: [], leaderSlug: null, entries: [], result: null } }));
+  await page.goto("/fa/vibe");
+  await expect(page.locator("time[title]").first()).toContainText("۱۸:۳۰");
+});

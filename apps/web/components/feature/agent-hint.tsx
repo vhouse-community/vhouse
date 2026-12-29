@@ -1,14 +1,14 @@
 'use client';
 
 import { useMcpEndpoint } from './use-mcp-endpoint';
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useId, useState, type ReactNode } from 'react';
 import Link from "../ui/locale-link";
 import { ArrowUpRight, Check, ChevronDown, Copy, ShieldCheck, Terminal } from 'lucide-react';
 import { useTranslator } from '../ui/locale-provider';
 import { agentTaskPrompt, agentSetupPrompt, agentTasks, type AgentTask } from '../../lib/agent-tasks';
 import s from './agent.module.css';
 
-export function AgentHint({ task }: { task: AgentTask }) {
+export function AgentHint({ task, note }: { task: AgentTask; note?: ReactNode }) {
   const t = useTranslator();
   const titleId = useId();
   const setupPath = `/mcp?task=${task}`;
@@ -51,5 +51,6 @@ export function AgentHint({ task }: { task: AgentTask }) {
         <p className={s.hintFeedback} role="status">{feedback === 'copied' ? t('Copied to clipboard.') : feedback === 'error' ? t('Copy is unavailable. Select and copy the text instead.') : ''}</p>
       </div>
     </details>
+    {note && <p className={s.hintNote}>{note}</p>}
   </aside>;
 }

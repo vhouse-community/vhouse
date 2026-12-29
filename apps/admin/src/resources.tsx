@@ -10,6 +10,7 @@ import {
   CrownOutlined,
   DatabaseOutlined,
   FlagOutlined,
+  TrophyOutlined,
   MailOutlined,
   MessageOutlined,
   NotificationOutlined,
@@ -41,6 +42,7 @@ const PostsPage = lazyNamed(() => import("./pages/posts"), "PostsPage");
 const RepliesPage = lazyNamed(() => import("./pages/replies"), "RepliesPage");
 const GroupsPage = lazyNamed(() => import("./pages/groups"), "GroupsPage");
 const ReportsPage = lazyNamed(() => import("./pages/reports"), "ReportsPage");
+const CupPage = lazyNamed(() => import("./pages/cup"), "CupPage");
 const NewsletterPage = lazyNamed(() => import("./pages/newsletter"), "NewsletterPage");
 const AdvertisingPage = lazyNamed(() => import("./pages/advertising"), "AdvertisingPage");
 const SubscriptionsPage = lazyNamed(() => import("./pages/subscriptions"), "SubscriptionsPage");
@@ -165,6 +167,14 @@ export const RESOURCE_ENTRIES: ResourceEntry[] = [
     icon: <FlagOutlined />,
     domain: "community",
     element: <ReportsPage />,
+  },
+  {
+    name: "cup",
+    path: "/cup",
+    label: S.nav.cup,
+    icon: <TrophyOutlined />,
+    domain: "community",
+    element: <CupPage />,
   },
   {
     name: "newsletter",

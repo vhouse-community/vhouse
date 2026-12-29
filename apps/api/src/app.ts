@@ -1,4 +1,6 @@
 import { VibeController } from "./vibe";
+import { VibeGuard } from "./vibe-guard";
+import { VibeReview, VibeReviewController } from "./vibe-review";
 import { ContentCoverController } from "./content-covers";
 import { DeploymentsController } from "./deployments/controller";
 import { DeploymentRequests } from "./deployments/requests";
@@ -54,11 +56,11 @@ class HealthController {
 
 @Module({
   controllers: [
-    VibeController,
+    VibeController, VibeReviewController,
     BlogDraftsController, BlogImageReadController, BlogImageUploadController,
     DeploymentsController, AdminController, ContentCoverController, IntegrationsController, McpController, HubController, WebPushController, AuthController, SocialAuthController, DashboardController, ProjectsController, MakersController, PostsController, SetupsController, AiDirectoryController, ToolsController, CatalogController, HealthController,
   ],
-  providers: [DeploymentRequests, DeploymentsService, DeploymentConnections, HostingHttp, HostingAdapters, RailwayAdapter, CloudflareAdapter, Auth, Database, AiCatalog, AgentOAuth, AgentActions, AgentApiKeys, RbacService, AdminService, IntegrationsService, ToolsSyncScheduler, ProjectTranslator, ProjectTranslationWorker, WebPushTransport, WebPushWorker],
+  providers: [DeploymentRequests, DeploymentsService, DeploymentConnections, HostingHttp, HostingAdapters, RailwayAdapter, CloudflareAdapter, Auth, Database, AiCatalog, AgentOAuth, AgentActions, AgentApiKeys, RbacService, AdminService, IntegrationsService, ToolsSyncScheduler, ProjectTranslator, ProjectTranslationWorker, WebPushTransport, WebPushWorker, VibeGuard, VibeReview],
 })
 class AppModule {}
 

@@ -22,6 +22,7 @@ import { ProjectOwnerPicker } from "./project-owner-picker";
 import { TechnologyPicker } from "./technology-picker";
 import { suggestDeployment } from "../../lib/deployment-suggestion";
 import { ProjectLinksEditor } from "./project-links";
+import { AgentHint } from "./agent-hint";
 import { LaunchImport, type LaunchSuggestion } from "./launch-import";
 import { clearProjectDraft, loadProjectDraft, saveDraftFields, saveDraftImages, type ProjectDraftFields, type StoredProject } from "./project-draft";
 
@@ -438,7 +439,7 @@ export function Submit({ cup, edit, shared }: { cup?: boolean; edit: string; sha
   }, [session.data, loginHref, router, edit]);
 
   return (
-    <Page wide agentTask={edit ? "project_update" : cup ? null : "project"} title={edit ? t("Edit product") : t("List a product")} description={edit || cup ? undefined : t("Share an idea, show what you are building, or launch a product.")}>
+    <Page wide agentTask={edit ? "project_update" : cup ? null : "project"} beforeHeading={cup && !edit ? <AgentHint task="project" note={<Link href="/vibe?enter=1">{t("Published with MCP? Enter it on the cup page.")}</Link>} /> : undefined} title={edit ? t("Edit product") : t("List a product")} description={edit || cup ? undefined : t("Share an idea, show what you are building, or launch a product.")}>
       {cup && !edit && <p>{t("Fill in the essentials and add a screenshot. Publishing also enters your project in the Vibe Coding Cup.")}</p>}
       {edit && <Back href="/profile">{t("Back to profile")}</Back>}
       {session.error ? <Status error>{t("Could not load your account. Refresh the page.")}</Status>

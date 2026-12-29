@@ -2,7 +2,8 @@ import "reflect-metadata";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Database } from "../src/database";
-import { cupRound, requireOpen, reviewedProjects } from "../src/vibe";
+import { reviewedProjects } from "../src/vibe";
+import { cupRound, requireOpen } from "../src/vibe-campaign";
 import { tehranWeekStart } from "../src/time";
 import { registerAccount, verificationMailbox } from "./auth-helpers";
 import { startTestApp } from "./test-app";
@@ -62,7 +63,7 @@ test("cup entries and votes are owner-checked, unique, ranked and isolated", asy
   assert.equal((await vote("first", b.cookie)).status, 201);
   const board = await (await fetch(base + "/vibe")).json();
   const schedule = await (await fetch(base + "/vibe/schedule")).json();
-  assert.deepEqual(Object.keys(schedule).sort(), ["endsAt", "now", "startsAt"]);
+  assert.deepEqual(Object.keys(schedule).sort(), ["enabled", "endsAt", "now", "startsAt"]);
   assert.equal(schedule.startsAt, board.startsAt);
   assert.equal(schedule.endsAt, board.endsAt);
   assert.ok(Date.parse(schedule.now) >= Date.parse(board.now));

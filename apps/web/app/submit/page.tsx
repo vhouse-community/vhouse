@@ -1,5 +1,6 @@
 import { getTranslator } from "../../lib/locale-server";
 import type { Metadata } from "next";
+import { cupEnabled } from "../../lib/cup-server";
 import { Submit, type SharedProject } from "../../components/feature/forms";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -22,5 +23,5 @@ function sharedProject(params: Params): SharedProject | undefined {
 
 export default async function SubmitPage({ searchParams }: { searchParams: Promise<Params> }) {
   const params = await searchParams;
-  return <Submit cup={params.cup === "vibe"} edit={one(params.edit)} shared={sharedProject(params)} />;
+  return <Submit cup={params.cup === "vibe" && await cupEnabled()} edit={one(params.edit)} shared={sharedProject(params)} />;
 }

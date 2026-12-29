@@ -14,6 +14,7 @@ import { Brand } from "./brand";
 import { LanguageSwitcher } from "./language-switcher";
 import { NavigationMore } from "./navigation-more";
 import { activeHref, blogsItem, currentState, mainItems, sidebarGroups, type NavigationItem } from "./navigation-sections";
+import { useVisibleGroups } from "./cup-visibility";
 import styles from "./sidebar.module.css";
 import { ThemeSwitcher } from "./theme-switcher";
 import { NotificationBell } from "./notification-badge";
@@ -51,7 +52,7 @@ export function NavigationPanel({ path, maker, avatar, writing, notificationCoun
   const [closed, setClosed] = useState<string[]>([]);
   const [shortcut, setShortcut] = useState("Ctrl K");
   const nav = useRef<HTMLElement>(null);
-  const groups = sidebarGroups
+  const groups = useVisibleGroups(sidebarGroups)
     .filter(group => group.id !== "workspace" || maker)
     .map(group => group.id === "workspace" && writing ? { ...group, items: [...group.items, blogsItem] } : group);
   const active = activeHref([...mainItems, ...groups.flatMap(group => group.items)].map(item => item.href), path, search);

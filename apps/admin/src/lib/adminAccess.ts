@@ -35,6 +35,7 @@ const RESOURCE_PERMISSIONS: Record<string, string | readonly string[]> = {
   replies: "replies.read",
   groups: "groups.read",
   reports: "reports.read",
+  cup: "reports.read",
   newsletter: "newsletter.read",
   advertising: "advertising.read",
   subscriptions: "subscriptions.read",

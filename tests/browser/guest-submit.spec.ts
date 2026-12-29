@@ -112,6 +112,8 @@ test("the cup and shared values survive a Google sign-in on another page", async
   });
   const sent = publications(page);
   await page.goto("/en/submit?cup=vibe&title=Orbit&text=" + encodeURIComponent("Share a map") + "&url=" + encodeURIComponent("https://example.com/orbit"));
+  await expect(page.getByRole("main").getByRole("link", { name: "MCP", exact: true })).toHaveAttribute("href", "/en/mcp?task=project");
+  await expect(page.getByRole("link", { name: "Published with MCP? Enter it on the cup page." })).toHaveAttribute("href", "/en/vibe?enter=1");
   await expect(page.getByText("Publishing also enters your project in the Vibe Coding Cup.")).toBeVisible();
   await expect(page.getByLabel("Project name", { exact: true })).toHaveValue("Orbit");
   await expect(page.getByLabel("Short description", { exact: true })).toHaveValue("Share a map");

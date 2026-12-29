@@ -13,6 +13,8 @@ import { SiteHeader } from "../components/layout/site-header";
 import { LocaleProvider } from "../components/ui/locale-provider";
 import { direction, localeBootScript, openGraphLocale, translator } from "../lib/locale";
 import { getLocale } from "../lib/locale-server";
+import { cupEnabled } from "../lib/cup-server";
+import { CupVisibilityProvider } from "../components/layout/cup-visibility";
 import { siteOrigin, siteUrl } from "../lib/site";
 import { season } from "../lib/season";
 import { InstallPrompt } from "../components/layout/install-prompt";
@@ -71,7 +73,7 @@ const structuredData = JSON.stringify({
 }).replace(/</g, "\\u003c");
 
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  const locale = await getLocale();
+  const [locale, cup] = await Promise.all([getLocale(), cupEnabled()]);
   const t = translator(locale);
   return (
     <html lang={locale} dir={direction(locale)} data-season={season} className={GeistMono.variable} suppressHydrationWarning>
@@ -82,7 +84,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
       <body>
         <LocaleProvider locale={locale}>
           <a href="#main" className="skip-link">{t("Skip to main content")}</a>
-          <SiteHeader writing={blogWritingEnabled()} />
+          <CupVisibilityProvider enabled={cup}><SiteHeader writing={blogWritingEnabled()} /></CupVisibilityProvider>
           <main id="main" tabIndex={-1}>{children}</main>
           <SiteFooter />
           <InstallPrompt />

@@ -5,6 +5,7 @@ import { isCollection } from "../../../lib/collections";
 import { getLocale, getTranslator } from "../../../lib/locale-server";
 import type { Metadata } from "next";
 import { ProjectDetail } from "../../../components/feature/projects";
+import { cupEnabled } from "../../../lib/cup-server";
 import { getProjectPage } from "../../../lib/public-pages";
 import { siteOrigin, siteUrl } from "../../../lib/site";
 import { projectIcon, projectScreens, type Project } from "../../../lib/types";
@@ -61,6 +62,6 @@ export default async function ProjectPage({ params, searchParams }: Props & { se
   if (!project && isCollection(path)) return <CollectionPage path={path} />;
   return <>
     {project && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: structuredData(project, locale) }} />}
-    <ProjectDetail cup={(await searchParams).cup === "vibe"} key={slug} slug={slug} initialProject={project} badgeOrigin={process.env.NODE_ENV === "production" ? siteOrigin : undefined} />
+    <ProjectDetail cup={(await searchParams).cup === "vibe" && await cupEnabled()} key={slug} slug={slug} initialProject={project} badgeOrigin={process.env.NODE_ENV === "production" ? siteOrigin : undefined} />
   </>;
 }

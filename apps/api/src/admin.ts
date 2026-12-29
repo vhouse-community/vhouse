@@ -28,6 +28,7 @@ import { formatProject, projectInclude } from "./projects";
 import { planTranslations, projectText, translationWrites } from "./project-translations";
 import { PERMISSION_CATALOG, RbacService, normalizePermissions, type UserAccess } from "./rbac";
 import { setupInput } from "./setups";
+import { currentCup } from "./vibe-campaign";
 import { createTool, findDuplicateTool, toolCategory, toolPatchInput, toolStatus } from "./tools";
 import { directorySources } from "./directory/sources";
 import { directorySourceStatus, syncDirectorySource } from "./directory/sync";
@@ -218,6 +219,7 @@ export class AdminService {
 
   async overview() {
     await this.rbac.ensureSystemRoles();
+    const { round } = await currentCup(this.db);
     const [
       usersCount,
       projectsCount,
@@ -229,6 +231,8 @@ export class AdminService {
       setupsCount,
       groupsCount,
       openReportsCount,
+      cupEntriesCount,
+      cupHeldCount,
       activeSubscribersCount,
       newsletterIssuesCount,
       pendingAdsCount,
@@ -249,6 +253,8 @@ export class AdminService {
       this.db.setup.count(),
       this.db.communityGroup.count(),
       this.db.report.count({ where: { resolved: false } }),
+      this.db.vibeEntry.count({ where: { round } }),
+      this.db.vibeVote.count({ where: { status: "held", entry: { round, disqualifiedAt: null } } }),
       this.db.newsletterSubscriber.count({ where: { active: true } }),
       this.db.newsletterIssue.count(),
       this.db.advertisingRequest.count({ where: { status: "new" } }),
@@ -319,6 +325,8 @@ export class AdminService {
         setups: setupsCount,
         groups: groupsCount,
         openReports: openReportsCount,
+        cupEntries: cupEntriesCount,
+        cupHeld: cupHeldCount,
         activeSubscribers: activeSubscribersCount,
         newsletterIssues: newsletterIssuesCount,
         pendingAds: pendingAdsCount,

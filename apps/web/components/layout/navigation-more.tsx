@@ -7,6 +7,7 @@ import { useTranslator } from "../ui/locale-provider";
 import { ThemeSwitcher } from "./theme-switcher";
 import { LanguageSwitcher } from "./language-switcher";
 import { activeHref, currentState, navigationGroups } from "./navigation-sections";
+import { useVisibleGroups } from "./cup-visibility";
 
 export function NavigationMore({ path, className, selected, label, children, onSearch }: {
   path: string; className: string; selected?: boolean; label?: string; children?: ReactNode; onSearch?: () => void;
@@ -34,8 +35,9 @@ export function NavigationMore({ path, className, selected, label, children, onS
     return () => breakpoints.forEach(query => query.removeEventListener("change", close));
   }, []);
   const normalize = (v: string) => v.toLowerCase().replace(/ي/g,"ی").replace(/ك/g,"ک").replace(/[\s\u200c]/g,"");
-  const groups = navigationGroups.map(group => ({ ...group, items: group.items.filter(item => normalize(`${t(item.label)} ${item.label}`).includes(normalize(query))) })).filter(group => group.items.length);
-  const active = open ? activeHref(navigationGroups.flatMap(group => group.items.map(item => item.href)), path, window.location.search) : undefined;
+  const sections = useVisibleGroups(navigationGroups);
+  const groups = sections.map(group => ({ ...group, items: group.items.filter(item => normalize(`${t(item.label)} ${item.label}`).includes(normalize(query))) })).filter(group => group.items.length);
+  const active = open ? activeHref(sections.flatMap(group => group.items.map(item => item.href)), path, window.location.search) : undefined;
   return <>
     <button ref={trigger} type="button" className={className} aria-label={label ?? t("More navigation")} aria-haspopup="dialog" aria-expanded={open} data-selected={selected ? "" : undefined}
       onClick={() => { setQuery(""); setOpen(true); }}>

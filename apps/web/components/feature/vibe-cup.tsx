@@ -23,11 +23,14 @@ type Entry = Choice & {
   tagline: string; imageUrl: string | null; maker: { name: string; handle: string };
   testPrompt: string | null; testerCount: number;
   eligible: boolean; reviewed: boolean; feedbackCount: number;
-  enteredAt: string; entryId?: string; votes: number; voted: boolean; mine: boolean; canVote: boolean;
+  enteredAt: string; entryId?: string; votes: number; voted: boolean; checking: boolean; mine: boolean; canVote: boolean;
 };
 type Board = {
   startsAt: string; endsAt: string; now: string; signedIn: boolean;
   leaderSlug: string | null; entries: Entry[]; choices: Choice[];
+  removed: { name: string; reason: string } | null;
+  /** Set once an admin confirms the outcome. No name means nobody qualified. */
+  result: { slug: string | null; name: string | null } | null;
 };
 const tehran = new Intl.DateTimeFormat("en-GB", {
   day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Tehran",
@@ -57,8 +60,9 @@ function Clock({ target, now, label }: { target: number; now: number; label: str
   const units = fa ? ["روز", "ساعت", "دقیقه", "ثانیه"] : ["d", "h", "m", "s"];
   const parts = countdownParts(target, now);
   const starting = label === "Starts";
-  // The round closes at midnight. Name the last open minute so nobody plans for the day after.
-  const shown = new Date(starting ? target : target - 60_000).toISOString();
+  // For a midnight deadline, name the last open minute so nobody plans for the day after.
+  const midnight = (target + 3.5 * 3_600_000) % 86_400_000 === 0;
+  const shown = new Date(!starting && midnight ? target - 60_000 : target).toISOString();
   return <div className={s.clock} data-urgent={!starting && target > now && target - now < 86_400_000}>
     {label !== "Voting ended" && <div role="timer">{parts.map((n,i) => <span key={i}>
       <b key={n}>{formatNumber(n).padStart(2, fa ? "۰" : "0")}</b><small>{units[i]}</small>
@@ -115,10 +119,13 @@ function useScoreboard() {
     try {
       const data = await api<Board>("/vibe", { signal: AbortSignal.timeout(12000) });
       if (current === revision.current) accept(data);
-    } catch {
-      if (current === revision.current) setOffline(true);
+    } catch (error) {
+      if (current !== revision.current) return;
+      // Switched off while this tab was open: the server now answers with "not found".
+      if (error instanceof ApiError && error.status === 404) router.refresh();
+      else setOffline(true);
     } finally { loading.current = false; }
-  }, [accept]);
+  }, [accept, router]);
 
   useEffect(() => {
     track("vibe_view");
@@ -161,7 +168,8 @@ function useScoreboard() {
         withdraw: "You left the cup. Your project is still published.",
       };
       if (action === "votes") setVotedSlug(slug);
-      setMessage(t(messages[action]));
+      const checking = action === "votes" && data.entries.some(entry => entry.slug === slug && entry.checking);
+      setMessage(t(checking ? "Your vote is saved. We check it before it counts." : messages[action]));
       if (changing) router.replace("/vibe", { scroll: false });
       return true;
     } catch (error) {
@@ -276,6 +284,7 @@ export function VibeCup({ project, enter, entered, pick }: { project: string; en
   const upcoming = now < start;
   const closed = now >= end;
   const active = !!board && !upcoming && !closed;
+  const removed = board?.removed;
   const choices = board?.choices.filter(e => e.slug !== mine?.slug) ?? [];
   const selected = choices.some(e => e.slug === choice) ? choice : !choice && choices.length === 1 ? choices[0].slug : "";
   const standings = board?.entries.slice().sort(byStanding);
@@ -284,6 +293,7 @@ export function VibeCup({ project, enter, entered, pick }: { project: string; en
   const entries = sort === "feedback" ? byNeed : sort === "newest"
     ? board?.entries.slice().sort((a,b) => Date.parse(b.enteredAt) - Date.parse(a.enteredAt)) : standings;
   const leader = board?.entries.find(entry => entry.slug === board.leaderSlug);
+  const winner = board?.result ? board.result.name : leader?.name;
   const waiting = byNeed?.filter(entry => !entry.mine && !entry.reviewed && (entry.canVote || entry.voted)) ?? [];
   const place = mine ? standings!.indexOf(mine) : -1;
   const above = place > 0 ? standings![place - 1] : undefined;
@@ -352,7 +362,7 @@ export function VibeCup({ project, enter, entered, pick }: { project: string; en
         {board ? <Clock target={upcoming ? start : end} now={now}
           label={upcoming ? "Starts" : closed ? "Voting ended" : "Until"}/> : <div className={s.clockSpace} aria-hidden="true"/>}
         <div className={s.actions}>
-          {active && (mine ? <a href={"#cup-"+mine.slug} className={s.primary}>{t("Your entry ↓")}</a> :
+          {active && !removed && (mine ? <a href={"#cup-"+mine.slug} className={s.primary}>{t("Your entry ↓")}</a> :
             <button className={s.primary} aria-expanded={open} onClick={() => open ? setOpen(false) : showEntry()}>{open ? t("Cancel") : <><Plus size={18}/>{t("Enter a project")}</>}</button>)}
           {!mine && !!entries?.length && <a className={s.browse} href="#cup-board">{t("Browse projects")} <ArrowDown size={16}/></a>}
           {board && (mine || !active || !entries?.length) && <Share entry={mine} full/>}
@@ -360,6 +370,11 @@ export function VibeCup({ project, enter, entered, pick }: { project: string; en
       </div>
     </header>
     <p role="status" className={s.message}>{votedSlug ? "" : message}</p>
+    {removed && <section className={s.join} role="alert">
+      <h2>{t("{name} was removed from the cup", { name: `\u2068${removed.name}\u2069` })}</h2>
+      {removed.reason && <p dir="auto">{removed.reason}</p>}
+      <p>{t("Your project stays on vhouse. You can still vote and give feedback.")}</p>
+    </section>}
     {active && !board.signedIn && open && <section className={s.join} ref={panel} tabIndex={-1} aria-labelledby="cup-entry">
       <h2 id="cup-entry">{t("Is your project on vhouse yet?")}</h2>
       <div className={s.paths}>
@@ -375,7 +390,7 @@ export function VibeCup({ project, enter, entered, pick }: { project: string; en
         </Link>
       </div>
     </section>}
-    {active && board.signedIn && (mine?.entryId || open) && <section className={s.join} ref={panel} tabIndex={-1}>
+    {active && board.signedIn && !removed && (mine?.entryId || open) && <section className={s.join} ref={panel} tabIndex={-1}>
       {mine?.entryId ? <>
         <div className={s.standing}>
           <span className={s.place} role="img" aria-label={t("Rank {rank}", { rank: formatNumber(place + 1) })}>{formatNumber(place + 1)}</span>
@@ -435,14 +450,14 @@ export function VibeCup({ project, enter, entered, pick }: { project: string; en
     </div>
     {process.env.NODE_ENV === "development" && entries?.some(e=>e.slug.startsWith("demo-") && e.maker.handle.endsWith("_demo")) &&
       <small className={s.demo}>{t("Local preview · Sample projects and votes")}</small>}
-    {closed && <p className={s.result}>{leader ? <><Trophy size={16}/> {t("Provisional winner")} · <strong><bdi>{leader.name}</bdi></strong></> : t("No qualifying entry with votes.")}</p>}
-    {closed && <p>{t("Voting has closed. Standings are subject to review.")}</p>}
+    {closed && <p className={s.result}>{winner ? <><Trophy size={16}/> {t(board?.result ? "Winner" : "Provisional winner")} · <strong><bdi>{winner}</bdi></strong></> : t("No qualifying entry with votes.")}</p>}
+    {closed && !board?.result && <p>{t("Voting has closed. Standings are subject to review.")}</p>}
     {offline ? <LoadError onRetry={refresh}>{t("Standings unavailable or out of date.")}</LoadError> : !board && <p role="status">{t("Loading standings…")}</p>}
     {board && pick && !board.entries.some(e=>e.slug===pick) && <p role="status">{t("This entry is no longer in the cup.")}</p>}
     {board && !board.entries.length && !active && <p className={s.empty}>{t("No entries yet.")}</p>}
     <ol className={s.board} data-podium={podium}>{entries?.map((entry,i) => {
       const { slug, name, imageUrl, maker, voted, votes, canVote } = entry;
-      const title = voted ? t("Voted") : !canVote ? t("Own project") : t("Vote");
+      const title = entry.checking ? t("Vote being checked") : voted ? t("Voted") : !canVote ? t("Own project") : t("Vote");
       const leads = slug === board?.leaderSlug;
       const given = entry.feedbackCount ?? 0;
       // Enough votes for first place, held back only by the maker's own tests.
@@ -476,7 +491,7 @@ export function VibeCup({ project, enter, entered, pick }: { project: string; en
         {votedSlug === slug && voted && <small className={s.thanks} role="status">{message}</small>}
       </motion.li>;
     })}
-      {active && !offline && !mine && board.entries.length < 3 && <li className={s.open}>
+      {active && !offline && !mine && !removed && board.entries.length < 3 && <li className={s.open}>
         <span className={s.rank} aria-hidden="true">{formatNumber(board.entries.length+1)}</span>
         <p>{t(board.entries.length ? "This spot is open for your project." : "Be the first to enter your project.")}</p>
         <button className="button" onClick={showEntry}>{t("Claim this spot")}</button>
@@ -488,9 +503,11 @@ export function VibeCup({ project, enter, entered, pick }: { project: string; en
         <li>{t("Sign in as the primary owner. Enter one project built with AI coding tools, new or already published.")}</li>
         <li>{t("Cast one permanent vote per project here. Owners can’t vote for their own projects. Regular product votes don’t count.")}</li>
         <li>{t("Entry and voting close together. Earlier entries win ties. Fake votes and duplicate accounts are disallowed.")}</li>
+        <li>{t("Repeated votes from one browser or mailbox wait for a manual check. We can remove fake votes or a project that broke the rules.")}</li>
+        <li>{t("To find duplicate accounts, we keep a scrambled code of the browser and network with each vote and entry. We delete it 30 days after the cup.")}</li>
         <li>{t("You can withdraw or change projects until the deadline. Cup votes and entry time do not carry over.")}</li>
-        <li>{t("During cup week, leave a new public comment on each of two different vhouse projects. Projects outside the cup count. Your own and co-owned projects do not.")}</li>
-        <li>{t("Describe what you tested and the result in at least 40 characters per comment. Replies, duplicate text, hidden comments and spam do not count.")}</li>
+        <li>{t("During the cup, leave a new public comment on each of two different vhouse projects. Projects outside the cup count. Your own and co-owned projects do not.")}</li>
+        <li>{t("Describe what you tested and the result in at least 40 characters per comment. Replies, duplicate text, hidden comments, repeated words and spam do not count.")}</li>
         <li>{t("After verification, the eligible primary owner with the most valid votes wins $20. At least one vote is required. If nobody qualifies, there is no winner.")}</li>
         <li>{t("Projects whose maker finished both tests rank above the rest. Votes decide the order after that.")}</li>
         <li>{t("Telegram is optional and gives no extra votes.")}</li>

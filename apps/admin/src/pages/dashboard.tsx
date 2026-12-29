@@ -4,6 +4,7 @@ import {
   AppstoreOutlined,
   CrownOutlined,
   FlagOutlined,
+  TrophyOutlined,
   MailOutlined,
   MessageOutlined,
   ReadOutlined,
@@ -30,6 +31,8 @@ interface OverviewResponse {
     setups: number;
     groups: number;
     openReports: number;
+    cupEntries: number;
+    cupHeld: number;
     activeSubscribers: number;
     newsletterIssues: number;
     pendingAds: number;
@@ -129,6 +132,13 @@ export const DashboardPage = () => {
           to: "/reports",
         },
         {
+          label: "رأی‌های در انتظار جام",
+          value: overview.counts.cupHeld,
+          hint: `${overview.counts.cupEntries} پروژه در جام وایب‌کد`,
+          icon: <TrophyOutlined />,
+          to: "/cup",
+        },
+        {
           label: "خبرنامه و تبلیغات",
           value: overview.counts.activeSubscribers,
           hint: `${overview.counts.pendingAds} درخواست تبلیغ جدید`,
@@ -185,6 +195,15 @@ export const DashboardPage = () => {
           </Space>
         }
       />
+
+      {!!overview?.counts.cupHeld && canAccessResource("cup", identity) && (
+        <Alert
+          type="warning"
+          showIcon
+          message={`${overview.counts.cupHeld.toLocaleString("fa-IR")} رأی جام منتظر تصمیم توست و هنوز شمرده نشده.`}
+          action={<Link to="/cup"><Button size="small">بررسی رأی‌ها</Button></Link>}
+        />
+      )}
 
       {isLoading && !overview ? (
         <div style={{ textAlign: "center", padding: 48 }}>

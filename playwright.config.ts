@@ -44,6 +44,7 @@ export default defineConfig({
         APP_ORIGIN: baseURL,
         COOKIE_SECURE: "false",
         BLOG_SUBMISSIONS_ENABLED: "true",
+        VIBE_START_DATE: "2026-12-26",
         PORT: String(apiPort),
       },
     },

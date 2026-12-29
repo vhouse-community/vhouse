@@ -43,6 +43,7 @@ export const S = {
     replies: "پاسخ‌ها و دیدگاه‌ها",
     groups: "گروه‌های جامعه",
     reports: "گزارش‌های تخلف",
+    cup: "جام وایب‌کد",
     newsletter: "خبرنامه و ایمیل‌ها",
     advertising: "درخواست‌های تبلیغات",
     subscriptions: "اشتراک‌های پلاس",
