@@ -265,3 +265,74 @@ test("finishing both tests moves the most voted entry to first place", async ({ 
   await expect(first).toHaveId("cup-orbit", { timeout: 12_000 });
   await expect(first).toContainText("On track for the $20");
 });
+
+test("a vote pressed before signing in is cast once on return", async ({ page }) => {
+  let signedIn = false;
+  const votes: unknown[] = [];
+  const mint = { slug: "mint", name: "Mint", tagline: "Test", maker: { handle: "mint", name: "Mint" }, eligible: false, feedbackCount: 0,
+    enteredAt: "2026-12-27T08:00:00Z", votes: 0, voted: false, canVote: true, mine: false, imageUrl: null, testerCount: 0, testPrompt: null, reviewed: false };
+  await page.route(/\/api\/vibe(?:\/votes)?$/, async route => {
+    if (route.request().method() === "POST") votes.push(route.request().postDataJSON());
+    const voted = votes.length > 0;
+    await route.fulfill({ json: { startsAt: "2026-12-25T20:30:00Z", endsAt: "2027-01-01T20:30:00Z", now: "2026-12-28T08:00:00Z",
+      signedIn, choices: [], leaderSlug: null, entries: [{ ...mint, votes: votes.length, voted, canVote: !voted }] } });
+  });
+  await page.goto("/en/vibe");
+  await page.getByRole("button", { name: /^Vote · Mint/ }).click();
+  await expect(page).toHaveURL(/\/en\/login\?next=/);
+  const next = new URL(page.url()).searchParams.get("next")!;
+  // The link itself must never vote for whoever opens it.
+  expect(next).toBe("/vibe?pick=mint");
+  signedIn = true;
+  await page.goto("/en" + next);
+  await expect(page.getByText("Your vote is in.")).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole("button", { name: /^Voted · Mint/ })).toBeVisible();
+  expect(votes).toEqual([{ slug: "mint" }]);
+});
+
+test("a visitor writes cup feedback before signing in", async ({ page }) => {
+  const maker = { email: "maker@vhouse.local", password: "VHouse-demo-2026" };
+  const { handle } = await (await page.request.post("/api/auth/login", { data: maker })).json();
+  const projects: { slug: string; maker: { handle: string } }[] = await (await page.request.get("/api/projects")).json();
+  const { slug } = projects.find(project => project.maker.handle !== handle)!;
+  await page.context().clearCookies();
+  await page.goto(`/en/projects/${encodeURIComponent(slug)}?cup=vibe#comments`);
+  const body = page.locator('#comments textarea[name="body"]').first();
+  const text = "I opened the main screen on my phone and finished the first task in a minute.";
+  await body.fill(text);
+  await page.getByRole("button", { name: "Sign in to post" }).click();
+  await expect(page).toHaveURL(/\/en\/login\?next=/);
+  const next = new URL(page.url()).searchParams.get("next")!;
+  expect((await page.request.post("/api/auth/login", { data: maker })).ok()).toBe(true);
+  await page.goto("/en" + next);
+  await expect(body).toHaveValue(text);
+  await expect(page.getByRole("button", { name: "Post comment", exact: true })).toBeEnabled();
+});
+
+test("the cup turns, answers a press and leaves the page still", async ({ page }) => {
+  await page.goto("/en/vibe");
+  const cup = page.getByRole("button", { name: "Spin the cup" });
+  await expect(cup).toHaveAttribute("data-live", "true");
+  const frame = () => cup.locator("canvas").evaluate(el => (el as HTMLCanvasElement).toDataURL());
+  const first = await frame();
+  await expect.poll(frame).not.toBe(first);
+  await cup.press("Enter");
+  const box = (await cup.boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width / 2 + 90, box.y + box.height / 2, { steps: 5 });
+  await page.mouse.up();
+  await expect(page).toHaveURL(/\/en\/vibe$/);
+  expect(await page.evaluate(() => scrollY)).toBe(0);
+
+  // Without motion the cup stays still until someone turns it.
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.reload();
+  await expect(cup).toHaveAttribute("data-live", "true");
+  const still = await frame();
+  await page.waitForTimeout(400);
+  expect(await frame()).toBe(still);
+  await cup.press("Enter");
+  expect(await frame()).not.toBe(still);
+});

@@ -72,6 +72,13 @@ test("redirects unprefixed pages by time zone and preserves explicit language ch
   assert.equal(withoutZone.headers.get("location"), "https://vhouse.org/ru/projects");
 });
 
+test("a Persian link keeps Persian for visitors outside Iran", () => {
+  const visit = (cookie: string) => proxy(new NextRequest("https://vhouse.test/fa/vibe", { headers: { cookie } }));
+  assert.equal(visit("vhouse-timezone=Europe%2FLondon").cookies.get("vhouse-locale")?.value, "fa");
+  // A language chosen in the switcher always wins.
+  assert.equal(visit("vhouse-locale=en").cookies.get("vhouse-locale"), undefined);
+});
+
 test("strips every locale prefix and rewrites Russian pages", () => {
   assert.equal(stripLocale("/ru/projects"), "/projects");
   assert.equal(stripLocale("/fa?tab=discussion"), "/?tab=discussion");

@@ -36,6 +36,18 @@ const enterPath = "/login?next=%2Fvibe%3Fenter%3D1";
 // First place is always the project that would win now. The API already orders by votes, then entry time.
 const qualifies = (entry: Entry) => entry.eligible && entry.votes > 0;
 const byStanding = (a: Entry, b: Entry) => Number(!!qualifies(b)) - Number(!!qualifies(a));
+/** A vote pressed before signing in is kept in this tab, never in a link, and cast on return. */
+const heldVoteKey = "vhouse:cup-vote";
+function holdVote(slug: string) {
+  try { sessionStorage.setItem(heldVoteKey, JSON.stringify({ slug, at: Date.now() })); } catch { /* They can vote again. */ }
+}
+function takeHeldVote() {
+  try {
+    const held = JSON.parse(sessionStorage.getItem(heldVoteKey) ?? "null") as { slug: string; at: number } | null;
+    sessionStorage.removeItem(heldVoteKey);
+    return held && Date.now() - held.at < 30 * 60_000 ? held.slug : "";
+  } catch { return ""; }
+}
 const pickPath = (slug: string) => "/vibe?pick=" + encodeURIComponent(slug);
 
 function Clock({ target, now, label }: { target: number; now: number; label: string }) {
@@ -124,7 +136,10 @@ function useScoreboard() {
   async function submit(action: "entries" | "votes" | "replace" | "withdraw", slug: string, entryId?: string) {
     if (writing.current) return;
     const login = "/login?next=" + encodeURIComponent(action === "entries" ? "/vibe?enter=1" : pickPath(slug));
-    if (!board?.signedIn) return router.push(login);
+    if (!board?.signedIn) {
+      if (action === "votes") holdVote(slug);
+      return router.push(login);
+    }
     writing.current = true;
     revision.current++;
     setPending(slug);
@@ -150,14 +165,17 @@ function useScoreboard() {
       if (changing) router.replace("/vibe", { scroll: false });
       return true;
     } catch (error) {
-      if (error instanceof ApiError && error.status === 401) router.push(login);
+      if (error instanceof ApiError && error.status === 401) {
+        if (action === "votes") holdVote(slug);
+        router.push(login);
+      }
       else setMessage(error instanceof ApiError ? error.message : t("Could not confirm. Check the standings and try again."));
     } finally {
       writing.current = false;
       setPending("");
     }
   }
-  return { board, now, offline, refresh, submit, pending, message, votedSlug };
+  return { board, now, offline, refresh, submit, pending, message, setMessage, votedSlug };
 }
 
 function TestRequest({ entry, refresh }: { entry: Entry; refresh: () => Promise<void> }) {
@@ -237,9 +255,9 @@ function CupInvite({ entry }: { entry: Entry }) {
     onJoin={() => track("vibe_telegram_click", { project_id: entry.slug })} />;
 }
 
-export function VibeCup({ project, enter, pick }: { project: string; enter: boolean; pick: string }) {
+export function VibeCup({ project, enter, entered, pick }: { project: string; enter: boolean; entered: boolean; pick: string }) {
   const t = useTranslator();
-  const { board, now, offline, refresh, submit, pending, message, votedSlug } = useScoreboard();
+  const { board, now, offline, refresh, submit, pending, message, setMessage, votedSlug } = useScoreboard();
   const { formatNumber } = useFormats();
   const fa = useLocale() === "fa";
   const [sort, setSort] = useState<"votes" | "newest" | "feedback">("votes");
@@ -250,6 +268,8 @@ export function VibeCup({ project, enter, pick }: { project: string; enter: bool
   const reduced = useReducedMotion();
   const focused = useRef("");
   const panel = useRef<HTMLElement>(null);
+  const rules = useRef<HTMLDetailsElement>(null);
+  useEffect(() => { if (location.hash === "#cup-rules" && rules.current) rules.current.open = true; }, []);
   const mine = board?.entries.find(e => e.mine);
   const start = Date.parse(board?.startsAt ?? "");
   const end = Date.parse(board?.endsAt ?? "");
@@ -284,7 +304,12 @@ export function VibeCup({ project, enter, pick }: { project: string; enter: bool
     if (mine?.entryId && project && project === selected) {
       setChange({ id: mine.entryId, action: "replace" });
     }
-  }, [board, mine, project, selected]);
+    const vote = takeHeldVote();
+    if (vote && board.signedIn && board.entries.some(entry => entry.slug === vote && entry.canVote)) void submit("votes", vote);
+    if (entered && mine) setMessage(t("Your project is in the cup!"));
+    // The next step sits below the hero on a phone.
+    if (enter || project || entered) requestAnimationFrame(() => panel.current?.scrollIntoView({ block: "center" }));
+  });
 
   function showEntry() {
     setOpen(true);
@@ -316,7 +341,7 @@ export function VibeCup({ project, enter, pick }: { project: string; enter: bool
   return <div className={`shell ${s.cup}`}>
     <header className={s.hero}>
       <div className={s.top}>
-        <div className={s.art}><CupArt live={!!board && !reduced}/></div>
+        <div className={s.art}><CupArt label={t("Spin the cup")}/></div>
         <div className={s.intro}>
           <h1>{t("Vibe Coding Cup")}</h1>
           <p className={s.pitch}>{t("Bring your project. Tell us what to test.")}</p>
@@ -356,7 +381,7 @@ export function VibeCup({ project, enter, pick }: { project: string; enter: bool
           <span className={s.place} role="img" aria-label={t("Rank {rank}", { rank: formatNumber(place + 1) })}>{formatNumber(place + 1)}</span>
           <div>
             <h2><bdi>{mine.name}</bdi> · {formatNumber(mine.votes)} {t("votes")}</h2>
-            {above && <p>{testsFirst ? t("Finish your two tests to move up") : t("{count} more votes to pass {name}", {
+            {above && <p>{testsFirst ? t("Finish your two tests to move up") : t(votesToPass === 1 ? "1 more vote to pass {name}" : "{count} more votes to pass {name}", {
               count: formatNumber(votesToPass), name: `\u2068${above.name}\u2069`,
             })}</p>}
           </div>
@@ -457,7 +482,7 @@ export function VibeCup({ project, enter, pick }: { project: string; enter: bool
         <button className="button" onClick={showEntry}>{t("Claim this spot")}</button>
       </li>}
     </ol>
-    <details className={s.rules} id="cup-rules">
+    <details className={s.rules} id="cup-rules" ref={rules}>
       <summary>{t("How to enter & vote")}</summary>
       <ul>
         <li>{t("Sign in as the primary owner. Enter one project built with AI coding tools, new or already published.")}</li>

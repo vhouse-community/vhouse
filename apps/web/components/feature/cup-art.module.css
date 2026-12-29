@@ -1,0 +1,9 @@
+.cup { position:relative; display:block; width:100%; aspect-ratio:360/280; padding:0; border:0; background:none; }
+.cup svg, .cup canvas { position:absolute; inset:0; width:100%; height:100%; }
+.cup canvas { opacity:0; }
+.cup[data-live="true"] canvas { opacity:1; }
+.cup[data-live="true"] svg { opacity:0; }
+/* Sideways drags turn the cup; vertical swipes still scroll the page. */
+button.cup { cursor:grab; border-radius:20px; touch-action:pan-y; user-select:none; -webkit-tap-highlight-color:transparent; }
+button.cup:active { cursor:grabbing; }
+button.cup:focus-visible { outline:2px solid #d5fa62; outline-offset:-2px; }

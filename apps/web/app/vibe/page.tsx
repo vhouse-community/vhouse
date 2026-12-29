@@ -19,8 +19,8 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-type Params = { project?: string; enter?: string; pick?: string };
+type Params = { project?: string; enter?: string; entered?: string; pick?: string };
 export default async function CupPage({ searchParams }: { searchParams: Promise<Params> }) {
-  const { project, enter, pick } = await searchParams;
-  return <VibeCup project={typeof project === "string" ? project : ""} enter={enter === "1"} pick={typeof pick === "string" ? pick : ""} />;
+  const { project, enter, entered, pick } = await searchParams;
+  return <VibeCup project={typeof project === "string" ? project : ""} enter={enter === "1"} entered={entered === "1"} pick={typeof pick === "string" ? pick : ""} />;
 }

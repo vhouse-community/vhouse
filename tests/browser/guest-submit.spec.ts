@@ -48,6 +48,7 @@ test("a guest fills the form, signs up with an email code and publishes the same
   await page.getByRole("combobox", { name: "Development stage" }).click();
   await page.getByRole("option", { name: "Beta", exact: true }).click();
   await page.getByLabel("Project link").fill("https://example.com/");
+  await page.locator("summary", { hasText: "More details" }).click();
   await page.getByRole("button", { name: "Add a link" }).click();
   await page.getByLabel("Link 1", { exact: true }).fill("https://t.me/example");
   const technologies = page.getByRole("combobox", { name: "Search technologies" });
@@ -72,7 +73,7 @@ test("a guest fills the form, signs up with an email code and publishes the same
   const code = page.locator('input[autocomplete="one-time-code"]');
   await expect(code).toBeVisible();
   await code.fill(verificationCode(`${handle}@example.test`));
-  await page.getByRole("button", { name: "Verify email" }).click();
+  // Six digits submit themselves.
 
   await expect(page).toHaveURL(/\/en\/submit$/);
   await expect(page.getByText("Your project is still here.")).toBeVisible();
@@ -111,12 +112,13 @@ test("the cup and shared values survive a Google sign-in on another page", async
   });
   const sent = publications(page);
   await page.goto("/en/submit?cup=vibe&title=Orbit&text=" + encodeURIComponent("Share a map") + "&url=" + encodeURIComponent("https://example.com/orbit"));
-  await expect(page.getByText("After publishing, confirm your entry in the Vibe Coding Cup.")).toBeVisible();
+  await expect(page.getByText("Publishing also enters your project in the Vibe Coding Cup.")).toBeVisible();
   await expect(page.getByLabel("Project name", { exact: true })).toHaveValue("Orbit");
   await expect(page.getByLabel("Short description", { exact: true })).toHaveValue("Share a map");
   await page.getByLabel("Project name", { exact: true }).fill("Orbit two");
   await page.getByRole("textbox", { name: "About the project", exact: true }).fill("A map that friends can share.");
   await addImage(page);
+  await page.getByRole("checkbox", { name: /vibe-coded/ }).check();
   await signInToPublish(page).click();
   await page.getByRole("button", { name: "Continue with Google" }).click();
 
@@ -124,14 +126,18 @@ test("the cup and shared values survive a Google sign-in on another page", async
   expect(Object.fromEntries(new URL(next, page.url()).searchParams)).toEqual({
     cup: "vibe", title: "Orbit", text: "Share a map", url: "https://example.com/orbit",
   });
-  await expect(page.getByText("After publishing, confirm your entry in the Vibe Coding Cup.")).toBeVisible();
+  await expect(page.getByText("Publishing also enters your project in the Vibe Coding Cup.")).toBeVisible();
   await expect(page.getByLabel("Project name", { exact: true })).toHaveValue("Orbit two");
   await expect(page.getByLabel("Project link")).toHaveValue("https://example.com/orbit");
   await expect(page.getByRole("button", { name: "Remove image 1" })).toBeVisible();
   expect(sent).toEqual([]);
 
+  await expect(page.getByRole("checkbox", { name: /vibe-coded/ })).toBeChecked();
   await page.route("**/api/projects", (route) => route.fulfill({ status: 201, json: { slug: "orbit-two" } }));
-  await publish(page).click();
+  const entered = page.waitForRequest("**/api/vibe/entries");
+  await page.getByRole("button", { name: "Publish now", exact: true }).click();
+  expect((await entered).postDataJSON()).toEqual({ slug: "orbit-two" });
+  // This project does not exist, so the entry fails and the cup page asks for confirmation instead.
   await expect(page).toHaveURL(/\/en\/vibe\?project=orbit-two$/);
   expect(sent).toHaveLength(1);
 });

@@ -17,7 +17,7 @@
 }
 .banner:dir(rtl) { --origin:92%; }
 .banner:hover, .banner:focus-visible { border-color:#c5e962; }
-.banner > svg { width:100%; filter:drop-shadow(0 0 10px #d5fa6230); }
+.art { width:100%; filter:drop-shadow(0 0 10px #d5fa6230); }
 .info, .clock { display:grid; gap:3px; }
 .info { font-size:.96rem; line-height:1.55; color:#e7ebdf; }
 .info strong { font-size:1.35rem; line-height:1.35; color:#d5fa62; font-weight:800; }
@@ -30,13 +30,13 @@
 .banner:hover .cta { background:#e5ff9b; }
 @container (max-width:780px) {
   .banner { grid-template-columns:minmax(0,1fr) auto; gap:12px; padding:14px 18px; }
-  .banner > svg { grid-area:1/2; width:94px; justify-self:end; }
+  .art { grid-area:1/2; width:94px; justify-self:end; }
   .info { grid-area:1/1; }
   .clock [role=timer] { flex-wrap:wrap; gap:4px 9px; }
 }
 @container (max-width:470px) {
   .banner { padding:12px; gap:10px 6px; grid-template-columns:minmax(0,1fr) 104px; }
-  .banner > svg { width:84px; }
+  .art { width:84px; }
   .info { font-size:.84rem; }
   .info strong { font-size:1.12rem; }
   .clock { font-size:.73rem; }

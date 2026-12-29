@@ -56,7 +56,7 @@ test("register, publish, vote, measure visits and edit a project", async ({ page
   const code = page.locator('input[autocomplete="one-time-code"]');
   await expect(code).toBeVisible();
   await code.fill(verificationCode(email));
-  await page.getByRole("button", { name: "Verify email" }).click();
+  // Six digits submit themselves.
   await expect(page).toHaveURL(/\/submit$/);
   await page.getByLabel("Project name").fill("یادداشت آزمایشی");
   await page.getByLabel("Short description").fill("یک ابزار آزمایشی برای یادداشت تیم");
@@ -64,6 +64,7 @@ test("register, publish, vote, measure visits and edit a project", async ({ page
   await page.getByRole("combobox", { name: "Development stage" }).click();
   await page.getByRole("option", { name: "Beta", exact: true }).click();
   await page.getByLabel("Project link").fill("https://example.com/");
+  await page.locator("summary", { hasText: "More details" }).click();
   const technologies = page.getByRole("combobox", { name: "Search technologies" });
   await technologies.fill("TypeScr");
   await technologies.press("ArrowDown");

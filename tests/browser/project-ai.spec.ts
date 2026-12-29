@@ -26,6 +26,7 @@ test("makers publish, change and clear a project AI setup", async ({ page, conte
   await page.getByLabel("Project name").fill("Setup example");
   await page.getByLabel("Short description").fill("A setup for testing");
   await page.getByLabel("About the project").fill("Example product with an agent skill.");
+  await page.locator("summary", { hasText: "More details" }).click();
   const main = page.getByRole("combobox", { name: "Most-used model" });
   for (const [alias, name] of [["Kimi", "Moon example"], ["GLM", "Z example"], ["Llama", "Meta example"]]) {
     await main.fill(alias);

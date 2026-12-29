@@ -251,7 +251,7 @@ test("submission keeps category and type in controlled fields and stage keyboard
   await stage.focus();
   await page.keyboard.press("Enter");
   await page.getByRole("option", { name: "In development", exact: true }).click();
-  await expect.poll(() => page.locator("form").evaluate(form => new FormData(form as HTMLFormElement).get("stage"))).toBe("building");
+  await expect.poll(() => page.locator("form", { has: stage }).evaluate(form => new FormData(form as HTMLFormElement).get("stage"))).toBe("building");
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
 });
 

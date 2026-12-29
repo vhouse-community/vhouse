@@ -35,13 +35,14 @@ export function Page({ title, description, action, label, beforeHeading, icon, a
   artwork?: string;
   wide?: boolean;
   narrow?: boolean;
-  agentTask?: AgentTask;
+  /** Null hides the agent hint. */
+  agentTask?: AgentTask | null;
   /** A short title bar on top; the artwork, action and agent hint close the page after its content. */
   compact?: boolean;
   children: ReactNode;
 }) {
   const path = usePathname();
-  const agentTask = suggestedTask ?? agentTaskForPath(path);
+  const agentTask = suggestedTask === undefined ? agentTaskForPath(path) : suggestedTask;
   if (compact) return (
     <div className={`shell ${styles.page} ${styles.compactPage} ${wide ? styles.widePage : ""} ${narrow ? styles.narrowPage : ""}`}>
       {beforeHeading}

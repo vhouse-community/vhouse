@@ -3,7 +3,7 @@
 import { track } from "../../lib/product-events";
 import { clearLocalNoticeVisuals } from "../../lib/device-notifications";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { PlugsConnectedIcon } from "@phosphor-icons/react";
 import { ArrowLeft, Eye, EyeOff, LogIn, Mail, MailCheck, UserRoundPlus } from "lucide-react";
 import Link from "../ui/locale-link";
@@ -85,6 +85,17 @@ export function AuthForm({ next, oauthError }: { next: string; oauthError?: stri
     }
   }, []);
 
+  // Offer a username from the Latin name, or from the email, until the maker types their own.
+  const ownHandle = useRef(false);
+  function suggestHandle(event: FormEvent<HTMLInputElement>) {
+    const fields = event.currentTarget.form?.elements;
+    const input = (name: string) => fields?.namedItem(name) as HTMLInputElement;
+    if (!fields || ownHandle.current) return;
+    const clean = (text: string) => text.trim().toLowerCase().replace(/[^a-z0-9_-]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 32);
+    const name = clean(input("name").value), email = clean(input("email").value.split("@")[0]);
+    input("handle").value = name.length >= 3 ? name : email.length >= 3 ? email : "";
+  }
+
   function go(nextStage: AuthStage) {
     setStage(nextStage);
     setFailure("");
@@ -140,6 +151,7 @@ export function AuthForm({ next, oauthError }: { next: string; oauthError?: stri
         };
         await api("/auth/register", { method: "POST", body: JSON.stringify(saved) });
         setDraft(saved);
+        ownHandle.current = true;
         setVerificationEmail(saved.email);
         setStage({ step: "verify" });
         setResendSeconds(60);
@@ -281,6 +293,7 @@ export function AuthForm({ next, oauthError }: { next: string; oauthError?: stri
               const input = event.currentTarget;
               const digits = input.value.replace(/\D/g, "").slice(0, 6);
               if (input.value !== digits) input.value = digits;
+              if (digits.length === 6 && !pending) input.form?.requestSubmit();
             }}
           />
           <small id="code-hint" className={authStyles.codeHint}>{t("The code expires in 10 minutes. Check your spam folder if it does not arrive.")}</small>
@@ -317,16 +330,16 @@ export function AuthForm({ next, oauthError }: { next: string; oauthError?: stri
       {signingUp && (
         <>
           <label>{t("Name")}
-            <input name="name" autoComplete="name" dir="auto" minLength={2} maxLength={80} required defaultValue={draft.name} />
+            <input name="name" autoComplete="name" dir="auto" minLength={2} maxLength={80} required defaultValue={draft.name} onInput={suggestHandle} />
           </label>
           <label>{t("Username")}
-            <input name="handle" autoComplete="username" dir="ltr" autoCapitalize="none" spellCheck={false} pattern="[a-zA-Z0-9_\-]{3,32}" minLength={3} maxLength={32} required aria-describedby="handle-hint" defaultValue={draft.handle} />
+            <input name="handle" autoComplete="username" dir="ltr" autoCapitalize="none" spellCheck={false} pattern="[a-zA-Z0-9_\-]{3,32}" minLength={3} maxLength={32} required aria-describedby="handle-hint" defaultValue={draft.handle} onInput={(event) => { ownHandle.current = Boolean(event.currentTarget.value); }} />
             <small id="handle-hint">{t("3–32 letters, numbers, hyphens, or underscores")}</small>
           </label>
         </>
       )}
       <label>{t("Email")}
-        <input name="email" type="email" dir="ltr" autoComplete={signingUp ? "email" : "username"} autoCapitalize="none" spellCheck={false} required defaultValue={draft.email} />
+        <input name="email" type="email" dir="ltr" autoComplete={signingUp ? "email" : "username"} autoCapitalize="none" spellCheck={false} required defaultValue={draft.email} onInput={signingUp ? suggestHandle : undefined} />
       </label>
       <div className={authStyles.field}>
         <label htmlFor="auth-password">{t("Password")}</label>

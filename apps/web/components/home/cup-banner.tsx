@@ -62,7 +62,7 @@ export function CupBanner() {
   const parts = countdownParts(upcoming ? clock.start : clock.end, clock.now);
   return <div className={`shell ${styles.wrap}`}>
     <Link href="/vibe" data-vibe-banner="" className={styles.banner} onClick={() => track("vibe_banner_click", { surface: "home" })}>
-      <CupArt/>
+      <span className={styles.art}><CupArt/></span>
       <span className={styles.info}>
         <strong>{t("Vibe Coding Cup")}</strong>
         <span>{t("Find testers. Compete for $20.")}</span>

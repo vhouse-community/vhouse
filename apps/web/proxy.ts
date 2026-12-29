@@ -15,7 +15,13 @@ export function proxy(request: NextRequest) {
     headers.set("x-vhouse-locale", prefix);
     const url = new URL(request.url);
     url.pathname = stripLocale(url.pathname);
-    return NextResponse.rewrite(url, { request: { headers } });
+    const response = NextResponse.rewrite(url, { request: { headers } });
+    // Persian links inside the site carry no prefix. Without this, someone abroad who opens
+    // a /fa link would switch to English on the next page.
+    if (prefix === "fa" && !preference(request.cookies.get(localeCookie)?.value)) {
+      response.cookies.set(localeCookie, "fa", { path: "/", maxAge: 31_536_000, sameSite: "lax" });
+    }
+    return response;
   }
 
   const timeZone = request.cookies.get(timeZoneCookie)?.value ?? undefined;

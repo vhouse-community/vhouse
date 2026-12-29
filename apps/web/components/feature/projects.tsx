@@ -324,12 +324,14 @@ function ProjectConversation({ slug, session, owned, cup, makerHandle }: { maker
     ))}</div>;
   }
 
-  const commentForm = session ? <details className={styles.replyDetails} open={cup && !owned ? true : undefined}>
+  const loginHref = `/login?next=${encodeURIComponent(`${returnTo}#comments`)}`;
+  const review = Boolean(cup) && !owned;
+  const commentForm = session || (review && session === null) ? <details className={styles.replyDetails} open={review || undefined}>
           <summary>{t("Leave a comment")}</summary>
           <div className={styles.feedbackEditor}>
-            <PostEditor kind="discussion" projectSlug={slug} cupReview={cup && !owned} fixedProject onPublish={addPost} />
+            <PostEditor kind="discussion" projectSlug={slug} cupReview={review} guestLogin={session ? undefined : loginHref} fixedProject onPublish={addPost} />
           </div>
-        </details> : session === null && <Link className="button" href={`/login?next=${encodeURIComponent(`${returnTo}#comments`)}`}>{t("Sign in to comment")}</Link>;
+        </details> : session === null && <Link className="button" href={loginHref}>{t("Sign in to comment")}</Link>;
 
   return (
     <>

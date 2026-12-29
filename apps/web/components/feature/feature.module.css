@@ -1000,10 +1000,20 @@
 .stackField > span { font-weight: 600; }
 .stackField > small { color: var(--muted); }
 .projectEditor > button { min-height: 46px; border-radius: 10px; }
+.moreDetails { border: 1px solid var(--line); border-radius: 14px; }
+.moreDetails > summary { display: flex; align-items: center; justify-content: space-between; min-block-size: 52px; padding-inline: 16px; font-weight: 650; cursor: pointer; list-style: none; }
+.moreDetails > summary::-webkit-details-marker { display: none; }
+.moreDetails > summary small { margin-inline-start: 6px; color: var(--muted); font-weight: 400; }
+.moreDetails[open] > summary svg { transform: rotate(180deg); }
+.moreDetails > div { display: grid; gap: 20px; padding: 6px 12px 14px; }
+.form .cupConsent { display: flex; align-items: flex-start; gap: 10px; }
+.form .cupConsent input { flex: none; width: 20px; height: 20px; min-height: 0; margin-block-start: 3px; accent-color: var(--action); }
+.cupConsent a { color: var(--lime); text-decoration: underline; }
 .editorNotice { margin: 0; padding-block: 0; max-width: 70ch; color: var(--muted); }
 @media (min-width: 880px) {
   .projectEditor { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); }
-  .projectEditor > :is(button, p, .editorNotice) { grid-column: 1 / -1; }
+  .projectEditor > :is(button, p, .editorNotice, .moreDetails, .cupConsent) { grid-column: 1 / -1; }
+  .moreDetails > div { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); }
 }
 .postExcerpt {
   display: -webkit-box;

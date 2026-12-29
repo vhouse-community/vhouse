@@ -12,6 +12,7 @@ test("makers add store links to a project and remove them later", async ({ page,
   await page.getByLabel("Short description").fill("An app on every store");
   await page.getByLabel("About the project").fill("Example app listed on several Iranian and global stores.");
   await page.getByLabel("Add images").setInputFiles(resolve("apps/web/public/sections/projects-v2.webp"));
+  await page.locator("summary", { hasText: "More details" }).click();
   const add = page.getByRole("button", { name: "Add a link" });
   const stores = ["https://play.google.com/store/apps/details?id=org.example.app", "https://cafebazaar.ir/app/org.example.app", "https://myket.ir/app/org.example.app", "https://apps.apple.com/app/id123456789"];
   for (const [index, url] of stores.entries()) {

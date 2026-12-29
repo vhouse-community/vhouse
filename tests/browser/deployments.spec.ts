@@ -146,6 +146,7 @@ test('a project without a website can continue to its own deployment after savin
   await page.goto('/en/submit');
   const offer = page.getByRole('checkbox', { name: 'Get a public link after saving' });
   await expect(offer).toHaveCount(0);
+  await page.locator('summary', { hasText: 'More details' }).click();
   await page.locator('[name=repositoryUrl]').fill(project.repositoryUrl);
   await offer.check();
   await page.locator('[name=website]').fill('https://example.test');

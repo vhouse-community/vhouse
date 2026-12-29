@@ -7,7 +7,7 @@ import { languageNames, type Locale } from "../../lib/locale";
 import { detectProjectLanguage, projectLocales } from "../../lib/project-languages";
 import Link from "../ui/locale-link";
 import { useRouter } from "../../lib/locale-navigation";
-import { Fragment, useEffect, useEffectEvent, useRef, useState, type FormEvent } from "react";
+import { Fragment, useEffect, useEffectEvent, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { ChevronDown, Code2, FileText, Languages, Lightbulb, Link2, Sparkles, UserRoundPlus, Wallet } from "lucide-react";
 import { api, ApiError } from "../../lib/api";
 import { categoryLabels, projectKindLabels, projectOwners, postTopicLabels, stageLabels, type ProjectAiTool, type Maker, type Post, type PostTopic, type Project, type ProjectTranslation } from "../../lib/types";
@@ -44,7 +44,7 @@ const translationDraft = (text?: ProjectTranslation): TranslationDraft => ({
   skills: Object.fromEntries((text?.skills ?? []).map(({ id, name = "", notes = "" }) => [id, { name, notes }])),
 });
 
-type KeptProject = StoredProject<ProjectDraftFields & { translations: Record<Locale, TranslationDraft>; estimates: ReturnType<typeof estimateDrafts> }>;
+type KeptProject = StoredProject<ProjectDraftFields & { translations: Record<Locale, TranslationDraft>; estimates: ReturnType<typeof estimateDrafts>; cupAgreed?: boolean }>;
 
 /** An empty field is sent as null, which leaves it to the automatic translator. */
 function translationPayload(draft: TranslationDraft, links: { url: string }[], skills: ProjectAiTool[]): ProjectTranslation {
@@ -59,6 +59,18 @@ function translationPayload(draft: TranslationDraft, links: { url: string }[], s
     tags: tags.length ? tags : null, links: labels.length ? labels : null,
     skills: skillTexts.length ? skillTexts : null,
   };
+}
+
+/** New projects start with the essentials. Everything else waits behind one optional section. */
+function MoreDetails({ always, open, children }: { always: boolean; open: boolean; children: ReactNode }) {
+  const t = useTranslator();
+  const section = useRef<HTMLDetailsElement>(null);
+  if (always) return <>{children}</>;
+  return <details ref={section} className={styles.moreDetails} open={open || undefined}
+    onInvalidCapture={() => { if (section.current) section.current.open = true; }}>
+    <summary><span>{t("More details")} <small>{t("Optional")}</small></span><ChevronDown size={18} aria-hidden /></summary>
+    <div>{children}</div>
+  </details>;
 }
 
 function ProjectFields({ cup, project, shared, share = "", kept, loginHref = "/login", currentHandle, manageOwners = true, onClear }: {
@@ -102,6 +114,10 @@ function ProjectFields({ cup, project, shared, share = "", kept, loginHref = "/l
   const [text, setText] = useState({ tagline: draft?.tagline ?? project?.tagline ?? shared?.tagline ?? "", description: draft?.description ?? project?.description ?? "" });
   const [translations, setTranslations] = useState(() => draft?.translations ?? Object.fromEntries(projectLocales.map((item) => [item, translationDraft(project?.translations?.[item])])) as Record<Locale, TranslationDraft>);
   const [languagesOpen, setLanguagesOpen] = useState(false);
+  const entersCup = Boolean(cup) && !project;
+  const [cupAgreed, setCupAgreed] = useState(draft?.cupAgreed ?? false);
+  const [hasDetails] = useState(() => Boolean(draft && (draft.kind || draft.repositoryUrl || draft.technologies.length || draft.links.length || draft.aiStack.length
+    || draft.estimates.length || draft.coOwners.length || draft.category !== "other" || draft.businessModel !== "free")));
   const textChanged = text.tagline !== project?.tagline || text.description !== project?.description;
   const language = (!textChanged && project?.language) || (detectProjectLanguage(text) ?? locale);
   const otherLocales = projectLocales.filter((item) => item !== language);
@@ -115,7 +131,7 @@ function ProjectFields({ cup, project, shared, share = "", kept, loginHref = "/l
 
   // Keep an unpublished project on this device from the first change, so any way of signing in leads back to it.
   const [draftId] = useState(() => kept?.id ?? String(Date.now()));
-  const snapshot = JSON.stringify({ name, ...text, website, repositoryUrl, category, kind, stage, businessModel, technologies, aiStack, links, coOwners, deployAfterSave, translations, estimates });
+  const snapshot = JSON.stringify({ name, ...text, website, repositoryUrl, category, kind, stage, businessModel, technologies, aiStack, links, coOwners, deployAfterSave, translations, estimates, cupAgreed });
   const opened = useRef({ snapshot, images });
   const changed = useRef(Boolean(kept));
   const keeping = !project && (guest || Boolean(kept));
@@ -209,6 +225,15 @@ function ProjectFields({ cup, project, shared, share = "", kept, loginHref = "/l
         track("project_submit_complete");
         track("project_publish", { project_id: saved.slug });
       }
+      if (entersCup) {
+        // Entering can fail on its own: the round closed, or this maker already has an entry. The cup page explains it.
+        const joined = await api("/vibe/entries", { method: "POST", body: JSON.stringify({ slug: saved.slug }) }).then(() => true, () => false);
+        if (joined) {
+          track("vibe_entry", { project_id: saved.slug });
+          router.push("/vibe?entered=1");
+          return;
+        }
+      }
       router.push(cup ? `/vibe?project=${encodeURIComponent(saved.slug)}` : deploy ? `/deployments?project=${encodeURIComponent(saved.slug)}` : `/projects/${encodeURIComponent(saved.slug)}`);
     } catch (error) {
       setFailure(errorMessage(error, t("Could not save the project. Check your details and try again.")));
@@ -217,6 +242,8 @@ function ProjectFields({ cup, project, shared, share = "", kept, loginHref = "/l
     }
   }
 
+  const formId = useId();
+  const ready = !pending && !processing && images.some(({ kind }) => kind !== "icon");
   const missingImages = kept ? Math.max(0, kept.imageCount - kept.images.length) : 0;
 
   return (<>
@@ -232,9 +259,10 @@ function ProjectFields({ cup, project, shared, share = "", kept, loginHref = "/l
         await clearProjectDraft();
         onClear?.();
       }}>{t("Clear the form")}</button>
+      {!guest && <button className="button primary" type="submit" form={formId} disabled={!ready}>{t("Publish now")}</button>}
     </section>}
-    {!project && !guest && <LaunchImport initialUrl={draft?.website || shared?.website} disabled={pending} onApply={applyLaunchImport} />}
-    <form method="post" onSubmit={submit} onChangeCapture={() => {
+    {!project && !guest && !kept && <LaunchImport initialUrl={draft?.website || shared?.website} disabled={pending} onApply={applyLaunchImport} />}
+    <form id={formId} method="post" onSubmit={submit} onChangeCapture={() => {
       if (!project && !started.current) {
         started.current = true;
         track("project_submit_start");
@@ -246,6 +274,37 @@ function ProjectFields({ cup, project, shared, share = "", kept, loginHref = "/l
           <label>{t("Product name")}
             <input name="name" dir="auto" minLength={2} maxLength={80} value={name} onChange={(event) => setName(event.target.value)} required />
           </label>
+          <label>{t("Short description")}
+            <input name="tagline" dir="auto" minLength={5} maxLength={160} value={text.tagline} onChange={(event) => setText({ ...text, tagline: event.target.value })} required />
+          </label>
+          <label>{t("About the product")}
+            <textarea name="description" dir="auto" minLength={10} maxLength={4000} value={text.description} onChange={(event) => setText({ ...text, description: event.target.value })} required />
+          </label>
+        </fieldset>
+      </div>
+      <div className={styles.editorColumn}>
+        <ProjectImages images={images} onChange={setImages} processing={processing} onProcessing={setProcessing} disabled={pending} />
+        <fieldset className={styles.editorSection}>
+          <legend><span><Link2 size={17} aria-hidden />{t("Product links")}</span></legend>
+          <label>{t("Development stage")}
+            <FilterSelect variant="field" label={t("Development stage")} name="stage" value={stage} onChange={(value) => setStage(value as Project["stage"])} required disabled={pending}
+              options={Object.entries(stageLabels).map(([key, text]) => [key, t(text)] as const)} />
+          </label>
+          <label>{t("Product link")}
+            <input name="website" type="url" dir="ltr" placeholder="https://example.com" value={website} onChange={event => { setWebsite(event.target.value); setDeployAfterSave(false); }} required={needsWebsite} aria-describedby="product-link-hint" />
+            <small id="product-link-hint">{needsWebsite ? t("Add a link people can visit to try your product.") : t("Optional while you are exploring an idea or building. Add it when your product is ready to try.")}</small>
+          </label>
+          {offer && <div className={styles.deployOffer}>
+            <label><input type="checkbox" checked={deployAfterSave} disabled={pending} onChange={event => setDeployAfterSave(event.target.checked)} />
+              <span>{t("Get a public link after saving")}</span></label>
+            <small>{t("Save as in development, then send the deployment request to your assistant. Visitors can open the verified preview from this project.")}</small>
+          </div>}
+        </fieldset>
+      </div>
+      <MoreDetails always={Boolean(project)} open={hasDetails}>
+        <div className={styles.editorColumn}>
+          <fieldset className={styles.editorSection}>
+            <legend><span><FileText size={17} aria-hidden />{t("Category and links")}</span></legend>
           <label>{t("Category")}
             <FilterSelect variant="field" label={t("Category")} value={category} onChange={(v) => setCategory(v as Project["category"])}
               options={Object.entries(categoryLabels).map(([key, text]) => [key, t(text)] as const)} />
@@ -254,12 +313,11 @@ function ProjectFields({ cup, project, shared, share = "", kept, loginHref = "/l
             <FilterSelect variant="field" label={t("Project type")} value={kind} onChange={setKind}
               options={[["", t("Other")], ...Object.entries(projectKindLabels).map(([key, text]) => [key, t(text)] as const)]} />
           </label>
-          <label>{t("Short description")}
-            <input name="tagline" dir="auto" minLength={5} maxLength={160} value={text.tagline} onChange={(event) => setText({ ...text, tagline: event.target.value })} required />
+          <label>{t("GitHub repository")} <small>{t("Optional")}</small>
+            <input name="repositoryUrl" type="url" dir="ltr" placeholder="https://github.com/owner/repository"
+              value={repositoryUrl} onChange={event => setRepositoryUrl(event.target.value)} />
           </label>
-          <label>{t("About the product")}
-            <textarea name="description" dir="auto" minLength={10} maxLength={4000} value={text.description} onChange={(event) => setText({ ...text, description: event.target.value })} required />
-          </label>
+          <ProjectLinksEditor initial={links} onChange={setLinks} disabled={pending} />
           <details className={styles.otherLanguages} onToggle={(event) => setLanguagesOpen(event.currentTarget.open)}>
             <summary><span><Languages size={16} aria-hidden />{t("Other languages")} <small>{t("Optional")}</small></span><ChevronDown size={16} aria-hidden /></summary>
             <p>{t("Leave these empty and vhouse can translate your text automatically. Text you enter here is never replaced.")}</p>
@@ -295,31 +353,9 @@ function ProjectFields({ cup, project, shared, share = "", kept, loginHref = "/l
               })}
             </div>)}
           </details>
-        </fieldset>
-        <ProjectImages images={images} onChange={setImages} processing={processing} onProcessing={setProcessing} disabled={pending} />
-        <fieldset className={styles.editorSection}>
-          <legend><span><Link2 size={17} aria-hidden />{t("Product links")}</span></legend>
-          <label>{t("Development stage")}
-            <FilterSelect variant="field" label={t("Development stage")} name="stage" value={stage} onChange={(value) => setStage(value as Project["stage"])} required disabled={pending}
-              options={Object.entries(stageLabels).map(([key, text]) => [key, t(text)] as const)} />
-          </label>
-          <label>{t("Product link")}
-            <input name="website" type="url" dir="ltr" placeholder="https://example.com" value={website} onChange={event => { setWebsite(event.target.value); setDeployAfterSave(false); }} required={needsWebsite} aria-describedby="product-link-hint" />
-            <small id="product-link-hint">{needsWebsite ? t("Add a link people can visit to try your product.") : t("Optional while you are exploring an idea or building. Add it when your product is ready to try.")}</small>
-          </label>
-          <label>{t("GitHub repository")} <small>{t("Optional")}</small>
-            <input name="repositoryUrl" type="url" dir="ltr" placeholder="https://github.com/owner/repository"
-              value={repositoryUrl} onChange={event => setRepositoryUrl(event.target.value)} />
-          </label>
-          {offer && <div className={styles.deployOffer}>
-            <label><input type="checkbox" checked={deployAfterSave} disabled={pending} onChange={event => setDeployAfterSave(event.target.checked)} />
-              <span>{t("Get a public link after saving")}</span></label>
-            <small>{t("Save as in development, then send the deployment request to your assistant. Visitors can open the verified preview from this project.")}</small>
-          </div>}
-          <ProjectLinksEditor initial={links} onChange={setLinks} disabled={pending} />
-        </fieldset>
-      </div>
-      <div className={styles.editorColumn}>
+          </fieldset>
+        </div>
+        <div className={styles.editorColumn}>
         <fieldset className={styles.editorSection} data-tone="technology">
           <legend><span><Code2 size={17} aria-hidden />{t("Technology stack")}</span></legend>
           <TechnologyPicker value={technologies} onChange={setTechnologies} disabled={pending} />
@@ -346,7 +382,12 @@ function ProjectFields({ cup, project, shared, share = "", kept, loginHref = "/l
           <legend><span><UserRoundPlus size={17} aria-hidden />{t("Project owners")}</span></legend>
           <ProjectOwnerPicker primaryHandle={project?.maker.handle ?? currentHandle ?? ""} selected={coOwners} onChange={setCoOwners} disabled={pending} />
         </fieldset>}
-      </div>
+        </div>
+      </MoreDetails>
+      {entersCup && <label className={styles.cupConsent}>
+        <input type="checkbox" checked={cupAgreed} onChange={(event) => setCupAgreed(event.target.checked)} required />
+        <span>{t("I vibe-coded this project and agree to the cup rules.")} <Link href="/vibe#cup-rules" target="_blank">{t("Read the rules")}</Link></span>
+      </label>}
       {failure && <Status error>{failure}</Status>}
       {unsaved && <div className={`${styles.recovery} ${styles.editorNotice}`} role="alert" ref={unsavedNotice} tabIndex={-1}>
         <p className={styles.error}>{unsaved === "images"
@@ -355,7 +396,7 @@ function ProjectFields({ cup, project, shared, share = "", kept, loginHref = "/l
         <button className="button" type="button" onClick={() => router.push(loginHref)}>{t("Sign in anyway")}</button>
       </div>}
       {guest && <p className={styles.editorNotice}>{t("Next you sign in and come back to this form. Nothing is published until you confirm.")}</p>}
-      <button className="button primary" type="submit" disabled={pending || processing || !images.some(({ kind }) => kind !== "icon")}>{pending ? t("Saving…") : guest ? t("Sign in to publish") : deploy ? t("Save and continue to deployment") : project ? t("Save changes") : t("Publish product")}</button>
+      <button className="button primary" type="submit" disabled={!ready}>{pending ? t("Saving…") : guest ? t("Sign in to publish") : deploy ? t("Save and continue to deployment") : project ? t("Save changes") : entersCup ? t("Publish and enter the cup") : t("Publish product")}</button>
     </form>
   </>);
 }
@@ -397,8 +438,8 @@ export function Submit({ cup, edit, shared }: { cup?: boolean; edit: string; sha
   }, [session.data, loginHref, router, edit]);
 
   return (
-    <Page wide agentTask={edit ? "project_update" : "project"} title={edit ? t("Edit product") : t("List a product")} description={edit ? undefined : t("Share an idea, show what you are building, or launch a product.")}>
-      {cup && !edit && <p>{t("After publishing, confirm your entry in the Vibe Coding Cup.")}</p>}
+    <Page wide agentTask={edit ? "project_update" : cup ? null : "project"} title={edit ? t("Edit product") : t("List a product")} description={edit || cup ? undefined : t("Share an idea, show what you are building, or launch a product.")}>
+      {cup && !edit && <p>{t("Fill in the essentials and add a screenshot. Publishing also enters your project in the Vibe Coding Cup.")}</p>}
       {edit && <Back href="/profile">{t("Back to profile")}</Back>}
       {session.error ? <Status error>{t("Could not load your account. Refresh the page.")}</Status>
         : session.data === undefined || (edit ? !session.data : kept === undefined) ? <Status>{t("Checking your account…")}</Status>
@@ -414,13 +455,15 @@ const prompts = [
   { topic: "feedback", icon: Lightbulb, question: "What feedback would help your idea?", title: "I'd like feedback on my idea", body: "Who is this for, and what problem does it solve?\nWhat would I like feedback on?" },
 ] as const;
 
-export function PostEditor({ kind, projectSlug, cupReview = false, fixedProject = false, feedbackRequest = false, showPrompts = false, onPublish }: {
+export function PostEditor({ kind, projectSlug, cupReview = false, fixedProject = false, feedbackRequest = false, showPrompts = false, guestLogin, onPublish }: {
   kind: "discussion" | "help" | "update";
   projectSlug?: string;
   cupReview?: boolean;
   fixedProject?: boolean;
   feedbackRequest?: boolean;
   showPrompts?: boolean;
+  /** Visitors can write first. Their text waits in this tab while they sign in. */
+  guestLogin?: string;
   onPublish: (post: Post) => void;
 }) {
   const t = useTranslator();
@@ -445,6 +488,17 @@ export function PostEditor({ kind, projectSlug, cupReview = false, fixedProject 
   const [pending, setPending] = useState(false);
   const [failure, setFailure] = useState("");
   const [notice, setNotice] = useState("");
+  const router = useRouter();
+  const heldKey = cupReview ? "vhouse:cup-comment:" + projectSlug : "";
+  useEffect(() => {
+    if (!heldKey || !bodyField.current) return;
+    try {
+      const held = sessionStorage.getItem(heldKey);
+      if (!held || bodyField.current.value) return;
+      bodyField.current.value = held;
+      if (!guestLogin) setNotice(t("Your comment is ready. Check it and post it."));
+    } catch { /* Storage is optional. */ }
+  }, [heldKey, guestLogin, t]);
   const chooseProject = !fixedProject && (kind === "update" || !projectSlug);
   const dashboard = useResource<Project[]>(chooseProject ? (kind === "update" ? "/dashboard" : "/projects") : null);
   const [selected, setSelected] = useState(projectSlug ?? "");
@@ -465,6 +519,15 @@ export function PostEditor({ kind, projectSlug, cupReview = false, fixedProject 
         return;
       }
     }
+    if (guestLogin) {
+      try { sessionStorage.setItem(heldKey, String(payload.body)); }
+      catch {
+        setFailure(t("This browser could not keep your comment. Copy it before signing in."));
+        return;
+      }
+      router.push(guestLogin);
+      return;
+    }
     if (feedbackRequest) payload.topic = "feedback";
     setPending(true);
     setFailure("");
@@ -477,6 +540,7 @@ export function PostEditor({ kind, projectSlug, cupReview = false, fixedProject 
       if (projectComment) track("comment_created", { project_id: projectSlug });
       if (post.topic === "feedback") track("feedback_request", { project_id: post.projectSlug ?? undefined });
       form.reset();
+      try { if (heldKey) sessionStorage.removeItem(heldKey); } catch { /* Storage is optional. */ }
       setSelected(projectSlug ?? "");
       setTopic("");
       onPublish(post);
@@ -519,7 +583,7 @@ export function PostEditor({ kind, projectSlug, cupReview = false, fixedProject 
       </label>
       {failure && <Status error>{failure}</Status>}
       {notice && <p className={styles.success} role="status">{notice}</p>}
-      <button type="submit" className="button primary" disabled={pending || (kind === "update" && chooseProject && !dashboard.data?.length)}>{pending ? t("Publishing…") : heading}</button>
+      <button type="submit" className="button primary" disabled={pending || (kind === "update" && chooseProject && !dashboard.data?.length)}>{pending ? t("Publishing…") : guestLogin ? t("Sign in to post") : heading}</button>
     </form>
   );
 }

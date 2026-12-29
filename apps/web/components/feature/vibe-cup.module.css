@@ -4,14 +4,14 @@
 /* The hero keeps its dark scoreboard look in both themes. */
 .hero {
   --origin:80%;
-  position:relative; isolation:isolate; overflow:hidden; border-radius:24px; border:1px solid #394031; color:#fafafa;
+  position:relative; isolation:isolate; overflow:clip; border-radius:24px; border:1px solid #394031; color:#fafafa;
   background:radial-gradient(ellipse 46% 80% at var(--origin) 34%, #34491a, transparent), #0e110d;
 }
 .hero::before { content:""; position:absolute; inset:0; z-index:-2; background:radial-gradient(#bbc3ad44 1px, transparent 1px) 0 0/16px 16px; mask-image:linear-gradient(90deg, transparent 32%, black); }
 .hero :focus-visible { outline-color:white; }
 .top { position:relative; }
-.art { position:absolute; inset-block:12px; inset-inline-end:2%; width:43%; z-index:-1; display:grid; place-items:center; }
-.art svg { width:100%; height:100%; min-height:0; }
+.art { position:absolute; inset-block:12px; inset-inline-end:2%; width:43%; display:grid; place-items:center; }
+.art button { height:100%; aspect-ratio:auto; }
 .intro { display:grid; align-content:center; min-height:clamp(250px,31cqw,330px); max-width:57%; padding:clamp(24px,4cqw,44px); }
 .heading span { display:flex; gap:9px; align-items:center; color:#d5fa62; font:600 .78rem/1.4 var(--mono); }
 .hero h1 { font-size:clamp(2.6rem,7.4cqw,5rem); line-height:1.02; letter-spacing:-.055em; margin:14px 0 10px; font-weight:850; }
@@ -141,8 +141,8 @@
 @container (max-width:630px) {
   .cup h2 { font-size:1.35rem; }
   .hero { border-radius:18px; background:radial-gradient(ellipse 60% 44% at var(--origin) 14%, #34491a, transparent), #0e110d; }
-  .art { inset-block:14px auto; inset-inline-end:-5%; width:45%; }
-  .art svg { height:auto; }
+  .art { inset-block:14px auto; inset-inline-end:0; width:42%; }
+  .art button { height:auto; aspect-ratio:360/280; }
   .intro { min-height:0; max-width:none; padding:20px 18px 18px; }
   .hero h1 { max-width:60%; font-size:clamp(2rem,11.6cqw,3.4rem); margin:12px 0 8px; }
   .pitch { font-size:1.06rem; }
