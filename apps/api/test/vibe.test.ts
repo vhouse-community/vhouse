@@ -106,6 +106,15 @@ test("cup entries and votes are owner-checked, unique, ranked and isolated", asy
   assert.equal(qualified.entries[1].maker.posts, undefined);
   await db.post.update({ where: { id: valid.id }, data: { hidden: true } });
   assert.equal((await progress()).leaderSlug, null);
+  await db.post.update({ where: { id: valid.id }, data: { hidden: false } });
+  const commentPath = base + "/posts/" + valid.id;
+  const removeComment = (cookie = "") => fetch(commentPath + "/comment", { method: "DELETE", headers: { cookie } });
+  assert.equal((await removeComment()).status, 401);
+  assert.equal((await removeComment(a.cookie)).status, 404, "Project owners cannot delete someone else's comment");
+  assert.equal((await fetch(commentPath)).status, 200);
+  assert.equal((await removeComment(b.cookie)).status, 204);
+  assert.equal((await fetch(commentPath)).status, 404);
+  assert.equal((await progress()).leaderSlug, null, "Deleted comments no longer count toward cup qualification");
 
   const own = await (await fetch(base + "/vibe", { headers: { cookie: a.cookie } })).json();
   const entryId = own.entries[0].entryId;

@@ -13,6 +13,7 @@ import { ProjectPreview } from "../home/project-preview";
 import { TestRequestPanel } from "./project-testing";
 import { track } from "../../lib/product-events";
 import { PostActions, ThreadReplies } from "../hub/hub";
+import { DeleteProjectComment } from "./delete-project-comment";
 import forum from "./forum.module.css";
 
 function Replies({ post, session, onReply }: { post: Post; session?: Maker | null; onReply: () => void }) {
@@ -24,13 +25,14 @@ function Replies({ post, session, onReply }: { post: Post; session?: Maker | nul
   }} />;
 }
 
-export function PostCard({ post, session, projectPage = false, timeline = false, detail = false }: {
+export function PostCard({ post, session, projectPage = false, timeline = false, detail = false, onCommentDeleted }: {
   post: Post;
   session?: Maker | null;
   returnTo: string;
   projectPage?: boolean;
   timeline?: boolean;
   detail?: boolean;
+  onCommentDeleted?: (id: string) => void;
 }) {
   const { formatDate, formatNumber } = useFormats();
   const t = useTranslator();
@@ -86,6 +88,7 @@ export function PostCard({ post, session, projectPage = false, timeline = false,
         {detail && post.testRequest && <TestRequestPanel post={post} session={session} onSaved={() => setTestVersion((value) => value + 1)} />}
         {project}
         <PostActions id={post.id}/>
+        {onCommentDeleted && <DeleteProjectComment post={post} session={session} onDeleted={onCommentDeleted} />}
         {detail ? (
           <section id="replies" className={forum.threadReplies} aria-labelledby="replies-title">
             <h2 id="replies-title"><MessagesSquare size={19} aria-hidden /> {t("Replies")}{replyCount ? ` (${formatNumber(replyCount)})` : ""}</h2>

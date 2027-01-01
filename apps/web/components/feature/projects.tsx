@@ -302,7 +302,9 @@ function ProjectConversation({ slug, session, owned, cup, makerHandle }: { maker
   const returnTo = `/projects/${segment}` + (cup ? "?cup=vibe" : "");
   const posts = useResource<Post[]>(`/posts?projectSlug=${segment}&locale=${useLocale()}`);
   const [published, setPublished] = useState<Post[]>([]);
-  const feed = [...published, ...(posts.data ?? []).filter((post) => !published.some((item) => item.id === post.id))];
+  const [deleted, setDeleted] = useState<string[]>([]);
+  const feed = [...published, ...(posts.data ?? []).filter((post) => !published.some((item) => item.id === post.id))]
+    .filter((post) => !deleted.includes(post.id));
   const requests = feed.filter((post) => post.kind === "help" || post.topic === "help");
   const history = feed.filter((post) => post.kind === "update");
   const comments = feed.filter((post) => post.kind === "discussion" && post.topic !== "help");
@@ -320,7 +322,8 @@ function ProjectConversation({ slug, session, owned, cup, makerHandle }: { maker
 
   function cards(items: Post[]) {
     return <div className={styles.stack}>{items.map((post) => (
-      <PostCard key={post.id} post={post} session={session} returnTo={returnTo} projectPage />
+      <PostCard key={post.id} post={post} session={session} returnTo={returnTo} projectPage
+        onCommentDeleted={(id) => setDeleted((current) => [...current, id])} />
     ))}</div>;
   }
 

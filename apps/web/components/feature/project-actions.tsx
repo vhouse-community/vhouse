@@ -10,6 +10,7 @@ import { track } from "../../lib/product-events";
 import type { Maker, Post, Project } from "../../lib/types";
 import { useFormats, useLocale, useTranslator } from "../ui/locale-provider";
 import Link from "../ui/locale-link";
+import { DeleteProjectComment } from "./delete-project-comment";
 import { PostEditor } from "./forms";
 import { ProjectGallery } from "./project-gallery";
 import { useResource } from "./shared";
@@ -80,7 +81,9 @@ function Comments({ slug }: { slug: string }) {
   const session = useResource<Maker | null>("/auth/me");
   const posts = useResource<Post[]>(`/posts?projectSlug=${encodeURIComponent(slug)}&locale=${useLocale()}`);
   const [added, setAdded] = useState<Post[]>([]);
-  const comments = [...added, ...(posts.data ?? []).filter(p => p.kind === "discussion" && p.topic !== "help" && !added.some(a => a.id === p.id))];
+  const [deleted, setDeleted] = useState<string[]>([]);
+  const comments = [...added, ...(posts.data ?? []).filter(p => p.kind === "discussion" && p.topic !== "help" && !added.some(a => a.id === p.id))]
+    .filter(p => !deleted.includes(p.id));
   return <>
     {session.data && <PostEditor kind="discussion" projectSlug={slug} fixedProject onPublish={p => setAdded(old => [p, ...old])} />}
     {session.data === null && <Link className="button primary" href={`/login?next=${encodeURIComponent("/projects/" + slug + "#comments")}`}>{t("Sign in to comment")}</Link>}
@@ -88,6 +91,7 @@ function Comments({ slug }: { slug: string }) {
       !comments.length && <p>{t("No comments yet.")}</p>}
     {comments.map(p => <article key={p.id} className={styles.comment}>
       <small>{p.maker.name}</small><h3 dir="auto">{p.title}</h3><p dir="auto">{p.body}</p>
+      <DeleteProjectComment post={p} session={session.data} onDeleted={id => setDeleted(current => [...current, id])} />
     </article>)}
   </>;
 }

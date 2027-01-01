@@ -1,5 +1,5 @@
 import {
-  Body, ConflictException, Controller, ForbiddenException, Get, Inject, NotFoundException, Param, Patch, Post, Query, Req, Res, StreamableFile,
+  Body, ConflictException, Controller, Delete, ForbiddenException, Get, HttpCode, Inject, NotFoundException, Param, Patch, Post, Query, Req, Res, StreamableFile,
 } from "@nestjs/common";
 import type { Prisma } from "./generated/prisma/client";
 import type { Request, Response } from "express";
@@ -263,6 +263,20 @@ export class PostsController {
     const user = await this.auth.require(request);
     const { projectSlug, ...content } = read(postInput, body);
     return this.publish(user, projectSlug, content);
+  }
+
+  @Delete(":id/comment")
+  @HttpCode(204)
+  async deleteComment(@Param("id") id: string, @Req() request: Request) {
+    const user = await this.auth.require(request);
+    const { count } = await this.database.post.deleteMany({
+      where: {
+        id, makerId: user.id, kind: "discussion", hidden: false, groupId: null,
+        projectId: { not: null }, testRequest: { is: null },
+        OR: [{ topic: null }, { topic: { not: "help" } }],
+      },
+    });
+    if (!count) throw new NotFoundException();
   }
 
   private async publish(user: Awaited<ReturnType<Auth["require"]>>, projectSlug: string | undefined,
